@@ -1,17 +1,44 @@
 # ai-basic
 
-AI 백엔드 기본기 연습 저장소. 이론보다 실무에 필요한 것 위주로 간단히 실습한다.
+AI 백엔드 엔지니어 기본기 학습 저장소.
+기존 백엔드(Java/Spring, Node.js) 시스템에 **LLM, RAG, MCP, Agent** 를 붙이는 데 필요한 것을 제로 베이스부터 실습한다.
 
-## 순서
+## 시작하기
 
-| 폴더 | 내용 |
-| --- | --- |
-| `01-llm-api` | LLM API 호출, 스트리밍, JSON 출력, FastAPI 연동 |
-| `02-tool-calling-mcp` | Tool Calling, MCP 서버/클라이언트 |
-| `03-rag` | 임베딩, 벡터DB, 문서 검색 |
-| `04-llmops` | 트레이싱, 평가, 배포 |
+1. [환경 설정](docs/setup.md) — uv, API 키, 실행 방법
+2. [학습 방법](docs/how-to-study.md) — 예제 → 실습 → 기록 루틴
+3. [전체 로드맵](docs/roadmap.md)
 
-## 실행 환경
+## 단계
 
-- Python 3.12+, `uv`
-- `.env.example`을 복사해 `.env`에 API 키 입력
+| 단계 | 내용 | 상태 |
+| --- | --- | --- |
+| [00-concepts](00-concepts/README.md) | 토큰, 임베딩, RAG, Tool Calling, MCP, Agent 개념 | 📘 문서 |
+| [01-llm-api](01-llm-api/README.md) | LLM API 호출, 스트리밍, 구조화 출력, 멀티턴, FastAPI | ✅ 예제 + 실습 |
+| [02-tool-calling-mcp](02-tool-calling-mcp/README.md) | Tool Calling 루프, MCP 서버 | 📝 계획 |
+| [03-embedding-vectordb](03-embedding-vectordb/README.md) | 임베딩, 유사도, PostgreSQL + pgvector | 📝 계획 |
+| [04-rag](04-rag/README.md) | 문서 등록 파이프라인, 검색, 출처 포함 답변 | 📝 계획 |
+| [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
+| [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
+| [07-llmops](07-llmops/README.md) | 트레이싱, 비용, 캐싱, 배포 | 📝 계획 |
+
+## 문서
+
+- [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
+- 설계 노트
+  - [AI 프로젝트에서 쓰는 DB 정리](docs/notes/ai-project-db.md)
+  - [예시: 고객지원 앱에 AI 문서 검색 붙이기](docs/notes/rag-support-assistant.md)
+
+## 빠른 실행
+
+```bash
+uv sync
+cp .env.example .env            # ANTHROPIC_API_KEY 입력
+uv run python 01-llm-api/01_basic.py
+
+docker compose up -d --wait     # 03 단계부터: PostgreSQL(pgvector) + Redis
+```
+
+## 기술 스택
+
+Python 3.12 · uv · Anthropic SDK · FastAPI · PostgreSQL + pgvector · Redis · Docker
