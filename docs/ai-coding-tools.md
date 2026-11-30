@@ -96,6 +96,7 @@ flowchart TB
 | [`CLAUDE.md`](../CLAUDE.md) | Claude Code | O | `@AGENTS.md` 로 불러오기 + Claude 전용 메모 |
 | [`.claude/settings.json`](../.claude/settings.json) | Claude Code | O | 공용 권한 (`.env` 읽기 금지, 커밋 푸터 끄기 등) |
 | `.claude/settings.local.json` | Claude Code | X | 내 PC 전용 권한 (자동 gitignore) |
+| `CLAUDE.local.md` | Claude Code | X | **개인 메모** (일정, 개인 사정 등 공개하면 안 되는 지침) |
 | [`.codex/config.toml`](../.codex/config.toml) | Codex | O | 승인 정책, 샌드박스, MCP 서버 (프로젝트 신뢰 시 적용) |
 | [`.agents/roles/*.md`](../.agents/roles) | 공통 | O | **역할 지침 원본** (tutor, practice-reviewer, ops-drill) |
 | [`.claude/agents/*.md`](../.claude/agents) | Claude Code | O | 역할 에이전트 → 원본 role 파일을 읽게 함 |
