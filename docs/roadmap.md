@@ -7,7 +7,59 @@
 > - 제로 베이스에서 시작하지만 이론은 **필요한 만큼만**. 손으로 돌려보며 이해한다.
 > - 단계마다 "동작하는 코드 + 문서" 를 남긴다.
 > - 이미 아는 것(서버, DB, API, Docker)은 다시 공부하지 않고 **AI와 연결하는 부분**에 집중한다.
+> - **자체 LLM 이 기본**: Ollama(개발) / vLLM(운영) 기준으로 만든다. Java 로 만들어도 결국 사내 모델로 AI 가 돌아가야 한다. Claude API 는 비교용.
 > - 실습 예제는 **고객지원 시나리오**(문의, 주문, FAQ)로 통일한다. 손으로 정리한 [고객지원 노트](notes/rag-support-assistant.md)를 인용하면서 진행한다.
+
+## 목표 업무와 집중 플랜 (2026-12 기준)
+
+다음 목표 업무는 **공공기관 AI 인프라 운영·유지보수**다.
+요구 기술: AI 인프라 운영, 서비스 성능 관리, 장애 관리, AI/MLOps/데이터 엔지니어링, LLM, RAG, MCP.
+
+여기서 나오는 방향:
+
+1. **자체 LLM 전제**: 공공기관은 외부 LLM API(GPT/Claude/Gemini)를 못 쓰는 경우가 많다 → [자체 LLM 문서](self-hosted-llm.md)
+2. **개발보다 운영**: "만드는 법"은 구조를 이해할 만큼만, **모니터링 · 성능 · 장애 대응 · 모델 교체**를 깊게
+3. **RAG, MCP 는 운영할 수 있을 만큼 직접 만들어 본다**: 구조를 알아야 장애 원인을 찾는다
+
+### 4주 집중 플랜
+
+| 주차 | 주제 | 할 것 | 산출물 |
+| --- | --- | --- | --- |
+| 1주 | LLM 기본 + **자체 LLM** | 00 개념, Ollama 설치, OpenAI 호환 API, 01 LLM API(로컬 모델로), Spring `LlmClient` (step01b) | **로컬 모델로 도는** Spring 초안 API |
+| 2주 | **RAG** (로컬 임베딩) | 03 임베딩(bge-m3) + pgvector, 04 문서 적재 → 검색 → 출처, Spring step06~07 | 로컬 LLM 으로 도는 RAG |
+| 3주 | **MCP** + Tool Calling | 02 툴 루프, MCP 서버 만들기/연결, Spring step04~05 | 문의/주문 조회 MCP 서버 |
+| 4주 | **운영** | 07: Prometheus/Grafana, TTFT·p95 지표, k6 부하 테스트, 장애 재현과 Runbook, 모델 교체·롤백, 폐쇄망 반입 | 대시보드 + Runbook 3개 이상 |
+
+뒤로 미루는 것: 05 Agent 심화, 프론트 트랙, 06 평가 심화 (단, 모델 교체 비교용 **작은 평가셋**은 4주차에 포함).
+
+## 최종 목표: 실제 서비스에 연동
+
+기본기(Python 코스)는 수단이다. 결국 **실제 Spring Boot 백엔드와 프론트엔드에** MCP, RAG, LLM 기능을 붙이는 게 목표.
+
+```mermaid
+flowchart LR
+    subgraph L["1. 원리 익히기"]
+        PY["Python 코스<br/>00~07"]
+    end
+    subgraph B["2. 백엔드에 붙이기"]
+        SP["Spring Boot<br/>spring-support-assistant<br/>step00~09"]
+    end
+    subgraph F["3. 화면에서 쓰기"]
+        FE["프론트 (React)<br/>상담원 화면"]
+    end
+    subgraph R["4. 실전"]
+        RP["별도 저장소<br/>실제 프로젝트"]
+    end
+    PY --> SP --> FE --> RP
+    SP -. "MCP 서버" .-> CC["Claude Code / Desktop"]
+```
+
+| 연동 대상 | 붙이는 것 | 문서 |
+| --- | --- | --- |
+| Spring Boot | LLM 호출, 스트리밍, 툴, MCP 서버, RAG, 평가, 운영 | [spring-support-assistant](../spring-support-assistant/README.md) |
+| Node.js | 같은 내용을 Express 로 | [integration-java-node.md](integration-java-node.md) |
+| 프론트엔드 | 스트리밍 표시, 출처 표시, 초안 편집, 에러 UX | [integration-frontend.md](integration-frontend.md) |
+| AI 클라이언트 | 우리 서비스 기능을 MCP 로 노출 | Spring step05 |
 
 ## 전체 흐름
 
@@ -99,8 +151,8 @@ RAG 전에 "의미로 검색한다"는 게 뭔지부터.
 
 **완료 기준**: 평가셋 20개로 프롬프트 변경 전/후 점수를 비교한다.
 
-### 07. LLMOps (`07-llmops/`)
-운영 단계. 기존 백엔드 운영 지식이 가장 많이 재활용되는 곳.
+### 07. LLMOps / AI 인프라 운영 (`07-llmops/`)  ← 우선순위 높음
+운영 단계. 기존 백엔드 운영 지식이 가장 많이 재활용되는 곳. 자체 LLM 서빙 모니터링, 성능 지표(TTFT, p95), 장애 대응 Runbook, 모델 교체·롤백, 폐쇄망 반입까지.
 
 - 관측: 요청별 프롬프트/응답/토큰/지연시간 로그, 트레이싱 (Langfuse, OpenTelemetry)
 - 비용: 토큰 비용 계산, 프롬프트 캐싱, 모델/effort 선택

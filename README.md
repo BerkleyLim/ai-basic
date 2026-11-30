@@ -1,7 +1,10 @@
 # ai-basic
 
 AI 백엔드 엔지니어 기본기 학습 저장소.
-기존 백엔드(Java/Spring, Node.js) 시스템에 **LLM, RAG, MCP, Agent** 를 붙이는 데 필요한 것을 제로 베이스부터 실습한다.
+기존 백엔드(Java/Spring, Node.js) 시스템에 **LLM, RAG, MCP, Agent** 를 붙이고 **운영**하는 데 필요한 것을 제로 베이스부터 실습한다.
+
+> **기본 전제는 자체 LLM** (Ollama / vLLM). 공공기관처럼 외부 LLM API(GPT/Claude/Gemini)를 못 쓰는 환경을 기준으로 한다.
+> Java(Spring)로 만들든 Python 으로 만들든, **AI 는 사내 서버의 모델로 돌아가야 한다.** Claude API 는 품질 비교용 선택지로만 둔다. → [자체 LLM](docs/self-hosted-llm.md)
 
 ## 시작하기
 
@@ -20,7 +23,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [04-rag](04-rag/README.md) | 문서 등록 파이프라인, 검색, 출처 포함 답변 | 📝 계획 |
 | [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
-| [07-llmops](07-llmops/README.md) | 트레이싱, 비용, 캐싱, 배포 | 📝 계획 |
+| [07-llmops](07-llmops/README.md) | AI 인프라 운영: 모니터링, 성능(TTFT·p95), 장애 대응, 모델 교체 | 📝 계획 (우선) |
 
 ## 실습 프로젝트: Spring Boot 에 AI 붙이기
 
@@ -35,7 +38,9 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 
 ## 문서
 
+- [자체 LLM (온프레미스) 고려하기](docs/self-hosted-llm.md) — Ollama / vLLM, 로컬 임베딩, 공공기관 환경
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
+- [프론트엔드에서 AI 기능 연동하기](docs/integration-frontend.md)
 - 설계 노트
   - [AI 프로젝트에서 쓰는 DB 정리](docs/notes/ai-project-db.md)
   - [예시: 고객지원 앱에 AI 문서 검색 붙이기](docs/notes/rag-support-assistant.md)
@@ -52,4 +57,4 @@ docker compose up -d --wait     # PostgreSQL(pgvector, :5433) + Redis
 
 ## 기술 스택
 
-Python 3.12 · uv · FastAPI · Java 21 · Spring Boot 4 · Anthropic SDK (Python / Java) · PostgreSQL + pgvector · Redis · Docker
+Python 3.12 · uv · FastAPI · Java 21 · Spring Boot 4 · Anthropic SDK (Python / Java) · Ollama / vLLM (자체 LLM) · PostgreSQL + pgvector · Redis · Docker

@@ -47,7 +47,7 @@ flowchart LR
         R[("rag.documents<br/>rag.chunks + pgvector")]
     end
 
-    LLM["LLM API<br/>(Anthropic)"]
+    LLM["LLM<br/>(Anthropic 또는 자체 LLM)"]
     EMB["임베딩 API"]
     RD[("Redis 캐시<br/>step09")]
 
@@ -117,6 +117,7 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 | --- | --- | --- | --- | --- |
 | [00](steps/step00-base-service.md) | 기존 서비스: 문의 CRUD | Spring Boot + JPA + PostgreSQL (AI 없음) | `support.ticket`, 멀티 스키마 | ✅ |
 | [01](steps/step01-llm-draft.md) | 상담원 "답변 초안 만들기" | LLM API 호출, 트랜잭션 분리, 에러 처리 | "답변 초안 만들기" 버튼 | ✅ |
+| 01b | **LLM 교체 구조** (Claude ↔ 자체 LLM) | `LlmClient` 인터페이스, Ollama(OpenAI 호환) 어댑터, `ai.provider` 설정 | (보충) 공공기관 환경 | 📝 |
 | 02 | 초안 스트리밍 | SSE (`SseEmitter`), 비동기 | 상담원 화면 UX | 📝 |
 | 03 | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력 → DB 저장 | (보충) | 📝 |
 | 04 | 주문 조회 툴로 정확한 초안 | Tool Calling 루프 | "문의 조회"를 툴로 | 📝 |
@@ -125,6 +126,22 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 | 07 | 문서 검색 기반 초안 + 출처 | RAG, 권한 필터, 출처는 백엔드가 | 결론 · 아키텍처 1~3번 | 📝 |
 | 08 | 초안 품질 평가, 인젝션 방어 | 평가셋, 가드레일 | "자동 발송이 아니라 초안", 프롬프트 예시 | 📝 |
 | 09 | 운영 | 토큰/비용 로그, Redis 캐시, Docker | 연결 풀 하나 · 캐시 ([DB 노트](../docs/notes/ai-project-db.md)) | 📝 |
+
+## 프론트 트랙 (상담원 화면)
+
+최종 목표는 **실제 서비스의 백엔드 + 프론트에 AI 기능을 붙이는 것**이다. 그래서 백엔드 step 과 같이 상담원 화면도 키워간다.
+위치: `support-frontend/` (React + Vite + TypeScript, step02 에서 생성 예정) · 가이드: [프론트엔드 연동](../docs/integration-frontend.md)
+
+| 백엔드 step | 화면에 추가 | 상태 |
+| --- | --- | --- |
+| 00~01 | 문의 목록/상세, "답변 초안 만들기" 버튼, 수정 가능한 초안, 답변 등록 | 📝 |
+| 02 | 초안이 글자 단위로 흘러나옴, 취소 버튼 | 📝 |
+| 03 | 카테고리/긴급도 배지, 필터 | 📝 |
+| 04 | "주문 조회 중..." 진행 상태 | 📝 |
+| 07 | 초안 아래 참고 문서(출처) 목록 | 📝 |
+| 08 | 👍/👎 피드백, 수정본 저장 → 평가 데이터 | 📝 |
+
+> 프론트는 LLM 을 직접 부르지 않는다. 항상 Spring API 만 호출한다 (API 키, 권한, 비용 통제).
 
 ## 실행
 
@@ -159,4 +176,4 @@ src/main/java/com/example/assistant/
 
 ## 기술 스택
 
-Java 21 · Spring Boot 4.2 · Spring Data JPA · PostgreSQL 17 + pgvector · Anthropic Java SDK 3.14
+Java 21 · Spring Boot 4.2 · Spring Data JPA · PostgreSQL 17 + pgvector · Anthropic Java SDK 3.14 · Ollama (자체 LLM, step01b~)
