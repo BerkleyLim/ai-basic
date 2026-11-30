@@ -22,6 +22,69 @@
 
 시작 시 샘플 문의 3건이 자동 등록된다 (`TicketDataInitializer`).
 
+## 설계도
+
+### 테이블 (`support.ticket`)
+
+```mermaid
+erDiagram
+    TICKET {
+        bigint id PK "IDENTITY"
+        varchar customer_name "NOT NULL"
+        varchar title "NOT NULL"
+        text content "NOT NULL, 고객이 쓴 문의"
+        varchar status "OPEN / ANSWERED / CLOSED"
+        text answer "상담원 최종 답변 (AI 초안 아님)"
+        timestamp created_at "NOT NULL"
+    }
+```
+
+### 클래스 구조
+
+```mermaid
+classDiagram
+    direction LR
+    class TicketController {
+        GET /tickets
+        GET /tickets/id
+        POST /tickets
+        POST /tickets/id/answer
+    }
+    class TicketService {
+        <<Transactional readOnly>>
+        +findAll() List~Response~
+        +get(id) Response
+        +create(CreateRequest) Response
+        +answer(id, AnswerRequest) Response
+    }
+    class TicketRepository {
+        <<JpaRepository>>
+    }
+    class Ticket {
+        <<Entity support.ticket>>
+        -Long id
+        -String customerName
+        -String title
+        -String content
+        -TicketStatus status
+        -String answer
+        +answer(String)
+    }
+    class TicketStatus {
+        <<enum>>
+        OPEN
+        ANSWERED
+        CLOSED
+    }
+    TicketController --> TicketService
+    TicketService --> TicketRepository
+    TicketRepository --> Ticket
+    Ticket --> TicketStatus
+```
+
+- Controller 는 `TicketDto` (record) 만 주고받고, 엔티티는 Service 밖으로 나가지 않는다.
+- step01 의 `AssistantService` 도 이 `TicketService.get()` 을 **호출만** 한다.
+
 ## 파일
 
 | 파일 | 역할 |

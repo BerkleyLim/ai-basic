@@ -20,6 +20,82 @@ LLM → 스트리밍 → 구조화 출력 → Tool Calling → MCP → RAG → �
 
 step01 에서는 "문서 검색" 없이 LLM 호출만 하고, step06~07 에서 노트의 완성형(문서 검색 + 출처)에 도달한다.
 
+## 설계도
+
+### 최종 목표 아키텍처 (step09 완료 시)
+
+노트의 [전체 아키텍처](../docs/notes/rag-support-assistant.md#전체-아키텍처)를 이 프로젝트의 클래스 이름으로 옮겼다. 초록색은 완료, 회색은 예정.
+
+```mermaid
+flowchart LR
+    UI["상담원 화면<br/>답변 초안 만들기"]
+    CC["Claude Code / Desktop"]
+
+    subgraph APP["Spring Boot 앱 (:8090)"]
+        TC["TicketController<br/>step00"]
+        TS["TicketService<br/>step00"]
+        AC["AssistantController<br/>step01"]
+        AS["AssistantService<br/>step01 (노트의 SupportAssistantService)"]
+        OT["주문 조회 툴<br/>step04"]
+        MCP["MCP 서버<br/>step05"]
+        ING["문서 등록<br/>step06"]
+        RET["권한 필터 검색<br/>step07"]
+    end
+
+    subgraph DB["PostgreSQL (:5433) — DB 하나, 연결 풀 하나"]
+        T[("support.ticket")]
+        R[("rag.documents<br/>rag.chunks + pgvector")]
+    end
+
+    LLM["LLM API<br/>(Anthropic)"]
+    EMB["임베딩 API"]
+    RD[("Redis 캐시<br/>step09")]
+
+    UI --> TC --> TS --> T
+    UI -- 문의 ID --> AC --> AS
+    AS -- 문의 조회 --> TS
+    AS -- 초안 생성 --> LLM
+    AS --> OT
+    AS --> RET -- 접근 가능한 조각만 --> R
+    RET -- 질문 벡터화 --> EMB
+    ING -- 조각 벡터화 --> EMB
+    ING -- 저장 --> R
+    CC --> MCP --> TS
+    AS -.-> RD
+
+    classDef done fill:#d4edda,stroke:#28a745,color:#000
+    classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
+    class TC,TS,AC,AS,T,LLM done
+    class OT,MCP,ING,RET,R,EMB,RD todo
+```
+
+### 노트 → 코드 대응
+
+| 노트 | 이 프로젝트 |
+| --- | --- |
+| `POST /assistant/ask` | `POST /assistant/tickets/{id}/draft` (문의 ID 기반 초안) |
+| SupportAssistantService | `assistant/AssistantService` |
+| Controller / Service / Repository 역할 분리 | `AssistantController` / `AssistantService` / (step07) `ChunkRepository` |
+| `support.ticket` | `ticket/Ticket` 엔티티 |
+| `rag.documents`, `rag.chunks` | step06 에서 추가 |
+| 출처는 백엔드가 검색 결과로 구성 | step07 `DraftResponse.sources` |
+| 오브젝트 스토리지 (원본 PDF) | 생략 (연습에서는 Markdown 텍스트만 등록) |
+
+### 패키지 의존 방향
+
+```mermaid
+flowchart TB
+    assistant["assistant/<br/>AI 기능"] --> ticket["ticket/<br/>기존 서비스"]
+    assistant --> ai["ai/<br/>LLM 클라이언트 설정"]
+    rag["rag/ (step06~)<br/>문서 등록 · 검색"]
+    assistant -.-> rag
+    common["common/<br/>예외 처리"]
+```
+
+- 화살표는 한 방향만. **`ticket` 은 `assistant` 를 모른다** → AI 기능을 통째로 빼도 기존 서비스는 그대로 동작.
+
+> 다이어그램이 코드로 보이면: GitHub 에서는 자동으로 그려진다. VS Code 미리보기는 확장 **Markdown Preview Mermaid Support** (`bierner.markdown-mermaid`) 설치 필요.
+
 ## 진행 방식
 
 ```

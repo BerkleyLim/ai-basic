@@ -12,6 +12,86 @@
 >
 > → 이 step 은 노트의 기능에서 "관련 FAQ" 와 "참고 문서" 를 뺀 **최소 버전**이다. 그래서 응답이 초안뿐이다.
 
+## 설계도
+
+### 전체 중 이번 step 의 위치
+
+노트의 [전체 아키텍처](../../docs/notes/rag-support-assistant.md#전체-아키텍처) 중 **초록색**만 만든다. 회색은 이후 step.
+
+```mermaid
+flowchart LR
+    UI["상담원 화면<br/>답변 초안 만들기"]
+    AC["AssistantController"]
+    AS["AssistantService"]
+    TS["TicketService<br/>(step00, 수정 없음)"]
+    T[("support.ticket")]
+    LLM["LLM API"]
+    EMB["임베딩 API<br/>step06~07"]
+    R[("rag.chunks<br/>step06~07")]
+
+    UI -- 문의 ID --> AC --> AS
+    AS -- ① 문의 조회 --> TS --> T
+    AS -- ② 문의 내용 --> LLM
+    LLM -- ③ 초안 + usage --> AS
+    AS -. 문의 벡터화 .-> EMB
+    AS -. 관련 문서 검색 .-> R
+    AS -- ④ 초안 --> UI
+
+    classDef done fill:#d4edda,stroke:#28a745,color:#000
+    classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
+    class AC,AS,LLM done
+    class EMB,R todo
+```
+
+### 클래스 구조
+
+```mermaid
+classDiagram
+    direction LR
+    class AssistantController {
+        POST /assistant/tickets/ticketId/draft
+    }
+    class AssistantService {
+        <<트랜잭션 없음>>
+        -String SYSTEM_PROMPT
+        +draft(ticketId) DraftResponse
+    }
+    class DraftResponse {
+        <<record>>
+        Long ticketId
+        String draft
+        long inputTokens
+        long outputTokens
+    }
+    class AnthropicConfig {
+        <<Configuration>>
+        +anthropicClient(AiProperties) AnthropicClient
+    }
+    class AiProperties {
+        <<ConfigurationProperties ai.anthropic>>
+        String apiKey
+        String model
+        long maxTokens
+    }
+    class TicketService {
+        <<step00>>
+        +get(id) Response
+    }
+    class GlobalExceptionHandler {
+        NotFound → 404
+        AiResponseException → 422
+        Unauthorized → 500
+        RateLimit → 429
+        AnthropicService → 502
+    }
+    AssistantController --> AssistantService
+    AssistantService --> TicketService : 문의 조회
+    AssistantService --> AnthropicClient : LLM 호출
+    AssistantService ..> DraftResponse
+    AnthropicConfig ..> AnthropicClient : Bean 생성
+    AnthropicConfig --> AiProperties
+```
+
 ## 흐름
 
 ```mermaid
