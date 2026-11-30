@@ -2,7 +2,7 @@
 
 > 목표: LLM 이 **내 서버의 함수**를 호출하게 만들고, 그 함수를 MCP 로 표준화한다.
 > 선행: [01-llm-api](../01-llm-api/README.md), [개념 11~12](../00-concepts/README.md#11-tool-calling-function-calling)
-> 상태: 📝 계획
+> 상태: 📝 계획 · **우선순위 높음** (2주차, 직접 만들고 실제로 연결하는 게 목표)
 
 ## 핵심 개념
 
@@ -67,7 +67,7 @@ sequenceDiagram
 | `02_multi_tools.py` | `get_ticket`, `get_order_status`, `get_customer_orders` 여러 개, 병렬 호출, 없는 주문(`is_error`) 처리 |
 | `03_tool_runner.py` | SDK 의 Tool Runner 로 루프 자동화 (직접 짠 것과 비교) |
 | `mcp_server/` | Python MCP 서버: **문의 조회 / 주문 조회 툴** |
-| `README` 연결 가이드 | 만든 MCP 서버를 Claude Code 에 연결 → "3번 문의 요약해줘" 로 확인 |
+| `README` 연결 가이드 | 만든 MCP 서버를 **Claude Code (`.mcp.json`) 와 Codex (`.codex/config.toml`) 에 실제로 연결** → "3번 문의 요약해줘" 로 확인 |
 
 ## 체크리스트
 

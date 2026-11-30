@@ -6,7 +6,7 @@
   (LLM 은 수 초~수십 초 걸려서 동기로 막으면 서버가 금방 포화된다)
 - StreamingResponse : 응답을 조금씩 흘려보내기 (Spring 의 SseEmitter / Flux 같은 것)
 
-실행: uv run uvicorn app:app --app-dir 01-llm-api --reload
+실행: uvicorn app:app --app-dir 01-llm-api --reload
 문서: http://localhost:8000/docs (Swagger UI 자동 생성)
 """
 

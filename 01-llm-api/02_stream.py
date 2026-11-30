@@ -6,7 +6,7 @@
 - 스트리밍:   만들어지는 대로 조금씩 받음 → 1초 안에 첫 글자 표시 (ChatGPT 타이핑 효과)
 - 채팅 UI 라면 거의 항상 스트리밍을 쓴다.
 
-실행: uv run python 01-llm-api/02_stream.py
+실행: python 01-llm-api/02_stream.py
 """
 
 from common import DEFAULTS, client

@@ -7,7 +7,7 @@
 - max_tokens : 답변 최대 길이(토큰). 넘으면 중간에 잘린다.
 - 비용은 입력 토큰 + 출력 토큰으로 계산된다.
 
-실행: uv run python 01-llm-api/01_basic.py
+실행: python 01-llm-api/01_basic.py
 """
 
 from common import DEFAULTS, client

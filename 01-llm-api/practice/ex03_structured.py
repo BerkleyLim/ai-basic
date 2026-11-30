@@ -2,7 +2,7 @@
 
 할 일: 고객 문의를 분류하는 DTO 를 만들고 LLM 결과를 그 형식으로 받는다.
 막히면: ../03_structured.py 참고
-실행: uv run python 01-llm-api/practice/ex03_structured.py
+실행: python 01-llm-api/practice/ex03_structured.py
 """
 
 import sys

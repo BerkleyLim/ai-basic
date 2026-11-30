@@ -29,23 +29,23 @@
 | `ex05_api.py` | 문의 분류 API (`POST /tickets/classify`) | `app.py` |
 
 ```bash
-uv run python 01-llm-api/practice/ex01_basic.py
-uv run uvicorn ex05_api:app --app-dir 01-llm-api/practice --reload
+python 01-llm-api/practice/ex01_basic.py
+uvicorn ex05_api:app --app-dir 01-llm-api/practice --reload
 ```
 
 ## 실행
 
 ```bash
 # 저장소 루트에서 (처음 한 번: docs/setup.md 참고)
-uv sync
+conda activate ai-basic     # 처음 한 번: conda env create -f environment.yml
 cp .env.example .env   # ANTHROPIC_API_KEY 입력
 
-uv run python 01-llm-api/01_basic.py
-uv run python 01-llm-api/02_stream.py
-uv run python 01-llm-api/03_structured.py
-uv run python 01-llm-api/04_multiturn.py
+python 01-llm-api/01_basic.py
+python 01-llm-api/02_stream.py
+python 01-llm-api/03_structured.py
+python 01-llm-api/04_multiturn.py
 
-uv run uvicorn app:app --app-dir 01-llm-api --reload
+uvicorn app:app --app-dir 01-llm-api --reload
 ```
 
 서버 테스트:
@@ -150,7 +150,7 @@ Java 로 치면: 동기 = 일반 블로킹 호출, 비동기 = WebFlux / Complet
 
 ## 자주 막히는 곳
 
-- `ModuleNotFoundError: common` → 저장소 루트에서 `uv run python 01-llm-api/xxx.py` 로 실행
+- `ModuleNotFoundError: common` → 저장소 루트에서 `python 01-llm-api/xxx.py` 로 실행
 - 인증 에러 → `.env` 위치(저장소 루트)와 키 확인. [setup.md 에러 표](../docs/setup.md#자주-나는-에러)
 - 답이 중간에 끊김 → `stop_reason == "max_tokens"` 인지 확인
 

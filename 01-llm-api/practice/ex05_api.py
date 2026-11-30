@@ -2,7 +2,7 @@
 
 할 일: 문의 분류 API 를 만든다. (실습 3 + FastAPI)
 막히면: ../app.py 참고
-실행: uv run uvicorn ex05_api:app --app-dir 01-llm-api/practice --reload
+실행: uvicorn ex05_api:app --app-dir 01-llm-api/practice --reload
 테스트: http://localhost:8000/docs
 """
 

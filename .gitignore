@@ -21,3 +21,7 @@ chroma_db/
 .DS_Store
 .idea/
 .vscode/
+
+# AI 코딩 도구 개인 설정 (공용 설정은 커밋)
+.claude/settings.local.json
+CLAUDE.local.md

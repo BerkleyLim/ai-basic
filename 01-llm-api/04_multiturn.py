@@ -6,7 +6,7 @@
 - 그래서 대화가 길어질수록 입력 토큰(=비용)이 계속 늘어난다.
 - 실서비스에서는 이 history 를 DB(PostgreSQL)에 저장해 두고 요청마다 불러온다.
 
-실행: uv run python 01-llm-api/04_multiturn.py   (종료: 빈 줄 입력 또는 Ctrl+C)
+실행: python 01-llm-api/04_multiturn.py   (종료: 빈 줄 입력 또는 Ctrl+C)
 """
 
 from common import DEFAULTS, client

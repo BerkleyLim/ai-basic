@@ -6,7 +6,7 @@
 - Pydantic BaseModel = Java 의 DTO / record. 필드 타입까지 검증해 준다.
 - 백엔드에서 LLM 결과를 DB 저장, 다른 API 전달, 화면 표시에 쓰려면 이 방식이 기본.
 
-실행: uv run python 01-llm-api/03_structured.py
+실행: python 01-llm-api/03_structured.py
 """
 
 from pydantic import BaseModel

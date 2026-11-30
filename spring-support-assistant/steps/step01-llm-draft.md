@@ -120,7 +120,7 @@ sequenceDiagram
 
 | 파일 | 역할 | Python 대응 |
 | --- | --- | --- |
-| `build.gradle` | `com.anthropic:anthropic-java` 의존성 | `uv add anthropic` |
+| `build.gradle` | `com.anthropic:anthropic-java` 의존성 | `environment.yml` 에 `anthropic` 추가 |
 | `application.yml` 의 `ai.anthropic.*` | 모델, max-tokens, API 키 | `common.py` 의 `MODEL` |
 | `ai/AiProperties.java` | 설정 바인딩 (`@ConfigurationProperties`) | |
 | `ai/AnthropicConfig.java` | `AnthropicClient` Bean | `client = anthropic.Anthropic()` |

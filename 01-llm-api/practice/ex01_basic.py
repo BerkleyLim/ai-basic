@@ -2,7 +2,7 @@
 
 할 일: TODO 를 채워서 실행되게 만든다.
 막히면: ../01_basic.py 참고 (정답 코드)
-실행: uv run python 01-llm-api/practice/ex01_basic.py
+실행: python 01-llm-api/practice/ex01_basic.py
 """
 
 import sys

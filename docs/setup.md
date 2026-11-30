@@ -10,12 +10,12 @@ Python 은 **컴파일 단계가 없다**. `.py` 파일을 인터프리터가 �
 | Java / Spring | 이 저장소 (Python) | 역할 |
 | --- | --- | --- |
 | JDK | Python 3.12 | 실행 환경 |
-| Gradle / Maven | `uv` | 의존성 관리 + 실행 |
-| `build.gradle` | `pyproject.toml` | 의존성 선언 |
-| `gradle.lockfile` | `uv.lock` | 정확한 버전 고정 |
-| `~/.gradle/caches` (프로젝트별) | `.venv/` | 설치된 라이브러리 (커밋 안 함) |
-| `./gradlew bootRun` | `uv run uvicorn ...` | 서버 실행 |
-| `java Main` | `uv run python xxx.py` | 단일 파일 실행 |
+| Gradle / Maven | `conda` (Miniconda) | 환경 + 의존성 관리 |
+| `build.gradle` | `environment.yml` | Python 버전 + 의존성 선언 |
+| JDK 버전 전환 (sdkman) | `conda activate ai-basic` | 이 프로젝트용 환경으로 전환 |
+| `~/.gradle/caches` | `~/miniconda3/envs/ai-basic/` | 설치된 라이브러리 (저장소 밖) |
+| `./gradlew bootRun` | `uvicorn ...` | 서버 실행 |
+| `java Main` | `python xxx.py` | 단일 파일 실행 |
 | `application.yml` 의 secret | `.env` | API 키 등 비밀값 (커밋 안 함) |
 | Spring Boot (웹 프레임워크) | FastAPI | REST API |
 | 내장 Tomcat | uvicorn | 웹 서버 |
@@ -26,10 +26,16 @@ Python 은 **컴파일 단계가 없다**. `.py` 파일을 인터프리터가 �
 # Python 3.12 이상
 python3 --version
 
-# uv (Python 패키지 매니저, Gradle 같은 것)
-brew install uv
-uv --version
+# Miniconda (Python 환경 관리자). 설치 안 돼 있으면:
+brew install --cask miniconda
+
+# 터미널에서 conda 명령이 안 잡히면 (command not found: conda) 한 번만:
+~/miniconda3/bin/conda init zsh     # ~/.zshrc 에 설정 추가 → 터미널 재시작
+conda --version
 ```
+
+- conda 는 **Python 자체 버전까지** 환경별로 관리한다 (venv 는 이미 설치된 Python 을 복사해 쓰는 방식).
+- 환경은 저장소 밖(`~/miniconda3/envs/`)에 생긴다 → 저장소에 `.venv` 폴더가 생기지 않는다.
 
 ## 2. 프로젝트 설치
 
@@ -37,10 +43,12 @@ uv --version
 git clone https://github.com/BerkleyLim/ai-basic.git
 cd ai-basic
 
-uv sync     # .venv 생성 + pyproject.toml / uv.lock 기준으로 라이브러리 설치
+conda env create -f environment.yml   # ai-basic 환경 생성 + 라이브러리 설치
+conda activate ai-basic               # 터미널 열 때마다 (프롬프트에 (ai-basic) 표시)
 ```
 
-`uv sync` 한 번이면 끝. 가상환경(`.venv`)을 직접 activate 할 필요 없이 `uv run` 이 알아서 사용한다.
+- IntelliJ / PyCharm / VS Code 인터프리터: `~/miniconda3/envs/ai-basic/bin/python` 선택.
+- 환경 목록: `conda env list`, 환경 삭제: `conda env remove -n ai-basic`.
 
 ## 3. API 키 설정
 
@@ -59,14 +67,17 @@ cp .env.example .env
 
 ## 4. 실행
 
-항상 **저장소 루트**에서 실행한다.
+항상 **저장소 루트**에서, `conda activate ai-basic` 한 상태로 실행한다.
 
 ```bash
 # 단일 스크립트
-uv run python 01-llm-api/01_basic.py
+python 01-llm-api/01_basic.py
 
 # FastAPI 서버 (--reload: 코드 수정 시 자동 재시작, Spring DevTools 같은 것)
-uv run uvicorn app:app --app-dir 01-llm-api --reload
+uvicorn app:app --app-dir 01-llm-api --reload
+
+# activate 없이 한 줄로
+conda run -n ai-basic python 01-llm-api/01_basic.py
 ```
 
 서버를 띄운 뒤:
@@ -105,9 +116,9 @@ DBeaver, DataGrip 같은 기존 DB 툴로도 그대로 접속 가능.
 ## 6. 라이브러리 추가
 
 ```bash
-uv add 패키지명          # pyproject.toml + uv.lock 자동 갱신
-uv add --dev pytest      # 개발용 의존성
-uv remove 패키지명
+# 1. environment.yml 의 pip: 목록에 패키지 추가 (선언을 파일에 남기는 게 원칙)
+# 2. 환경에 반영
+conda env update -f environment.yml --prune
 ```
 
 ## 7. 문법 검사 (컴파일 대신)
@@ -115,7 +126,7 @@ uv remove 패키지명
 Python 은 컴파일이 없어서 오타가 **실행할 때** 드러난다. 미리 확인하고 싶으면:
 
 ```bash
-uv run python -m py_compile 01-llm-api/*.py   # 문법 오류만 검사
+python -m py_compile 01-llm-api/*.py   # 문법 오류만 검사
 ```
 
 ## 자주 나는 에러
@@ -126,7 +137,8 @@ uv run python -m py_compile 01-llm-api/*.py   # 문법 오류만 검사
 | `401 authentication_error` | 키가 틀림 | 키 재발급 |
 | `400 ... credit balance is too low` | 잔액 없음 | 콘솔에서 크레딧 충전 |
 | `429 rate_limit_error` | 너무 많이 호출 | 잠시 후 재시도 (SDK 가 자동 재시도 2회) |
-| `ModuleNotFoundError: common` | 실행 위치 문제 | 저장소 루트에서 `uv run python 01-llm-api/...` |
-| `ModuleNotFoundError: anthropic` | 설치 안 됨 | `uv sync` |
+| `ModuleNotFoundError: common` | 실행 위치 문제 | 저장소 루트에서 `python 01-llm-api/...` |
+| `ModuleNotFoundError: anthropic` | 환경 활성화 안 함 / 설치 안 됨 | `conda activate ai-basic`, 그래도 안 되면 `conda env update -f environment.yml` |
+| `command not found: conda` | 셸 초기화 안 됨 | `~/miniconda3/bin/conda init zsh` 후 터미널 재시작 |
 | `docker-credential-desktop: executable file not found` | Docker Desktop 헬퍼가 PATH 에 없음 | `~/.zshrc` 에 `export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"` 추가 후 터미널 재시작 |
 | `port is already allocated` | 해당 포트를 다른 프로그램이 사용 중 | `lsof -nP -iTCP:포트 -sTCP:LISTEN` 으로 확인 후 compose 포트 변경 |

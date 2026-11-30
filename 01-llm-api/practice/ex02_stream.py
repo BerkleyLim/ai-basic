@@ -2,7 +2,7 @@
 
 할 일: 일반 호출을 스트리밍으로 바꾼다.
 막히면: ../02_stream.py 참고
-실행: uv run python 01-llm-api/practice/ex02_stream.py
+실행: python 01-llm-api/practice/ex02_stream.py
 """
 
 import sys

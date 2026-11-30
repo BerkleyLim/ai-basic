@@ -2,7 +2,7 @@
 
 할 일: 대화 기록을 유지하는 챗봇을 만들고, 기록을 최근 N턴만 남기는 기능을 추가한다.
 막히면: ../04_multiturn.py 참고
-실행: uv run python 01-llm-api/practice/ex04_multiturn.py
+실행: python 01-llm-api/practice/ex04_multiturn.py
 """
 
 import sys

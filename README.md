@@ -8,9 +8,10 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 
 ## 시작하기
 
-1. [환경 설정](docs/setup.md) — uv, API 키, 실행 방법
+1. [환경 설정](docs/setup.md) — Miniconda, API 키, 실행 방법
 2. [학습 방법](docs/how-to-study.md) — 예제 → 실습 → 기록 루틴
 3. [전체 로드맵](docs/roadmap.md)
+4. [AI 코딩 도구 설정](docs/ai-coding-tools.md) — CLAUDE.md / AGENTS.md / 역할 에이전트 / Skills / MCP 가 무엇인지 (먼저 익히기)
 
 ## 단계
 
@@ -24,6 +25,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
 | [07-llmops](07-llmops/README.md) | AI 인프라 운영: 모니터링, 성능(TTFT·p95), 장애 대응, 모델 교체 | 📝 계획 (우선) |
+| [90-extra](90-extra/README.md) | 번외: NumPy/Pandas, 회귀·분류, 평가 지표, 신경망, 양자화, 이상 탐지 | 📝 계획 (낮음) |
 
 ## 실습 프로젝트: Spring Boot 에 AI 붙이기
 
@@ -48,13 +50,14 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 ## 빠른 실행
 
 ```bash
-uv sync
-cp .env.example .env            # ANTHROPIC_API_KEY 입력
-uv run python 01-llm-api/01_basic.py
+conda env create -f environment.yml   # 처음 한 번
+conda activate ai-basic
+cp .env.example .env                  # 필요한 키 입력
+python 01-llm-api/01_basic.py
 
 docker compose up -d --wait     # PostgreSQL(pgvector, :5433) + Redis
 ```
 
 ## 기술 스택
 
-Python 3.12 · uv · FastAPI · Java 21 · Spring Boot 4 · Anthropic SDK (Python / Java) · Ollama / vLLM (자체 LLM) · PostgreSQL + pgvector · Redis · Docker
+Python 3.12 · Miniconda · FastAPI · Java 21 · Spring Boot 4 · Anthropic SDK (Python / Java) · Ollama / vLLM (자체 LLM) · PostgreSQL + pgvector · Redis · Docker
