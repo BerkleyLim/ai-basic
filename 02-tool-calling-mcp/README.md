@@ -49,15 +49,25 @@ sequenceDiagram
 | 내 앱에서만 사용 | Claude Desktop, Claude Code 등 **여러 AI 클라이언트에서 재사용** |
 | 연동 방식이 앱마다 제각각 | 표준 프로토콜 (툴 목록 조회, 호출, 결과) |
 
+## 실습 시나리오 (노트 인용)
+
+실습은 고객지원 노트의 시나리오로 한다.
+
+> "문의 조회 / 문서 검색"을 툴로 → 에이전트
+> — [노트: 학습 순서와 연결](../docs/notes/rag-support-assistant.md#이-저장소에서의-학습-순서와-연결)
+
+상담원이 "이 고객 주문 어떻게 됐지?" 를 물으면 LLM 이 **문의 조회 / 주문 조회 툴**을 골라 부르는 구조다.
+여기서 익힌 것을 Spring 프로젝트 [step04 (주문 조회 툴)](../spring-support-assistant/README.md), step05 (MCP 서버) 에 그대로 붙인다.
+
 ## 실습 계획
 
 | 파일 | 내용 |
 | --- | --- |
-| `01_tool_loop.py` | 툴 1개 (가짜 주문 조회) + tool_use 루프를 **직접** 구현 |
-| `02_multi_tools.py` | 툴 여러 개, 병렬 호출, 에러 결과(`is_error`) 처리 |
+| `01_tool_loop.py` | 툴 1개 `get_order_status` (가짜 주문 데이터) + tool_use 루프를 **직접** 구현 |
+| `02_multi_tools.py` | `get_ticket`, `get_order_status`, `get_customer_orders` 여러 개, 병렬 호출, 없는 주문(`is_error`) 처리 |
 | `03_tool_runner.py` | SDK 의 Tool Runner 로 루프 자동화 (직접 짠 것과 비교) |
-| `mcp_server/` | Python MCP 서버 (예: 메모/할일 조회 툴) |
-| `README` 연결 가이드 | 만든 MCP 서버를 Claude Code / Claude Desktop 에 연결 |
+| `mcp_server/` | Python MCP 서버: **문의 조회 / 주문 조회 툴** |
+| `README` 연결 가이드 | 만든 MCP 서버를 Claude Code 에 연결 → "3번 문의 요약해줘" 로 확인 |
 
 ## 체크리스트
 

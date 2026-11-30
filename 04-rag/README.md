@@ -32,6 +32,13 @@ flowchart LR
 | **출처** | LLM 이 아니라 **백엔드가** 실제 검색 결과로 붙인다 (할루시네이션 방지) |
 | **권한** | LLM 지시가 아니라 **검색 SQL 의 WHERE** 로 (보안) |
 
+## 실습 시나리오 (노트 인용)
+
+> 백엔드에 **SupportAssistantService** 를 두고, **"문서 검색 → LLM 호출 → 답변과 출처 반환"** 을 묶는다.
+> — [노트: 결론](../docs/notes/rag-support-assistant.md#결론)
+
+노트의 이 구조를 Python 으로 먼저 만들고, Spring 프로젝트 step06~07 에 옮긴다.
+
 ## 실습 계획
 
 | 파일 | 내용 |

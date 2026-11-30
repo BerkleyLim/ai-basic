@@ -27,14 +27,21 @@
 - Anthropic 은 임베딩 API 를 제공하지 않는다 → Voyage AI, OpenAI, 또는 오픈소스 모델(bge-m3 등, 한국어 지원 확인) 중 선택.
 - 인덱스(HNSW)가 없으면 전체 스캔 → 데이터가 늘면 느려진다.
 
+## 실습 시나리오 (노트 인용)
+
+> 등록 시 본문을 조각으로 나누고 임베딩을 만들어 `rag.chunks` 에 저장
+> 이후 질문이 들어오면 **질문만 임베딩**해서 이미 저장해 둔 문서 조각과 비교
+> — [노트: 문서 등록은 별도](../docs/notes/rag-support-assistant.md#문서-등록은-별도)
+
+예제 데이터는 고객 문의와 FAQ 문장(가상)이다. DB 는 저장소 루트의 `docker-compose.yml` (pgvector, 포트 5433) 을 쓴다.
+
 ## 실습 계획
 
 | 파일 | 내용 |
 | --- | --- |
-| `docker-compose.yml` | PostgreSQL + pgvector 컨테이너 |
-| `01_embedding.py` | 문장 → 벡터 변환, 벡터 모양 확인 |
+| `01_embedding.py` | 고객 문의 문장 → 벡터 변환, 벡터 모양 확인 |
 | `02_similarity.py` | numpy 로 코사인 유사도 직접 계산 (원리 이해) |
-| `03_pgvector.py` | 테이블 생성 → 문장 100개 저장 → SQL 로 유사 문장 검색 |
+| `03_pgvector.py` | FAQ 문장 100개 저장 → "환불 언제 돼요?" 와 비슷한 FAQ 를 SQL 로 검색 |
 | `schema.sql` | `rag.documents`, `rag.chunks` 스키마 (노트 기반) |
 
 ## 체크리스트

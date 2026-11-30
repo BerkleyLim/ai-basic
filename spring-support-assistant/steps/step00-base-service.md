@@ -3,6 +3,12 @@
 > 목표: AI 를 붙일 "평범한 백엔드 서비스" 를 준비한다.
 > 실무에서 AI 는 빈 프로젝트가 아니라 **이미 돌아가는 서비스**에 붙는다. 그 상황을 재현.
 
+> 📌 노트 인용 — [멀티 스키마 구성](../../docs/notes/rag-support-assistant.md#멀티-스키마-구성)
+>
+> 앱과 DB 연결 하나로 `support.ticket`, `rag.chunks` 를 각각 조회 가능
+>
+> → 이 step 에서는 `support.ticket` 쪽만 만든다. `rag.chunks` 는 step06.
+
 ## 무엇을 만들었나
 
 고객 문의(`support.ticket`) 를 등록/조회하고, 상담원이 답변을 등록하는 API.
