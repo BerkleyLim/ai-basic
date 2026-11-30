@@ -3,6 +3,8 @@ package com.example.assistant.common;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
 import com.anthropic.errors.UnauthorizedException;
+import com.example.assistant.ai.LlmServerException;
+import com.example.assistant.ai.LlmUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -24,7 +26,23 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
     }
 
-    // ---- LLM API 에러 (구체적인 것부터: 401 → 429 → 나머지) ----
+    // ---- 자체 LLM (step01b) ----
+
+    /** LLM 서버 다운 / 타임아웃: 운영에서 가장 흔한 장애 → 503 */
+    @ExceptionHandler(LlmUnavailableException.class)
+    public ProblemDetail handleLlmUnavailable(LlmUnavailableException e) {
+        log.error("{} (ollama serve / vLLM 컨테이너 상태 확인)", e.getMessage(), e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
+    }
+
+    /** LLM 서버가 에러 응답 (모델 이름 틀림 등) → 502 */
+    @ExceptionHandler(LlmServerException.class)
+    public ProblemDetail handleLlmServer(LlmServerException e) {
+        log.error("LLM 서버 오류 status={} body={}", e.statusCode(), e.getMessage(), e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "AI 서비스 오류입니다.");
+    }
+
+    // ---- Claude API 에러 (ai.provider=anthropic, 구체적인 것부터: 401 → 429 → 나머지) ----
 
     /** API 키 없음/틀림: 우리 서버 설정 문제 */
     @ExceptionHandler(UnauthorizedException.class)

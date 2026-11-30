@@ -211,4 +211,4 @@ curl -X POST localhost:8090/assistant/tickets/1/draft | python3 -m json.tool
 
 ## 다음
 
-→ Step 02. 초안 스트리밍 (SSE) — Python `02_stream.py` 를 먼저 보고 진행
+→ [Step 01b. LLM 교체 구조 (자체 LLM 기본)](step01b-llm-provider.md)

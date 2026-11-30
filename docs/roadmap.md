@@ -196,7 +196,8 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | 단계 | 상태 |
 | --- | --- |
 | 00 개념 | 문서 작성 |
-| 01 LLM API | 예제 + 실습 작성 (API 키 넣고 실행 확인 필요) |
+| 01 LLM API | 예제 + 실습 작성. `05_local_llm.py` (Ollama) 실행 확인 ✅, Claude 예제는 API 키 필요 |
+| Spring step01b | 자체 LLM(Ollama qwen2.5:7b) 으로 초안 API 실행 확인 ✅ |
 | 02 Tool Calling / MCP | - |
 | 03 임베딩 / 벡터DB | - |
 | 04 RAG | - |

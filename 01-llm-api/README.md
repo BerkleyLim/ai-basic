@@ -13,6 +13,7 @@
 | 3 | `03_structured.py` | 구조화 출력 | 답을 DTO(JSON) 로 받기 |
 | 4 | `04_multiturn.py` | 멀티턴 / stateless | LLM 은 기억이 없다 → 대화 기록을 매번 보낸다 |
 | 5 | `app.py` | FastAPI 연동 | 위 내용을 REST API 로 감싸기 |
+| 6 | `05_local_llm.py` | **자체 LLM** (Ollama) | 같은 일을 사내 모델로: OpenAI 호환 API, `base_url` 만 바꾼다 |
 
 **순서대로 실행하면서 각 파일 상단 주석을 먼저 읽는다.** 그 다음 `practice/` 실습을 푼다.
 
@@ -44,6 +45,7 @@ python 01-llm-api/01_basic.py
 python 01-llm-api/02_stream.py
 python 01-llm-api/03_structured.py
 python 01-llm-api/04_multiturn.py
+python 01-llm-api/05_local_llm.py     # Ollama 필요 (docs/self-hosted-llm.md)
 
 uvicorn app:app --app-dir 01-llm-api --reload
 ```

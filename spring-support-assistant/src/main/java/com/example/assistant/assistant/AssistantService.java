@@ -1,11 +1,9 @@
 package com.example.assistant.assistant;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.models.messages.Message;
-import com.anthropic.models.messages.MessageCreateParams;
-import com.anthropic.models.messages.OutputConfig;
-import com.anthropic.models.messages.StopReason;
-import com.example.assistant.ai.AiProperties;
+import com.example.assistant.ai.LlmClient;
+import com.example.assistant.ai.LlmClient.FinishReason;
+import com.example.assistant.ai.LlmClient.LlmRequest;
+import com.example.assistant.ai.LlmClient.LlmResult;
 import com.example.assistant.common.AiResponseException;
 import com.example.assistant.ticket.TicketDto;
 import com.example.assistant.ticket.TicketService;
@@ -15,12 +13,12 @@ import org.springframework.stereotype.Service;
 /**
  * 고객지원 어시스턴트. 상담원의 "답변 초안 만들기" 를 담당한다.
  *
- * step01: 문의 내용만 보고 LLM 이 초안 작성 (문서 검색 없음)
- * step07: 문서 검색(RAG) 결과를 같이 넘기도록 확장 예정
+ * step01 : 문의 내용만 보고 LLM 이 초안 작성 (문서 검색 없음)
+ * step01b: LLM 호출을 LlmClient 인터페이스 뒤로 → 자체 LLM(기본) / Claude 교체 가능
+ * step07 : 문서 검색(RAG) 결과를 같이 넘기도록 확장 예정
  *
  * 주의: 이 클래스에는 @Transactional 을 걸지 않는다.
  *   LLM 호출은 수 초~수십 초 걸리므로, 트랜잭션 안에서 부르면 그동안 DB 커넥션을 붙잡는다.
- *   → DB 조회는 TicketService(짧은 트랜잭션)에 맡기고, LLM 호출은 트랜잭션 밖에서.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,48 +32,35 @@ public class AssistantService {
             """;
 
     private final TicketService ticketService;
-    private final AnthropicClient client;
-    private final AiProperties props;
+    private final LlmClient llmClient;   // 어떤 LLM 인지 모른다 (설정이 결정)
 
     public AssistantDto.DraftResponse draft(Long ticketId) {
         // 1. 문의 조회 (짧은 readOnly 트랜잭션)
         TicketDto.Response ticket = ticketService.get(ticketId);
 
         // 2. LLM 호출 (트랜잭션 밖)
-        MessageCreateParams params = MessageCreateParams.builder()
-                .model(props.model())
-                .maxTokens(props.maxTokens())
-                .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
-                .system(SYSTEM_PROMPT)
-                .addUserMessage("""
-                        <ticket>
-                        제목: %s
-                        내용: %s
-                        </ticket>
-                        위 문의에 대한 답변 초안을 작성해줘.
-                        """.formatted(ticket.title(), ticket.content()))
-                .build();
+        LlmResult result = llmClient.generate(new LlmRequest(SYSTEM_PROMPT, """
+                <ticket>
+                제목: %s
+                내용: %s
+                </ticket>
+                위 문의에 대한 답변 초안을 작성해줘.
+                """.formatted(ticket.title(), ticket.content())));
 
-        Message response = client.messages().create(params);
-
-        // 3. stop_reason 확인 (Python 01_basic.py 와 같은 습관)
-        StopReason stopReason = response.stopReason().orElse(null);
-        if (StopReason.REFUSAL.equals(stopReason)) {
+        // 3. 왜 끝났는지 확인 (제공자와 무관한 공통 FinishReason)
+        if (result.finishReason() == FinishReason.REFUSAL) {
             throw new AiResponseException("AI 가 요청을 거절했습니다.");
         }
-        if (StopReason.MAX_TOKENS.equals(stopReason)) {
+        if (result.finishReason() == FinishReason.LENGTH) {
             throw new AiResponseException("답변이 길이 제한으로 잘렸습니다. max-tokens 를 늘려주세요.");
         }
 
-        // 4. content 블록 중 text 만 이어 붙이기
-        StringBuilder draft = new StringBuilder();
-        response.content().forEach(block -> block.text().ifPresent(t -> draft.append(t.text())));
-
         return new AssistantDto.DraftResponse(
                 ticketId,
-                draft.toString(),
-                response.usage().inputTokens(),
-                response.usage().outputTokens()
+                result.text(),
+                result.model(),
+                result.inputTokens(),
+                result.outputTokens()
         );
     }
 }

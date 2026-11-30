@@ -25,9 +25,22 @@ spring:
         format_sql: true
     show-sql: false
 
-# AI 설정 (step01~)
+# AI 설정
 ai:
+  provider: ${AI_PROVIDER:local}       # local(자체 LLM, 기본) | anthropic(비교용)
+
+  # 자체 LLM: OpenAI 호환 API (step01b~)
+  #   개발: Ollama  → http://localhost:11434/v1
+  #   운영: vLLM    → http://<gpu-server>:8000/v1
+  local:
+    base-url: ${LOCAL_LLM_BASE_URL:http://localhost:11434/v1}
+    api-key: ${LOCAL_LLM_API_KEY:}     # vLLM 을 --api-key 로 띄웠을 때만
+    model: ${LOCAL_LLM_MODEL:qwen2.5:7b}
+    max-tokens: 2048
+    timeout: 120s                       # 생성 대기 최대 시간 (연결 타임아웃은 5초 별도)
+
+  # Claude API (step01, 비교용)
   anthropic:
-    api-key: ${ANTHROPIC_API_KEY:}   # .env 또는 환경변수
+    api-key: ${ANTHROPIC_API_KEY:}
     model: claude-opus-5-5
     max-tokens: 16000

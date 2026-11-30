@@ -117,7 +117,7 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 | --- | --- | --- | --- | --- |
 | [00](steps/step00-base-service.md) | 기존 서비스: 문의 CRUD | Spring Boot + JPA + PostgreSQL (AI 없음) | `support.ticket`, 멀티 스키마 | ✅ |
 | [01](steps/step01-llm-draft.md) | 상담원 "답변 초안 만들기" | LLM API 호출, 트랜잭션 분리, 에러 처리 | "답변 초안 만들기" 버튼 | ✅ |
-| 01b | **LLM 교체 구조** (Claude ↔ 자체 LLM) | `LlmClient` 인터페이스, Ollama(OpenAI 호환) 어댑터, `ai.provider` 설정 | (보충) 공공기관 환경 | 📝 |
+| [01b](steps/step01b-llm-provider.md) | **LLM 교체 구조** (자체 LLM 기본 ↔ Claude) | `LlmClient` 인터페이스, Ollama(OpenAI 호환) 어댑터, `ai.provider` 설정 | (보충) 공공기관 환경 | ✅ |
 | 02 | 초안 스트리밍 | SSE (`SseEmitter`), 비동기 | 상담원 화면 UX | 📝 |
 | 03 | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력 → DB 저장 | (보충) | 📝 |
 | 04 | 주문 조회 툴로 정확한 초안 | Tool Calling 루프 | "문의 조회"를 툴로 | 📝 |
