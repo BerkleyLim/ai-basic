@@ -118,6 +118,20 @@ Python 으로 익힌 내용을 실무 언어로 옮기는 방법. 단계마다 �
 - 트랜잭션 밖에서 LLM 호출, 타임아웃 분리 같은 실무 주의점
 - → [integration-java-node.md](integration-java-node.md)
 
+### Spring Boot 실습 프로젝트 (`spring-support-assistant/`)
+Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기능을 Spring 프로젝트에 붙인다.
+
+| Python 단계 | Spring step |
+| --- | --- |
+| 01 LLM API | 01 답변 초안 · 02 스트리밍 · 03 자동 분류 |
+| 02 Tool Calling / MCP | 04 주문 조회 툴 · 05 MCP 서버 |
+| 03 임베딩 / 벡터DB | 06 FAQ 문서 등록 |
+| 04 RAG | 07 문서 검색 기반 초안 + 출처 |
+| 06 평가 / 가드레일 | 08 품질 평가, 인젝션 방어 |
+| 07 LLMOps | 09 비용 로그, 캐시, Docker |
+
+→ [spring-support-assistant/README.md](../spring-support-assistant/README.md)
+
 ### 실전 프로젝트 (별도 저장소 예정)
 **고객지원 AI 어시스턴트** — 상담원이 "답변 초안 만들기"를 누르면 관련 FAQ를 찾아 초안 + 참고 문서를 돌려주는 기능.
 설계는 [notes/rag-support-assistant.md](notes/rag-support-assistant.md) 에 정리.

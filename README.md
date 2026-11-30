@@ -22,6 +22,17 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
 | [07-llmops](07-llmops/README.md) | 트레이싱, 비용, 캐싱, 배포 | 📝 계획 |
 
+## 실습 프로젝트: Spring Boot 에 AI 붙이기
+
+[spring-support-assistant](spring-support-assistant/README.md) — 평범한 "고객 문의" 서비스에 LLM → MCP → RAG → 운영까지 **step 단위로** 붙여보는 연습 프로젝트.
+Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한다.
+
+| Step | 기능 | 상태 |
+| --- | --- | --- |
+| 00 | 기존 서비스 (문의 CRUD) | ✅ |
+| 01 | LLM 답변 초안 | ✅ |
+| 02 ~ 09 | 스트리밍, 구조화 출력, Tool Calling, MCP, 임베딩, RAG, 평가, 운영 | 📝 |
+
 ## 문서
 
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
@@ -36,9 +47,9 @@ uv sync
 cp .env.example .env            # ANTHROPIC_API_KEY 입력
 uv run python 01-llm-api/01_basic.py
 
-docker compose up -d --wait     # 03 단계부터: PostgreSQL(pgvector) + Redis
+docker compose up -d --wait     # PostgreSQL(pgvector, :5433) + Redis
 ```
 
 ## 기술 스택
 
-Python 3.12 · uv · Anthropic SDK · FastAPI · PostgreSQL + pgvector · Redis · Docker
+Python 3.12 · uv · FastAPI · Java 21 · Spring Boot 4 · Anthropic SDK (Python / Java) · PostgreSQL + pgvector · Redis · Docker

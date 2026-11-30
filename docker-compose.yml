@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ai          # 로컬 실습 전용 비밀번호
       POSTGRES_DB: ai_basic
     ports:
-      - "5432:5432"
+      - "5433:5432"   # 로컬 PostgreSQL(5432)과 충돌 방지
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql   # 최초 1회 실행

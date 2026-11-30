@@ -96,7 +96,7 @@ docker exec -it ai-basic-postgres psql -U ai -d ai_basic
 
 | 항목 | 값 |
 | --- | --- |
-| PostgreSQL | `localhost:5432`, user/pw `ai`/`ai`, DB `ai_basic` |
+| PostgreSQL | `localhost:5433`, user/pw `ai`/`ai`, DB `ai_basic` |
 | 스키마 | `support` (앱 데이터), `rag` (문서/청크/벡터) |
 | Redis | `localhost:6379` |
 
@@ -129,4 +129,4 @@ uv run python -m py_compile 01-llm-api/*.py   # 문법 오류만 검사
 | `ModuleNotFoundError: common` | 실행 위치 문제 | 저장소 루트에서 `uv run python 01-llm-api/...` |
 | `ModuleNotFoundError: anthropic` | 설치 안 됨 | `uv sync` |
 | `docker-credential-desktop: executable file not found` | Docker Desktop 헬퍼가 PATH 에 없음 | `~/.zshrc` 에 `export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"` 추가 후 터미널 재시작 |
-| `port is already allocated` (5432) | 로컬에 PostgreSQL 이 이미 실행 중 | 로컬 PG 중지 또는 compose 의 포트를 `"5433:5432"` 로 변경 |
+| `port is already allocated` | 해당 포트를 다른 프로그램이 사용 중 | `lsof -nP -iTCP:포트 -sTCP:LISTEN` 으로 확인 후 compose 포트 변경 |
