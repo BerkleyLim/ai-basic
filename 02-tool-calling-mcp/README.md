@@ -2,7 +2,7 @@
 
 > 목표: LLM 이 **내 서버의 함수**를 호출하게 만들고, 그 함수를 MCP 로 표준화해서 **여러 AI 클라이언트에 실제로 연결**한다.
 > 선행: [01-llm-api](../01-llm-api/README.md), [Ollama 가이드](../docs/ollama.md), [개념 11~12](../00-concepts/README.md#11-tool-calling-function-calling)
-> 상태: ✅ 예제 완료 (2026-12-01) · 자체 LLM(qwen2.5:7b) 기준으로 실행 확인
+> 상태: ✅ 예제 + 실습 (2026-12-01) · 자체 LLM(qwen2.5:7b) 기준으로 실행 확인
 
 
 ## 전체 그림 — 이번에 만든 것
@@ -107,6 +107,30 @@ python 02-tool-calling-mcp/03_mcp_local_llm.py "처리 안 된 문의 목록 보
 python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배송 상태 알려줘"
 ```
 
+## 실습 (`practice/`) — 내가 직접 입력해서 만들기
+
+예제(01~04)와 `mcp_server/` 를 읽은 뒤, 실습 파일의 `TODO` 를 **직접 타이핑해서** 채운다.
+막히면 정답본: [`practice/solutions/`](practice/solutions/) (먼저 보지 말 것)
+
+| 순서 | 실습 | 할 일 | LLM | 정답본 |
+| --- | --- | --- | --- | --- |
+| 1 | [`ex01_tool_loop.py`](practice/ex01_tool_loop.py) | 툴 스키마, 이름→함수 연결, tool_calls 루프 직접 짜기 | Ollama | `solutions/ex01_tool_loop.py` (= `01_tool_loop.py` 흐름) |
+| 2 | [`ex02_mcp_server.py`](practice/ex02_mcp_server.py) | **MCP 툴 만들기**: `get_ticket_with_orders` 로 "문의 → 그 고객의 주문" 을 한 번에 (7B 가 두 단계를 못 잇던 문제 해결). 자가 점검 ✅ 4개 | - | `solutions/ex02_mcp_server.py` |
+| 3 | [`ex03_mcp_host.py`](practice/ex03_mcp_host.py) | 우리 앱을 MCP 호스트로: MCP 툴 → LLM 형식 변환, MCP 로 실행 | Ollama | `solutions/ex03_mcp_host.py` (= `03_mcp_local_llm.py` 흐름) |
+| 4 | [`ex04_tool_description.py`](practice/ex04_tool_description.py) | (실험) 툴 description 을 바꾸면 LLM 의 툴 선택이 바뀌는지 | Ollama | `solutions/ex04_tool_description.py` (설명 예시) |
+| 5 | [`ex05_my_mcp_server.py`](practice/ex05_my_mcp_server.py) | **MCP 서버를 처음부터**: FAQ 서버 만들고 stdio / HTTP / **Claude Code 에 직접 붙이기** | - | `solutions/ex05_my_mcp_server.py` |
+
+```bash
+python 02-tool-calling-mcp/practice/ex01_tool_loop.py
+python 02-tool-calling-mcp/practice/ex02_mcp_server.py           # 자가 점검 출력이 전부 ✅ 면 성공
+python 02-tool-calling-mcp/practice/ex03_mcp_host.py
+python 02-tool-calling-mcp/practice/ex04_tool_description.py
+python 02-tool-calling-mcp/practice/ex05_my_mcp_server.py --check  # 자식 프로세스로 띄워 점검
+python 02-tool-calling-mcp/practice/ex05_my_mcp_server.py --http   # :8766 HTTP 서버
+```
+
+> 실습을 다 풀면 Claude Code 에서 `practice-reviewer` 에이전트에게 "02 실습 리뷰해줘" 라고 하면 정답과 비교해 힌트 위주로 봐 준다.
+
 ## Claude Code / Codex 에 연결하기
 
 > 서버 자체의 실행 방식(stdio / HTTP), 툴 목록, 운영 관점은 [mcp_server/README.md](mcp_server/README.md).
@@ -162,11 +186,15 @@ python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배�
 4. **라이브러리 버전 충돌**: `langchain-mcp-adapters` (LangChain ↔ MCP 연결) 가 아직 `mcp<2` 만 지원 → 설치하면 mcp 2.x 가 1.x 로 내려간다. 그래서 설치하지 않았다. (폐쇄망 반입 때도 이런 의존성 충돌을 미리 확인해야 한다)
 5. **mcp 2.x 에서 이름이 바뀌었다**: 예전 자료의 `FastMCP` → 지금은 `MCPServer` (`from mcp.server.mcpserver import MCPServer`). 2025년 자료를 볼 때 주의.
 6. stdio 서버에서 `print()` 를 쓰면 프로토콜이 깨진다 → 로그는 **stderr** 로.
+7. **툴 description 이 선택을 바꾼다** (`practice/ex04`, 정답본으로 실행): 이름이 애매한 툴 `lookup_a`(문의) / `lookup_b`(고객 주문) 에
+   - 설명이 "조회한다." 뿐일 때: "이지은 고객이 뭐 샀는지" → **툴을 안 씀** (주문 툴인지 모름). 나머지 두 질문은 파라미터 이름(`id`/`name`)으로 맞힘.
+   - 설명을 "고객 이름으로 주문 목록과 배송 상태… 주문, 구매 내역을 물을 때" 로 쓰니 → `lookup_b("이지은")` 정확히 호출.
+   - → description 은 API 문서이자 프롬프트다. "언제 쓰는지" 까지 적는다.
 
-## 실습 과제
+## 더 해 볼 것
 
-- [ ] `get_customer_orders` 의 description 을 "주문 조회" 로만 줄이면 툴 선택이 달라지는지
-- [ ] `get_ticket_with_orders(ticket_id)` 툴을 MCP 서버에 추가 → "1번 문의 고객의 주문" 이 한 번에 되는지
+- [ ] 위 `practice/` 1~5 풀기
+- [ ] ex02 에서 만든 `get_ticket_with_orders` 를 `mcp_server/server.py` 에 옮기고 `03` 으로 "1번 문의 고객의 주문" 이 한 번에 되는지
 - [ ] `mcp_server/server.py` 에 툴을 추가하고 Claude Code 에서 `/mcp` 로 보이는지 확인
 - [ ] MCP 서버 파일 경로를 일부러 틀리게 → Claude Code / Codex 에서 어떤 에러가 보이는지 (운영 장애 연습)
 - [ ] (도전) 데이터 소스를 `mcp_server/support_data.py` 대신 Spring API (`GET /tickets/{id}`) 호출로 바꾸기 → 기존 백엔드 API 를 MCP 로 감싸는 실무 패턴

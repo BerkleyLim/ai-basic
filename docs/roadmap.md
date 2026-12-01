@@ -36,15 +36,21 @@
 
 ## 최종 목표: 실제 서비스에 연동
 
-기본기(Python 코스)는 수단이다. 결국 **실제 Spring Boot 백엔드와 프론트엔드에** MCP, RAG, LLM 기능을 붙이는 게 목표.
+기본기(Python 코스)는 수단이다. 결국 **실제 백엔드(Java, Node.js)와 프론트엔드에** MCP, RAG, LLM 기능을 붙이는 게 목표.
+
+**순서: Python 으로 먼저 → 08 에서 한 번 통합 → Java(Spring) 와 Node.js(TypeScript) 로 옮기기.**
+- Python 01~07 은 주제별 **독립** (같은 시나리오·데이터만 공유, 각 폴더만 열어도 돈다)
+- 08 은 전부를 **서비스 한 벌로 통합** → 이 설계를 언어만 바꿔서 옮긴다
+- Node.js 는 NestJS 가 아니라 **Node.js + TypeScript** (Express 급의 얇은 구성)
 
 ```mermaid
 flowchart LR
-    subgraph L["1. 원리 익히기"]
-        PY["Python 코스<br/>00~07"]
+    subgraph L["1. 원리 익히기 (Python)"]
+        PY["00~07<br/>주제별 독립"] --> IN["08 통합<br/>서비스 한 벌"]
     end
-    subgraph B["2. 백엔드에 붙이기"]
-        SP["Spring Boot<br/>spring-support-assistant<br/>step00~09"]
+    subgraph B["2. 실무 언어로 옮기기"]
+        SP["Java · Spring Boot<br/>spring-support-assistant"]
+        ND["Node.js + TypeScript<br/>node-support-assistant (예정)"]
     end
     subgraph F["3. 화면에서 쓰기"]
         FE["프론트 (React)<br/>상담원 화면"]
@@ -52,14 +58,16 @@ flowchart LR
     subgraph R["4. 실전"]
         RP["별도 저장소<br/>실제 프로젝트"]
     end
-    PY --> SP --> FE --> RP
-    SP -. "MCP 서버" .-> CC["Claude Code / Desktop"]
+    IN --> SP --> FE
+    IN --> ND --> FE
+    FE --> RP
+    SP -. "MCP 서버" .-> CC["Claude Code / Codex"]
 ```
 
 | 연동 대상 | 붙이는 것 | 문서 |
 | --- | --- | --- |
 | Spring Boot | LLM 호출, 스트리밍, 툴, MCP 서버, RAG, 평가, 운영 | [spring-support-assistant](../spring-support-assistant/README.md) |
-| Node.js | 같은 내용을 Express 로 | [integration-java-node.md](integration-java-node.md) |
+| Node.js (TypeScript) | 같은 내용을 Node.js + TypeScript 로 (NestJS 아님) | [integration-java-node.md](integration-java-node.md), `node-support-assistant/` (예정) |
 | 프론트엔드 | 스트리밍 표시, 출처 표시, 초안 편집, 에러 UX | [integration-frontend.md](integration-frontend.md) |
 | AI 클라이언트 | 우리 서비스 기능을 MCP 로 노출 | Spring step05 |
 
@@ -76,7 +84,11 @@ flowchart LR
     R --> EV[06 평가 / 가드레일]
     AG --> EV
     EV --> O[07 LLMOps]
-    O --> P[실전: 고객지원 AI 어시스턴트]
+    O --> I[08 통합]
+    I --> J[Java · Spring]
+    I --> N[Node.js · TypeScript]
+    J --> P[실전: 고객지원 AI 어시스턴트]
+    N --> P
 ```
 
 ## 단계별 상세
@@ -166,6 +178,11 @@ RAG 전에 "의미로 검색한다"는 게 뭔지부터.
 
 **완료 기준**: 04~05 결과물을 Docker Compose로 띄우고 대시보드에서 요청/비용을 본다.
 
+### 08. 통합 (`08-integration/`)  ← 추가 단계
+01~07 을 **고객지원 AI 서비스 한 벌**로 합친다 (FastAPI + 자체 LLM + MCP + RAG + 가드레일 + 지표). 따로 할 때 안 보이던 문제(타임아웃 겹침, 에러 전파, 권한, 지표)를 여기서 본다.
+
+**완료 기준**: `docker compose up` 한 번으로 뜨고, 초안 요청 하나에 검색·툴·LLM·가드레일이 다 돌고, 구성 요소를 하나씩 내렸을 때 동작이 의도대로. → [08-integration](../08-integration/README.md)
+
 ### 기존 프로젝트에 붙이기 (Java / Node.js)
 Python 으로 익힌 내용을 실무 언어로 옮기는 방법. 단계마다 같이 본다.
 
@@ -175,7 +192,7 @@ Python 으로 익힌 내용을 실무 언어로 옮기는 방법. 단계마다 �
 - → [integration-java-node.md](integration-java-node.md)
 
 ### Spring Boot 실습 프로젝트 (`spring-support-assistant/`)
-Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기능을 Spring 프로젝트에 붙인다.
+Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별로 바로 옮겨도 되고, 08 통합 후 한꺼번에 옮겨도 된다).
 
 | Python 단계 | Spring step |
 | --- | --- |
@@ -187,6 +204,9 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | 07 LLMOps | 09 비용 로그, 캐시, Docker |
 
 → [spring-support-assistant/README.md](../spring-support-assistant/README.md)
+
+### Node.js 실습 프로젝트 (`node-support-assistant/`, 예정)
+같은 기능을 **Node.js + TypeScript** 로 (NestJS 를 쓰지 않는다). `fetch` 로 OpenAI 호환 API 호출, MCP TypeScript SDK 로 MCP 서버/클라이언트, pgvector 는 `pg`. 08 통합 설계를 그대로 옮기는 것이 목표.
 
 ### 실전 프로젝트 (별도 저장소 예정)
 **고객지원 AI 어시스턴트** — 상담원이 "답변 초안 만들기"를 누르면 관련 FAQ를 찾아 초안 + 참고 문서를 돌려주는 기능.
@@ -205,6 +225,8 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | 05 Agent | - |
 | 06 평가 / 가드레일 | - |
 | 07 LLMOps | - |
+| 08 통합 | 📝 계획 (README) |
+| Node.js (TypeScript) | 📝 계획 |
 
 학습 기록: [docs/til/](til/README.md) (날짜별, TIL = Today I Learned). 최근: [2026-12-01](til/2026-12-01.md)
 
@@ -220,4 +242,5 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | RAG 최신 방식 정리 | 📝 3주차 | 2025년 자료 기준에서 달라진 점 (하이브리드 검색, 리랭커, Agentic RAG = 검색을 툴/MCP 로, 긴 컨텍스트 vs RAG) 을 04 에 정리 |
 | Ollama 컨텍스트 4096 | 📝 04 에서 | 모델 최대 32768 인데 실제 4096 → RAG 문서가 잘리는지 확인, `num_ctx` 조정 |
 | 로컬 모델의 위험 답변 | 📝 step08 에서 | 초안에 "비밀번호를 알려주시면" 이 나옴 → 가드레일 규칙 + 평가셋 |
-| 다음 진행 | 📝 | Spring step02 SSE, step04~05 (Spring 에서 툴 / MCP), 또는 MCP 서버 데이터 소스를 Spring API 로 |
+| 02 실습 직접 풀기 | 📝 직접 | `02-tool-calling-mcp/practice/ex01~05` 를 직접 타이핑 (정답본 `practice/solutions/`) |
+| 다음 진행 | 📝 | 03 임베딩 / 벡터DB (bge-m3 + pgvector) → 04 RAG → … → 08 통합 → Java · Node.js(TS) |

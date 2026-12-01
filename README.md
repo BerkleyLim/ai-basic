@@ -26,6 +26,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
 | [07-llmops](07-llmops/README.md) | AI 인프라 운영: 모니터링, 성능(TTFT·p95), 장애 대응, 모델 교체 | 📝 계획 (우선) |
+| [08-integration](08-integration/README.md) | **통합**: 01~07 을 고객지원 AI 서비스 한 벌로 → 그 설계를 Java · Node.js(TypeScript) 로 옮김 | 📝 계획 |
 | [90-extra](90-extra/README.md) | 번외: NumPy/Pandas, 회귀·분류, 평가 지표, 신경망, 양자화, 이상 탐지 | 📝 계획 (낮음) |
 
 ## 실습 프로젝트: Spring Boot 에 AI 붙이기
@@ -46,6 +47,7 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 - 📌 [남은 일 / 결정 대기](docs/roadmap.md#남은-일--결정-대기)
 - [자체 LLM (온프레미스) 고려하기](docs/self-hosted-llm.md) — Ollama / vLLM, 로컬 임베딩, 공공기관 환경
 - [Ollama 가이드](docs/ollama.md) — 설치, 명령어, API, 동작 원리, 설정, 폐쇄망 반입, 장애 대응
+- [Python 패키지 관리](docs/python-packages.md) — requirements.txt · environment.yml · lock, **폐쇄망 반입 절차**
 - [LangChain 은 무엇인가](docs/langchain.md) — LLM · Ollama · LangChain 층 구분, 직접 구현과 비교, 운영 주의점
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
 - [프론트엔드에서 AI 기능 연동하기](docs/integration-frontend.md)

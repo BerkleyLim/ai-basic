@@ -16,8 +16,8 @@
 | Docker Desktop | 27.4 | - | `docker --version` | - |
 | **Ollama (자체 LLM 서버)** | **0.40.19** | `brew install ollama` + `brew services start ollama` | `curl localhost:11434/api/version` | **2026-12-01** |
 | **LLM 모델** | **qwen2.5:7b** (7.6B, Q4_K_M, 4.7GB, Apache 2.0) | `ollama pull qwen2.5:7b` | `ollama list` | **2026-12-01** |
-| MCP Python SDK | mcp 2.3 | `environment.yml` (`conda env update`) | `pip show mcp` | 2026-12-01 |
-| LangChain (비교용) | langchain 1.5, langchain-openai 1.8 | `environment.yml` | `pip show langchain` | 2026-12-01 |
+| MCP Python SDK | mcp 2.3 | `requirements.txt` (`conda env update`) | `pip show mcp` | 2026-12-01 |
+| LangChain (비교용) | langchain 1.5, langchain-openai 1.8 | `requirements.txt` | `pip show langchain` | 2026-12-01 |
 | PostgreSQL + pgvector | pg17, `localhost:5433` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
 | Redis | `localhost:6379` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
 
@@ -34,7 +34,8 @@ Python 은 **컴파일 단계가 없다**. `.py` 파일을 인터프리터가 �
 | --- | --- | --- |
 | JDK | Python 3.12 | 실행 환경 |
 | Gradle / Maven | `conda` (Miniconda) | 환경 + 의존성 관리 |
-| `build.gradle` | `environment.yml` | Python 버전 + 의존성 선언 |
+| `build.gradle` | `environment.yml` + `requirements.txt` | Python 버전·conda 패키지 / pip 패키지 목록 → [패키지 관리](python-packages.md) |
+| `gradle.lockfile` | `requirements.lock.txt` | 정확한 버전 고정 (폐쇄망 반입·운영용) |
 | JDK 버전 전환 (sdkman) | `conda activate ai-basic` | 이 프로젝트용 환경으로 전환 |
 | `~/.gradle/caches` | `~/miniconda3/envs/ai-basic/` | 설치된 라이브러리 (저장소 밖) |
 | `./gradlew bootRun` | `uvicorn ...` | 서버 실행 |
@@ -158,10 +159,15 @@ DBeaver, DataGrip 같은 기존 DB 툴로도 그대로 접속 가능.
 
 ## 7. 라이브러리 추가
 
+> 파일 3개(environment.yml, requirements.txt, requirements.lock.txt)의 차이와 **폐쇄망 반입**: [Python 패키지 관리](python-packages.md)
+
 ```bash
-# 1. environment.yml 의 pip: 목록에 패키지 추가 (선언을 파일에 남기는 게 원칙)
-# 2. 환경에 반영
+# 1. pip 패키지는 requirements.txt 에 한 줄 추가 (conda 패키지는 environment.yml)
+# 2. 충돌 먼저 확인 (설치 안 하고 무엇이 바뀌는지만)
+pip install -r requirements.txt --dry-run
+# 3. 환경에 반영 (environment.yml 이 requirements.txt 를 읽는다)
 conda env update -f environment.yml --prune
+# 4. requirements.lock.txt 다시 만들기
 ```
 
 ## 8. 문법 검사 (컴파일 대신)

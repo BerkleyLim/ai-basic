@@ -42,7 +42,7 @@ docker compose up -d --wait
 cd spring-support-assistant && ./gradlew compileJava && ./gradlew bootRun
 ```
 
-- 의존성 추가는 `environment.yml` 에 적고 `conda env update -f environment.yml --prune`.
+- 의존성: pip 패키지는 `requirements.txt` 에, conda 패키지(Python 버전, numpy 등)는 `environment.yml` 에. 추가 전 `pip install -r requirements.txt --dry-run` 으로 충돌 확인 → `conda env update -f environment.yml --prune` → `requirements.lock.txt` 재생성. 절차: [docs/python-packages.md](docs/python-packages.md)
 - 작업을 끝냈다고 말하기 전에 위 검증을 실제로 돌린다. 못 돌린 것은 못 돌렸다고 말한다.
 
 ## 문서 작성 규칙

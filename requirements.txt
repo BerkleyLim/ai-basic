@@ -1,0 +1,24 @@
+# pip 패키지 목록 (Gradle 의 dependencies { } 블록 같은 것) — pip 패키지는 여기 한 곳에만 적는다
+#
+#   내 PC (conda):   conda env update -f environment.yml --prune   ← environment.yml 이 이 파일을 읽는다
+#   conda 없는 곳:   pip install -r requirements.txt               (Docker, 서버)
+#   폐쇄망 반입:     requirements.lock.txt (정확한 버전 고정본) 로 휠을 미리 받아 간다 → docs/python-packages.md
+#
+# 버전 표기: >= 는 "이 버전 이상" (개발용, 유연). 운영 반입·재현은 lock 파일의 == (정확히 이 버전).
+# numpy, pandas 같은 과학 계산 패키지는 conda 로 설치한다 (environment.yml 의 dependencies).
+
+# ── LLM 호출 ───────────────────────────────────────────
+openai>=2.0                  # OpenAI 호환 API 클라이언트 → Ollama / vLLM (자체 LLM 기본)
+anthropic>=2.14.0            # Claude API (비교용)
+
+# ── Tool Calling / MCP (02) ────────────────────────────
+mcp>=2.3.0                   # MCP 서버/클라이언트 SDK
+langchain>=1.5               # 비교용 프레임워크 (02/04_langchain_compare.py)
+langchain-openai>=1.8        # LangChain 의 OpenAI 호환 연결 → Ollama / vLLM
+# langchain-mcp-adapters 는 아직 mcp<2 만 지원 → 설치하면 mcp 가 1.x 로 내려가서 제외 (2026-12-01)
+
+# ── 웹 API / 설정 ──────────────────────────────────────
+fastapi>=0.165.0             # Spring Web 같은 것
+uvicorn[standard]>=0.55.0    # 내장 Tomcat 같은 것
+pydantic>=2.14.4             # DTO + Bean Validation
+python-dotenv>=1.2.4         # .env → 환경변수
