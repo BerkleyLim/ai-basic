@@ -21,8 +21,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
-# 샘플 데이터는 MCP 서버 프로젝트(support-mcp-server/)에 있다. 같은 함수를 툴로 쓴다.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "support-mcp-server"))
+# 샘플 데이터는 MCP 서버 폴더(mcp_server/)에 있다. 같은 함수를 툴로 쓴다.
+sys.path.insert(0, str(Path(__file__).resolve().parent / "mcp_server"))
 import support_data  # noqa: E402
 
 load_dotenv()

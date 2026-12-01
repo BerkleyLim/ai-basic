@@ -104,7 +104,7 @@ flowchart TB
 | [`.codex/agents/*.toml`](../.codex/agents) | Codex | O | 역할 에이전트 → 원본 role 파일을 읽게 함 |
 | [`.agents/skills/*/SKILL.md`](../.agents/skills) | 공통 (Codex 가 직접 읽음) | O | **Skill 원본** (`new-step`, `til`) |
 | `.claude/skills` | Claude Code | O | `.agents/skills` 를 가리키는 심볼릭 링크 |
-| `.mcp.json` | Claude Code | O | MCP 서버 연결: [support-mcp-server](../support-mcp-server/README.md) (stdio) |
+| `.mcp.json` | Claude Code | O | MCP 서버 연결: [02 mcp_server](../02-tool-calling-mcp/mcp_server/README.md) (stdio) |
 
 ### 원칙: 원본은 한 곳, 도구별 파일은 "불러오기" 만
 

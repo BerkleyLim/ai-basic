@@ -35,7 +35,7 @@ MAX_TURNS = 5
 
 SERVER = StdioServerParameters(
     command=sys.executable,
-    args=[str(Path(__file__).resolve().parents[1] / "support-mcp-server" / "server.py")],
+    args=[str(Path(__file__).resolve().parent / "mcp_server" / "server.py")],
 )
 
 SYSTEM = (

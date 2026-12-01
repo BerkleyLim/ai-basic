@@ -108,7 +108,7 @@ LLM이 "내 서버의 함수"를 호출하게 만드는 방법.
 - 툴 설계: 이름, 설명, 입력 스키마가 왜 중요한지
 - MCP: 툴을 표준 프로토콜로 노출 → 여러 AI 클라이언트에서 재사용
 - MCP 서버 직접 만들기 (예: 사내 DB 조회 툴) → Claude Code / Codex 에 연결, 그리고 **우리 앱 + 자체 LLM** 에서 사용
-- → 결과: [02 README](../02-tool-calling-mcp/README.md), 서버: [support-mcp-server](../support-mcp-server/README.md)
+- → 결과: [02 README](../02-tool-calling-mcp/README.md), 서버: [02-tool-calling-mcp/mcp_server](../02-tool-calling-mcp/mcp_server/README.md)
 
 **완료 기준**: 직접 만든 MCP 서버를 AI 클라이언트에 붙여서 툴이 호출되는 것을 확인.
 

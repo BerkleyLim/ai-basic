@@ -5,11 +5,11 @@
 - MCP 클라이언트가 하는 일은 딱 두 가지: **툴 목록 조회(tools/list)** 와 **툴 호출(tools/call)**.
 - Claude Code, Codex 도 내부에서 똑같이 한다. 여기서는 LLM 없이 손으로 해 본다.
 - stdio 방식: 클라이언트가 서버 파일을 **자식 프로세스로 실행**해서 대화한다 (서버를 따로 띄울 필요 없음).
-- 서버는 독립 프로젝트 support-mcp-server/ 에 있다.
+- 서버는 같은 폴더의 mcp_server/server.py.
 
 HTTP 로 띄운 서버에 붙기:
-    python support-mcp-server/server.py --http          # 터미널 1
-    python 02-tool-calling-mcp/02_mcp_client.py --http  # 터미널 2
+    python 02-tool-calling-mcp/mcp_server/server.py --http   # 터미널 1
+    python 02-tool-calling-mcp/02_mcp_client.py --http       # 터미널 2
 
 실행: python 02-tool-calling-mcp/02_mcp_client.py
 """
@@ -27,7 +27,7 @@ SERVER = (
     if "--http" in sys.argv
     else StdioServerParameters(
         command=sys.executable,  # 지금 실행 중인 python (conda ai-basic)
-        args=[str(Path(__file__).resolve().parents[1] / "support-mcp-server" / "server.py")],
+        args=[str(Path(__file__).resolve().parent / "mcp_server" / "server.py")],
     )
 )
 

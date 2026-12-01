@@ -13,9 +13,9 @@
 - http: **서버를 포트에 띄워 두고** 여러 클라이언트가 붙는다 (Streamable HTTP). 운영에서 공용 서버로 둘 때.
 
 실행 (저장소 루트에서, conda activate ai-basic)
-    python support-mcp-server/server.py                    # stdio (직접 실행하면 입력 대기로 멈춤 → Ctrl+C)
-    python support-mcp-server/server.py --http             # http://127.0.0.1:8765/mcp
-    python support-mcp-server/server.py --http --port 9000
+    python 02-tool-calling-mcp/mcp_server/server.py                    # stdio (직접 실행하면 입력 대기로 멈춤 → Ctrl+C)
+    python 02-tool-calling-mcp/mcp_server/server.py --http             # http://127.0.0.1:8765/mcp
+    python 02-tool-calling-mcp/mcp_server/server.py --http --port 9000
 """
 
 import argparse

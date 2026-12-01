@@ -2,7 +2,7 @@
   "mcpServers": {
     "support": {
       "command": "${HOME}/miniconda3/envs/ai-basic/bin/python",
-      "args": ["support-mcp-server/server.py"]
+      "args": ["02-tool-calling-mcp/mcp_server/server.py"]
     }
   }
 }

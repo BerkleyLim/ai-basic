@@ -1,20 +1,20 @@
-# support-mcp-server — 고객지원 MCP 서버
+# mcp_server — 고객지원 MCP 서버 (02 단계)
 
 > 문의 조회 / 주문 조회 툴을 **MCP 표준**으로 제공하는 독립 서버.
 > Claude Code, Codex, 우리 앱(Python, 이후 Spring) 이 **같은 서버**를 붙여 쓴다.
-> 배경 개념과 학습 예제: [02-tool-calling-mcp](../02-tool-calling-mcp/README.md) · 상태: ✅ 동작 확인 (2026-12-01)
+> 배경 개념과 학습 예제: [02-tool-calling-mcp](../README.md) · 상태: ✅ 동작 확인 (2026-12-01)
 
 ## 왜 따로 두나
 
 ```mermaid
 flowchart LR
     subgraph CLIENTS["클라이언트 (LLM 을 가진 쪽)"]
-        APP["우리 앱 + 자체 LLM<br/>(02-tool-calling-mcp/03)"]
+        APP["우리 앱 + 자체 LLM<br/>(03_mcp_local_llm.py)"]
         CC["Claude Code"]
         CX["Codex"]
         SP["Spring 앱<br/>(step05 예정)"]
     end
-    S["support-mcp-server<br/>:8765/mcp 또는 stdio"]
+    S["mcp_server (support)<br/>:8765/mcp 또는 stdio"]
     D[("업무 데이터<br/>지금: support_data.py 샘플<br/>다음: Spring API / DB")]
     APP --> S
     CC --> S
@@ -50,13 +50,13 @@ flowchart LR
 
 | 방식 | 명령 | 누가 띄우나 | 언제 |
 | --- | --- | --- | --- |
-| **stdio** (기본) | `python support-mcp-server/server.py` | **클라이언트가** 자식 프로세스로 실행 | 내 PC 에서 Claude Code / Codex 에 붙일 때 |
-| **HTTP** (Streamable HTTP) | `python support-mcp-server/server.py --http` | **내가** 서버로 띄워 둠 (`:8765/mcp`) | 여러 클라이언트·여러 PC 가 공용으로 쓸 때 (운영) |
+| **stdio** (기본) | `python 02-tool-calling-mcp/mcp_server/server.py` | **클라이언트가** 자식 프로세스로 실행 | 내 PC 에서 Claude Code / Codex 에 붙일 때 |
+| **HTTP** (Streamable HTTP) | `python 02-tool-calling-mcp/mcp_server/server.py --http` | **내가** 서버로 띄워 둠 (`:8765/mcp`) | 여러 클라이언트·여러 PC 가 공용으로 쓸 때 (운영) |
 
 ```bash
 # HTTP 로 띄우기
-python support-mcp-server/server.py --http                 # http://127.0.0.1:8765/mcp
-python support-mcp-server/server.py --http --port 9000     # 포트 변경 (또는 SUPPORT_MCP_PORT)
+python 02-tool-calling-mcp/mcp_server/server.py --http                 # http://127.0.0.1:8765/mcp
+python 02-tool-calling-mcp/mcp_server/server.py --http --port 9000     # 포트 변경 (또는 SUPPORT_MCP_PORT)
 
 # 확인 (다른 터미널)
 python 02-tool-calling-mcp/02_mcp_client.py --http         # 툴 목록 + 호출
@@ -71,8 +71,8 @@ python 02-tool-calling-mcp/02_mcp_client.py                # stdio 로 확인 (�
 
 | 클라이언트 | 설정 파일 | 방식 | 처음 한 번 |
 | --- | --- | --- | --- |
-| Claude Code | [`/.mcp.json`](../.mcp.json) | stdio | `claude` 실행 → 프로젝트 MCP **승인** → `/mcp` 로 확인 |
-| Codex | [`/.codex/config.toml`](../.codex/config.toml) `[mcp_servers.support]` | stdio | 프로젝트 **신뢰(trust)** → `codex mcp list` 로 확인 |
+| Claude Code | [`/.mcp.json`](../../.mcp.json) | stdio | `claude` 실행 → 프로젝트 MCP **승인** → `/mcp` 로 확인 |
+| Codex | [`/.codex/config.toml`](../../.codex/config.toml) `[mcp_servers.support]` | stdio | 프로젝트 **신뢰(trust)** → `codex mcp list` 로 확인 |
 | 우리 앱 (Python) | 코드 (`StdioServerParameters` 또는 URL) | stdio / HTTP | 없음 |
 
 HTTP 서버에 붙이고 싶으면 (서버를 먼저 `--http` 로 띄운 상태에서):

@@ -20,7 +20,7 @@ flowchart LR
 | PostgreSQL + Redis | 5433, 6379 | `docker compose up -d --wait` | `docker compose ps` | `docker compose down` |
 | Python 예제 | - | `conda activate ai-basic` | 프롬프트에 `(ai-basic)` | `conda deactivate` |
 | Spring 앱 | 8090 | `./gradlew bootRun` | `curl localhost:8090/tickets` | `Ctrl+C` |
-| MCP 서버 (HTTP 모드) | 8765 | `python support-mcp-server/server.py --http` | `python 02-tool-calling-mcp/02_mcp_client.py --http` | `Ctrl+C` |
+| MCP 서버 (HTTP 모드) | 8765 | `python 02-tool-calling-mcp/mcp_server/server.py --http` | `python 02-tool-calling-mcp/02_mcp_client.py --http` | `Ctrl+C` |
 
 ## ① 자체 LLM (Ollama)
 
@@ -68,7 +68,7 @@ python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배�
 
 # MCP 서버 확인 (LLM 없이 툴 목록 + 호출)
 python 02-tool-calling-mcp/02_mcp_client.py                # stdio: 서버를 따로 안 띄워도 됨
-python support-mcp-server/server.py --http                 # HTTP: 서버 띄우기 (터미널 1)
+python 02-tool-calling-mcp/mcp_server/server.py --http                 # HTTP: 서버 띄우기 (터미널 1)
 python 02-tool-calling-mcp/02_mcp_client.py --http         # (터미널 2)
 
 # 우리 앱 + 자체 LLM + MCP
@@ -79,7 +79,7 @@ claude mcp list                  # support: ... ✔ Connected (처음엔 claude 
 codex mcp list                   # support 가 보여야 함 (Codex 에서 프로젝트 trust 필요)
 ```
 
-자세히: [support-mcp-server](../support-mcp-server/README.md)
+자세히: [mcp_server](../02-tool-calling-mcp/mcp_server/README.md)
 
 ## ④ Spring 앱 (spring-support-assistant)
 

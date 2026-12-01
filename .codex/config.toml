@@ -12,4 +12,4 @@ sandbox_mode = "workspace-write"
 # - 저장소 루트로 이동한 뒤 conda ai-basic 환경의 python 으로 실행.
 [mcp_servers.support]
 command = "sh"
-args = ["-c", "cd \"$(git rev-parse --show-toplevel)\" && exec \"$HOME/miniconda3/envs/ai-basic/bin/python\" support-mcp-server/server.py"]
+args = ["-c", "cd \"$(git rev-parse --show-toplevel)\" && exec \"$HOME/miniconda3/envs/ai-basic/bin/python\" 02-tool-calling-mcp/mcp_server/server.py"]

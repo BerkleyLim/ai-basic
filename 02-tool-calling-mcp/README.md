@@ -4,15 +4,6 @@
 > 선행: [01-llm-api](../01-llm-api/README.md), [Ollama 가이드](../docs/ollama.md), [개념 11~12](../00-concepts/README.md#11-tool-calling-function-calling)
 > 상태: ✅ 예제 완료 (2026-12-01) · 자체 LLM(qwen2.5:7b) 기준으로 실행 확인
 
-> 📍 **MCP 서버는 이 폴더에 없다 → [`/support-mcp-server/`](../support-mcp-server/README.md)** (저장소 루트, 독립 프로젝트)
-> 처음엔 이 폴더에 만들었다가, 운영처럼 앱과 따로 띄우고 관리하려고 분리했다.
-> 이 폴더(02)는 그 서버를 **쓰는 쪽** 예제만 있다.
->
-> ```
-> ai-basic/
-> ├── 02-tool-calling-mcp/     ← 여기: 학습 예제 (툴 루프, MCP 클라이언트, 우리 앱 + LLM, LangChain)
-> └── support-mcp-server/      ← MCP 서버: server.py (툴 4개), support_data.py (샘플 데이터)
-> ```
 
 ## 전체 그림 — 이번에 만든 것
 
@@ -24,7 +15,7 @@ flowchart LR
         CX["Codex<br/>(.codex/config.toml)"]
     end
     subgraph SERVER["MCP 서버 (툴을 주는 쪽)"]
-        S["support-mcp-server/server.py<br/>get_ticket · list_open_tickets<br/>get_order_status · get_customer_orders"]
+        S["mcp_server/server.py<br/>get_ticket · list_open_tickets<br/>get_order_status · get_customer_orders"]
         D[("support_data.py<br/>문의 · 주문 샘플")]
         S --> D
     end
@@ -67,7 +58,7 @@ sequenceDiagram
 
 ### MCP 는 왜? — 툴을 앱 밖으로 뺀다
 
-| Tool Calling 만 (`01`) | MCP ([`support-mcp-server/`](../support-mcp-server/README.md)) |
+| Tool Calling 만 (`01`) | MCP ([`mcp_server/`](mcp_server/README.md)) |
 | --- | --- |
 | 툴이 앱 코드 안에 있음 | 툴이 **별도 서버(프로세스)** |
 | 그 앱에서만 사용 | Claude Code, Codex, 우리 앱 등 **어디서든 재사용** |
@@ -77,7 +68,7 @@ MCP 용어:
 
 | 용어 | 뜻 | 이번 실습에서 |
 | --- | --- | --- |
-| MCP 서버 | 툴을 제공하는 프로그램 | [`support-mcp-server/`](../support-mcp-server/README.md) |
+| MCP 서버 | 툴을 제공하는 프로그램 | [`mcp_server/server.py`](mcp_server/README.md) |
 | MCP 클라이언트 / 호스트 | 서버에 붙어서 툴을 쓰는 프로그램 (LLM 을 가진 쪽) | Claude Code, Codex, `03_mcp_local_llm.py` |
 | stdio | 클라이언트가 서버를 **자식 프로세스로 실행**해 stdin/stdout 으로 대화 | 이번 실습 방식 (서버를 따로 안 띄움) |
 | Streamable HTTP | 서버를 **HTTP 서비스로 띄워** 여러 클라이언트가 붙는 방식 | 운영에서 공용 서버로 둘 때 (다음 단계) |
@@ -98,7 +89,7 @@ MCP 용어:
 | 파일 | 내용 | LLM |
 | --- | --- | --- |
 | [`01_tool_loop.py`](01_tool_loop.py) | 툴 정의 + tool_calls 루프를 **직접** 구현 | Ollama |
-| [`../support-mcp-server/`](../support-mcp-server/README.md) | **MCP 서버 (독립 프로젝트)**: 툴 4개, stdio / HTTP 실행, 샘플 데이터 | - |
+| [`mcp_server/`](mcp_server/README.md) | **MCP 서버**: `server.py` (툴 4개, stdio / HTTP), `support_data.py` (샘플 데이터) | - |
 | [`02_mcp_client.py`](02_mcp_client.py) | MCP 클라이언트: 툴 목록 보기, 손으로 호출 (LLM 없음) | - |
 | [`03_mcp_local_llm.py`](03_mcp_local_llm.py) | **우리 앱이 MCP 호스트**: MCP 툴 → Ollama 에 넘기고 → MCP 로 실행 | Ollama |
 | [`04_langchain_compare.py`](04_langchain_compare.py) | `01` 과 같은 일을 **LangChain** 으로 → [LangChain 문서](../docs/langchain.md) | Ollama |
@@ -118,7 +109,7 @@ python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배�
 
 ## Claude Code / Codex 에 연결하기
 
-> 서버 자체의 실행 방식(stdio / HTTP), 툴 목록, 운영 관점은 [support-mcp-server/README.md](../support-mcp-server/README.md).
+> 서버 자체의 실행 방식(stdio / HTTP), 툴 목록, 운영 관점은 [mcp_server/README.md](mcp_server/README.md).
 
 ### Claude Code
 
@@ -129,7 +120,7 @@ python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배�
   "mcpServers": {
     "support": {
       "command": "${HOME}/miniconda3/envs/ai-basic/bin/python",
-      "args": ["support-mcp-server/server.py"]
+      "args": ["02-tool-calling-mcp/mcp_server/server.py"]
     }
   }
 }
@@ -176,9 +167,9 @@ python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배�
 
 - [ ] `get_customer_orders` 의 description 을 "주문 조회" 로만 줄이면 툴 선택이 달라지는지
 - [ ] `get_ticket_with_orders(ticket_id)` 툴을 MCP 서버에 추가 → "1번 문의 고객의 주문" 이 한 번에 되는지
-- [ ] `support-mcp-server/server.py` 에 툴을 추가하고 Claude Code 에서 `/mcp` 로 보이는지 확인
+- [ ] `mcp_server/server.py` 에 툴을 추가하고 Claude Code 에서 `/mcp` 로 보이는지 확인
 - [ ] MCP 서버 파일 경로를 일부러 틀리게 → Claude Code / Codex 에서 어떤 에러가 보이는지 (운영 장애 연습)
-- [ ] (도전) 데이터 소스를 `support-mcp-server/support_data.py` 대신 Spring API (`GET /tickets/{id}`) 호출로 바꾸기 → 기존 백엔드 API 를 MCP 로 감싸는 실무 패턴
+- [ ] (도전) 데이터 소스를 `mcp_server/support_data.py` 대신 Spring API (`GET /tickets/{id}`) 호출로 바꾸기 → 기존 백엔드 API 를 MCP 로 감싸는 실무 패턴
 
 ## 체크리스트
 
