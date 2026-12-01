@@ -50,6 +50,7 @@ cd spring-support-assistant && ./gradlew compileJava && ./gradlew bootRun
 - **한국어, 쉬운 설명.** 사용자가 다 잊은 상태라고 가정. 새 용어는 처음 나올 때 한 줄로 풀어 쓴다.
 - **Java/Spring 비유**로 설명 (예: `common.py` = `@Configuration`, Ollama ↔ vLLM 교체 = JDBC 드라이버 교체).
 - 실습 예제는 **고객지원 시나리오**(문의, 주문, FAQ)로 통일하고, [docs/notes/rag-support-assistant.md](docs/notes/rag-support-assistant.md) 를 `📌 노트 인용` 블록으로 인용.
+- `00-concepts/README.md` 는 **목차**: 개념마다 한 줄 정의 + 비유 + 상태 + `자세히:` 링크만. 긴 설명·그림·실측은 `00-concepts/NN-이름.md` 로 분리한다.
 - 다이어그램은 mermaid. step 문서마다 **전체 중 이번 step 위치 + 클래스 구조도**.
 - Spring step 문서 형식: 목표 → 노트 인용 → 설계도 → 흐름 → 추가한 파일 → 핵심 포인트 → 실행 & 확인 → 실습 과제 → 다음.
 - 상태 표기: ✅ 완료, 📝 계획, 📘 문서.
