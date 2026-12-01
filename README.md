@@ -42,6 +42,7 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 ## 문서
 
 - [자체 LLM (온프레미스) 고려하기](docs/self-hosted-llm.md) — Ollama / vLLM, 로컬 임베딩, 공공기관 환경
+- [Ollama 가이드](docs/ollama.md) — 설치, 명령어, API, 동작 원리, 설정, 폐쇄망 반입, 장애 대응
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
 - [프론트엔드에서 AI 기능 연동하기](docs/integration-frontend.md)
 - 설계 노트

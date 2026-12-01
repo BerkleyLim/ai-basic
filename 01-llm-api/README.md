@@ -45,7 +45,7 @@ python 01-llm-api/01_basic.py
 python 01-llm-api/02_stream.py
 python 01-llm-api/03_structured.py
 python 01-llm-api/04_multiturn.py
-python 01-llm-api/05_local_llm.py     # Ollama 필요 (docs/self-hosted-llm.md)
+python 01-llm-api/05_local_llm.py     # Ollama 필요 → docs/ollama.md
 
 uvicorn app:app --app-dir 01-llm-api --reload
 ```

@@ -25,7 +25,7 @@
 
 | 주차 | 주제 | 할 것 | 산출물 |
 | --- | --- | --- | --- |
-| 1주 | **AI 도구 세팅** + LLM 기본 + 자체 LLM | [AI 코딩 도구 설정](ai-coding-tools.md) 익히기 (CLAUDE.md/AGENTS.md, 역할 에이전트, Skills, 권한), 00 개념, Ollama 설치, 01 LLM API(로컬 모델), Spring `LlmClient` (step01b) | 로컬 모델로 도는 Spring 초안 API |
+| 1주 | **AI 도구 세팅** + LLM 기본 + 자체 LLM | [AI 코딩 도구 설정](ai-coding-tools.md) 익히기 (CLAUDE.md/AGENTS.md, 역할 에이전트, Skills, 권한), 00 개념, [Ollama](ollama.md) 설치, 01 LLM API(로컬 모델), Spring `LlmClient` (step01b) | 로컬 모델로 도는 Spring 초안 API |
 | 2주 | **MCP: 직접 만들고 실제로 연결** | 02 Tool Calling 루프, Python MCP 서버(문의/주문 조회) → **Claude Code(`.mcp.json`) · Codex(`config.toml`)에 실제 연결**, Spring step04~05 (Spring 앱을 MCP 서버로) | 내가 만든 MCP 서버가 AI 도구에서 호출됨 |
 | 3주 | **RAG** (로컬 임베딩) | 03 임베딩(bge-m3) + pgvector, 04 문서 적재 → 검색 → 출처, Spring step06~07 | 로컬 LLM 으로 도는 RAG |
 | 4주 | **운영** | 07: Prometheus/Grafana, TTFT·p95 지표, k6 부하 테스트, 장애 재현과 Runbook (`ops-drill` 로 훈련), 모델 교체·롤백, 폐쇄망 반입 | 대시보드 + Runbook 3개 이상 |

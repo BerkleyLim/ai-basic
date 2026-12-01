@@ -1,7 +1,7 @@
 # Step 01b. LLM 교체 구조 — 자체 LLM(Ollama) 기본, Claude 는 비교용
 
 > 목표: 같은 "답변 초안" 기능이 **외부 API 없이 사내 LLM 으로** 돌아가게 한다. 설정 한 줄로 LLM 을 바꿀 수 있게.
-> 선행: [step01](step01-llm-draft.md), Python [`01-llm-api/05_local_llm.py`](../../01-llm-api/05_local_llm.py), [자체 LLM 문서](../../docs/self-hosted-llm.md)
+> 선행: [step01](step01-llm-draft.md), Python [`01-llm-api/05_local_llm.py`](../../01-llm-api/05_local_llm.py), [자체 LLM 문서](../../docs/self-hosted-llm.md), [Ollama 가이드](../../docs/ollama.md)
 
 > 📌 노트 인용 — [결론](../../docs/notes/rag-support-assistant.md#결론)
 >
@@ -157,7 +157,7 @@ llm provider=local model=qwen2.5:7b in=152 out=187 finish=stop elapsedMs=8423
 ## 실행 & 확인
 
 ```bash
-# 1. 자체 LLM 준비 (처음 한 번)
+# 1. 자체 LLM 준비 (처음 한 번) — 설명: docs/ollama.md
 brew install ollama
 brew services start ollama          # 백그라운드 실행 (중지: brew services stop ollama)
 ollama pull qwen2.5:7b              # 약 4.7GB

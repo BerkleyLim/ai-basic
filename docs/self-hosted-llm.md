@@ -51,6 +51,8 @@ flowchart LR
 | API | 자체 API + **OpenAI 호환** (`/v1`) | **OpenAI 호환** |
 | Mac (M 시리즈) | 지원 (Metal) | 사실상 운영용 아님 |
 
+→ Ollama 가 처음이면 [Ollama 가이드](ollama.md) 부터.
+
 → 개발은 Ollama, 운영은 vLLM. **둘 다 OpenAI 호환 API** 라서 앱 코드는 URL 만 바꾸면 된다.
 
 Java 로 치면: JDBC 인터페이스는 그대로 두고 드라이버(URL)만 바꾸는 것과 같다.
@@ -96,7 +98,7 @@ Java 로 치면: JDBC 인터페이스는 그대로 두고 드라이버(URL)만 �
 | docker-compose | `ollama` 서비스 추가 (선택 실행) |
 | Spring step08 | 같은 평가셋으로 Claude vs 자체 모델 비교 |
 
-개발 PC 준비 (Mac):
+개발 PC 준비 (Mac) — 자세한 설명은 [Ollama 가이드](ollama.md):
 
 ```bash
 brew install ollama
