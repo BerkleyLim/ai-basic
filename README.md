@@ -17,7 +17,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
-| [00-concepts](00-concepts/README.md) | 토큰, 임베딩, RAG, Tool Calling, MCP, Agent 개념 | 📘 문서 |
+| [00-concepts](00-concepts/README.md) | **전체 개념도**, 자체 LLM(모델 서빙), 토큰, 임베딩, RAG, Tool Calling, MCP, Agent | 📘 문서 |
 | [01-llm-api](01-llm-api/README.md) | LLM API 호출, 스트리밍, 구조화 출력, 멀티턴, FastAPI | ✅ 예제 + 실습 |
 | [02-tool-calling-mcp](02-tool-calling-mcp/README.md) | Tool Calling 루프, MCP 서버 | 📝 계획 |
 | [03-embedding-vectordb](03-embedding-vectordb/README.md) | 임베딩, 유사도, PostgreSQL + pgvector | 📝 계획 |
