@@ -25,3 +25,7 @@ chroma_db/
 # AI 코딩 도구 개인 설정 (공용 설정은 커밋)
 .claude/settings.local.json
 CLAUDE.local.md
+
+# 90-extra 실행 산출물 (그림, 생성 이미지)
+90-extra/**/out/
+91-foundations/**/out/

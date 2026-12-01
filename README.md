@@ -27,7 +27,9 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
 | [07-llmops](07-llmops/README.md) | AI 인프라 운영: 모니터링, 성능(TTFT·p95), 장애 대응, 모델 교체 | 📝 계획 (우선) |
 | [08-integration](08-integration/README.md) | **통합**: 01~07 을 고객지원 AI 서비스 한 벌로 → 그 설계를 Java · Node.js(TypeScript) 로 옮김 | 📝 계획 |
-| [90-extra](90-extra/README.md) | 번외: NumPy/Pandas, 회귀·분류, 평가 지표, 신경망, 양자화, 이상 탐지 | 📝 계획 (낮음) |
+| [90-extra](90-extra/README.md) | 번외 기본기 7장: 데이터, ML 기초·지표, numpy 신경망·어텐션, LLM 메모리·양자화·LoRA, 이상 탐지, 자체 VLM 멀티모달, ML vs LLM 종합 실습 | ✅ 번외 |
+| [91-foundations](91-foundations/README.md) | 기초·참조 노트북 6장: 파이썬(Java·Node 비교), 수학, 고전 ML, 시계열, CNN·RNN, 생성·강화학습 | ✅ 참조 |
+| [92-python-in-browser](92-python-in-browser/README.md) | 브라우저에서 Python (Pyodide/WebAssembly) | ✅ 참조 |
 
 ## 실습 프로젝트: Spring Boot 에 AI 붙이기
 

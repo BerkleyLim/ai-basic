@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>브라우저에서 Python 실행 (Pyodide) — 고객 문의 분석 데모</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  textarea { width: 100%; height: 4.5rem; font-size: 1rem; padding: .5rem; box-sizing: border-box; }
+  button { font-size: 1rem; padding: .4rem 1rem; margin: .5rem .5rem .5rem 0; }
+  button:disabled { opacity: .5; }
+  table { border-collapse: collapse; margin: .5rem 0; }
+  td, th { border: 1px solid #ccc; padding: .3rem .7rem; text-align: left; }
+  .bar { display: inline-block; height: .8rem; background: #4C78A8; vertical-align: middle; }
+  #status { color: #555; font-size: .9rem; }
+  pre { background: #f5f5f5; padding: .6rem; overflow-x: auto; font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>브라우저 안 Python 으로 고객 문의 분석</h1>
+<p>이 페이지는 서버에 문의 내용을 보내지 않는다. <b>Pyodide</b>(WebAssembly 로 컴파일된 Python)가 브라우저 안에서
+numpy 로 FAQ 코사인 유사도와 "긴급 문의" 확률(작은 로지스틱 회귀)을 계산한다.
+계산 코드는 같은 폴더의 <code>support_calc.py</code> — 노트북 <code>01_same_calc_local.ipynb</code> 와 같은 파일이다.</p>
+
+<p id="status">Pyodide 로딩 중... (처음엔 수 MB~십수 MB 를 내려받는다)</p>
+
+<textarea id="query">택배가 아직도 도착 안 했어요!! 배송 조회가 안 돼요</textarea>
+<div>
+  <button id="run" disabled>브라우저에서 분석</button>
+  <button id="samples" disabled>샘플 3건 한 번에</button>
+</div>
+<div id="result"></div>
+
+<script>
+  // ── 운영 포인트: Pyodide 배포 파일 위치 ───────────────────────────────────────────
+  // 인터넷이 되는 환경: 공개 CDN. 폐쇄망: Pyodide 배포 파일(full 번들)을 사내 정적 서버/Nginx 에 올리고 이 값만 바꾼다.
+  //   예) const PYODIDE_INDEX_URL = "https://static.intra.example/pyodide/v0.27.7/full/";
+  const PYODIDE_VERSION = "0.27.7";
+  const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+
+  const $ = (id) => document.getElementById(id);
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("스크립트 로드 실패: " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  function render(results) {
+    $("result").innerHTML = results.map((r) => `
+      <h3>${escapeHtml(r.text)}</h3>
+      <p>키워드 벡터: <code>[${r.vector.join(", ")}]</code> · 긴급 확률 <b>${(r.urgent_prob * 100).toFixed(1)}%</b></p>
+      <table><tr><th>FAQ</th><th>코사인 유사도</th><th></th></tr>
+      ${r.ranking.map(([name, s]) => `<tr><td>${escapeHtml(name)}</td><td>${s.toFixed(4)}</td>
+        <td><span class="bar" style="width:${Math.round(s * 200)}px"></span></td></tr>`).join("")}
+      </table>`).join("") +
+      `<pre>${escapeHtml(results.map((r) => JSON.stringify(r)).join("\n"))}</pre>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  async function main() {
+    const t0 = performance.now();
+    await loadScript(PYODIDE_INDEX_URL + "pyodide.js");
+    const pyodide = await loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+    await pyodide.loadPackage("numpy");                  // 패키지도 indexURL 에서 받는다 (폐쇄망이면 사내 서버)
+    const code = await (await fetch("support_calc.py")).text();   // 노트북과 같은 계산 코드
+    pyodide.runPython(code);
+    const loadMs = performance.now() - t0;
+    $("status").textContent = `준비 완료: Pyodide ${pyodide.version}, Python ${pyodide.runPython("import sys; sys.version.split()[0]")}, ` +
+      `numpy ${pyodide.runPython("np.__version__")} · 로딩 ${(loadMs / 1000).toFixed(1)}초 (두 번째부터는 브라우저 캐시로 빨라진다)`;
+
+    const analyze = pyodide.globals.get("analyze");
+    const toJs = (proxy) => { const v = proxy.toJs({ dict_converter: Object.fromEntries }); proxy.destroy(); return v; };
+
+    $("run").onclick = () => {
+      const t = performance.now();
+      const r = toJs(analyze($("query").value));
+      render([r]);
+      $("status").textContent += ` · 분석 ${(performance.now() - t).toFixed(1)} ms`;
+    };
+    $("samples").onclick = () => {
+      const samples = pyodide.globals.get("SAMPLES").toJs();
+      render(samples.map((s) => toJs(analyze(s))));
+    };
+    $("run").disabled = false; $("samples").disabled = false;
+  }
+
+  main().catch((e) => {
+    $("status").textContent = "로딩 실패: " + e.message +
+      " — file:// 로 열었다면 python -m http.server 로 띄우세요. 폐쇄망이면 PYODIDE_INDEX_URL 을 사내 정적 서버 주소로 바꾸세요.";
+  });
+</script>
+</body>
+</html>
