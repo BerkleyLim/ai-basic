@@ -4,6 +4,16 @@
 > 선행: [01-llm-api](../01-llm-api/README.md), [Ollama 가이드](../docs/ollama.md), [개념 11~12](../00-concepts/README.md#11-tool-calling-function-calling)
 > 상태: ✅ 예제 완료 (2026-12-01) · 자체 LLM(qwen2.5:7b) 기준으로 실행 확인
 
+> 📍 **MCP 서버는 이 폴더에 없다 → [`/support-mcp-server/`](../support-mcp-server/README.md)** (저장소 루트, 독립 프로젝트)
+> 처음엔 이 폴더에 만들었다가, 운영처럼 앱과 따로 띄우고 관리하려고 분리했다.
+> 이 폴더(02)는 그 서버를 **쓰는 쪽** 예제만 있다.
+>
+> ```
+> ai-basic/
+> ├── 02-tool-calling-mcp/     ← 여기: 학습 예제 (툴 루프, MCP 클라이언트, 우리 앱 + LLM, LangChain)
+> └── support-mcp-server/      ← MCP 서버: server.py (툴 4개), support_data.py (샘플 데이터)
+> ```
+
 ## 전체 그림 — 이번에 만든 것
 
 ```mermaid
