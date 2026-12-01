@@ -11,6 +11,10 @@ dependencies:
   - pip:
       - anthropic>=2.14.0          # Claude API (비교용)
       - openai>=2.0                # OpenAI 호환 API 클라이언트 → Ollama / vLLM (자체 LLM 기본)
+      - mcp>=2.3.0                 # MCP 서버/클라이언트 SDK (02 단계)
+      - langchain>=1.5             # 비교용 프레임워크 (02 단계 04_langchain_compare.py)
+      - langchain-openai>=1.8      # LangChain 의 OpenAI 호환 연결 → Ollama / vLLM
+      # langchain-mcp-adapters 는 아직 mcp<2 만 지원 → 설치하면 mcp 가 1.x 로 내려가서 제외 (2026-12-01)
       - fastapi>=0.165.0
       - pydantic>=2.14.4
       - python-dotenv>=1.2.4

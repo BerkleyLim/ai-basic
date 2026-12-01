@@ -41,11 +41,11 @@ flowchart TB
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT done
-    class RAG,TOOL,MCP,AGENT,EVAL,LLMOPS todo
+    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP done
+    class RAG,AGENT,EVAL,LLMOPS todo
 ```
 
-초록 = 직접 해 본 것 (2026-12-01 기준), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
+초록 = 직접 해 본 것 (2026-12-01 기준: 자체 LLM, LlmClient, Tool Calling, MCP), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
 
 | 층 | 한 줄 요약 | Java/Spring 로 치면 | 개념 번호 |
 | --- | --- | --- | --- |
@@ -119,6 +119,29 @@ flowchart LR
 | 서버를 내렸을 때 앱 응답 | 0.05초 만에 503 |
 
 더 보기: [Ollama 가이드](../docs/ollama.md) · [자체 LLM 문서](../docs/self-hosted-llm.md) · [Spring step01b](../spring-support-assistant/steps/step01b-llm-provider.md) · [TIL 2026-12-01](../docs/til/2026-12-01.md)
+
+## 1-2. LLM · Ollama · LangChain 구분하기
+
+> 자주 헷갈리는 것: "Ollama 랑 LangChain 은 같은 LLM 인가?" → **아니다. 셋 다 다른 층이다.**
+
+```mermaid
+flowchart LR
+    subgraph A["우리 앱"]
+        LC["LangChain<br/>(또는 직접 구현,<br/>Spring AI)"]
+    end
+    LC -- "HTTP 호출" --> OL["Ollama / vLLM<br/>(서빙 서버)"]
+    OL -- "모델 실행" --> M["LLM<br/>qwen2.5:7b"]
+```
+
+| | 정체 | 답을 만드나? | 비유 |
+| --- | --- | --- | --- |
+| LLM (qwen2.5, Claude, GPT) | 모델 | **예** | WAR (비즈니스 로직) |
+| Ollama, vLLM | 모델을 띄우는 서버 | 아니오 | Tomcat |
+| LangChain, LlamaIndex, Spring AI | 앱 쪽 호출 라이브러리 | 아니오 | Spring Framework, JdbcTemplate |
+
+- LangChain 코드가 Ollama 서버를 부르고, Ollama 가 qwen 모델을 돌린다 → **같이 쓰는 것**이지 고르는 게 아니다.
+- 이 저장소에서 LangChain 자리는 지금 **직접 짠 코드** (`LlmClient`, 툴 루프) 가 맡고 있다.
+- ✅ 같은 툴 호출을 직접 구현 vs LangChain 으로 돌려 비교: [LangChain 문서](../docs/langchain.md)
 
 ## 2. 토큰 (Token)
 
@@ -228,6 +251,8 @@ LLM 답을 자유 텍스트가 아니라 **정해진 JSON 스키마**로 받는 
 
 ## 11. Tool Calling (Function Calling)
 
+> ✅ 직접 해 봄 (2026-12-01, Ollama qwen2.5:7b) → [02 단계](../02-tool-calling-mcp/README.md)
+
 LLM 이 **"이 함수를 이런 인자로 호출해줘"** 라고 요청하고, 실제 실행은 **우리 서버가** 하는 구조.
 
 ```
@@ -241,12 +266,32 @@ LLM:    → "주문 1234는 현재 배송중입니다."
 
 > 비유: LLM 이 **Controller 를 호출하는 클라이언트**가 되고, 툴 = API 엔드포인트.
 
+- ✅ 실측: "김민수 고객 주문 배송 상태" → 모델이 `get_customer_orders("김민수")` 를 골라 호출 → 정확히 답함.
+- ⚠️ 7B 모델은 **두 단계 이상**(문의 조회 → 그 고객의 주문 조회) 을 잘 못 이었다 → 툴을 업무 단위로 묶거나 더 큰 모델.
+
 ## 12. MCP (Model Context Protocol)
 
-Tool Calling 의 툴을 **표준 프로토콜로 포장**한 것.
+> ✅ 직접 만들고 연결해 봄 (2026-12-01) → [02 단계](../02-tool-calling-mcp/README.md)
 
-- 툴을 MCP 서버로 한 번 만들어두면, Claude Desktop / Claude Code / 다른 AI 앱 어디서든 연결해서 쓸 수 있다.
-- 툴 정의(이름, 설명, 입력 스키마)와 호출 방식이 표준화되어 있다.
+Tool Calling 의 툴을 **표준 프로토콜로 포장**해서 **앱 밖의 별도 서버**로 뺀 것.
+
+```mermaid
+flowchart LR
+    subgraph C["MCP 클라이언트 (LLM 을 가진 쪽)"]
+        A1["우리 앱 + Ollama"]
+        A2["Claude Code"]
+        A3["Codex"]
+    end
+    S["MCP 서버<br/>support<br/>(문의·주문 조회 툴 4개)"]
+    A1 --> S
+    A2 --> S
+    A3 --> S
+    S --> DB[("업무 데이터")]
+```
+
+- 툴을 MCP 서버로 한 번 만들어두면, Claude Code / Codex / 우리 앱 어디서든 연결해서 쓸 수 있다.
+- 툴 정의(이름, 설명, 입력 스키마)와 호출 방식(`tools/list`, `tools/call`)이 표준화되어 있다.
+- 폐쇄망에서는 Claude Code 를 못 쓰므로 **우리 앱이 MCP 클라이언트**가 되고 사내 LLM 이 툴을 고른다.
 
 > 비유: 각 앱마다 따로 만들던 연동을 **USB 규격**처럼 통일한 것. 또는 툴 버전의 **OpenAPI 스펙 + 표준 서버**.
 
@@ -286,8 +331,9 @@ LLM 기능을 **운영**하기 위한 모든 것. 기존 DevOps/백엔드 운영
 | 구조화 출력 | 결과를 코드에서 쓰기 | 응답 DTO |
 | 임베딩 + 벡터DB | 의미로 검색 | 의미 기반 인덱스 |
 | RAG | 모르는 정보(사내 문서) | 조회 후 응답 조립 |
-| Tool Calling | LLM 이 시스템 기능 사용 | LLM 이 호출하는 API |
-| MCP | 툴 재사용 / 표준화 | 툴 연동 표준 규격 |
+| Tool Calling ✅ | LLM 이 시스템 기능 사용 | LLM 이 호출하는 API |
+| MCP ✅ | 툴 재사용 / 표준화 | 툴 연동 표준 규격 (사내 공통 API 서버) |
+| LangChain | LLM 호출 코드 줄이기 (LLM 아님) | Spring Framework / JdbcTemplate |
 | Agent | 여러 단계 작업 자동화 | LLM 이 짜는 오케스트레이션 |
 | 평가 | 품질 확인 | 테스트 코드 |
 | LLMOps | 운영 | DevOps |

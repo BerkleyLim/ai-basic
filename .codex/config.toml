@@ -7,7 +7,9 @@
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
-# MCP 서버 연결 (02 단계에서 만든 서버를 여기에 등록한다)
-# [mcp_servers.support]
-# command = "/Users/<me>/miniconda3/envs/ai-basic/bin/python"
-# args = ["02-tool-calling-mcp/mcp_server/server.py"]
+# MCP 서버 연결: 02 단계에서 만든 고객지원 MCP 서버 (문의 / 주문 조회)
+# - 공개 저장소라 내 PC 절대경로를 쓰지 않으려고 sh 로 $HOME 을 펼친다.
+# - 저장소 루트로 이동한 뒤 conda ai-basic 환경의 python 으로 실행.
+[mcp_servers.support]
+command = "sh"
+args = ["-c", "cd \"$(git rev-parse --show-toplevel)\" && exec \"$HOME/miniconda3/envs/ai-basic/bin/python\" support-mcp-server/server.py"]

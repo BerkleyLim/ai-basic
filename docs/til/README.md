@@ -29,4 +29,4 @@
 
 | 날짜 | 내용 |
 | --- | --- |
-| [2026-12-01](2026-12-01.md) | conda 전환, AI 코딩 도구 설정, Ollama 설치, Spring step01b (자체 LLM 초안 API), 실측과 위험 답변 관찰 |
+| [2026-12-01](2026-12-01.md) | conda 전환, AI 코딩 도구 설정, Ollama 설치, Spring step01b (자체 LLM 초안 API), 실측과 위험 답변 관찰, **Tool Calling · MCP 서버(독립) · Claude Code/Codex 연결 · LangChain 비교** |

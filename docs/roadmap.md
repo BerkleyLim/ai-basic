@@ -107,7 +107,8 @@ LLM이 "내 서버의 함수"를 호출하게 만드는 방법.
 - Tool Calling 루프 직접 구현 (LLM이 툴 요청 → 서버가 실행 → 결과 전달 → 반복)
 - 툴 설계: 이름, 설명, 입력 스키마가 왜 중요한지
 - MCP: 툴을 표준 프로토콜로 노출 → 여러 AI 클라이언트에서 재사용
-- MCP 서버 직접 만들기 (예: 사내 DB 조회 툴) → Claude Code / Claude Desktop 에 연결
+- MCP 서버 직접 만들기 (예: 사내 DB 조회 툴) → Claude Code / Codex 에 연결, 그리고 **우리 앱 + 자체 LLM** 에서 사용
+- → 결과: [02 README](../02-tool-calling-mcp/README.md), 서버: [support-mcp-server](../support-mcp-server/README.md)
 
 **완료 기준**: 직접 만든 MCP 서버를 AI 클라이언트에 붙여서 툴이 호출되는 것을 확인.
 
@@ -198,7 +199,7 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | 00 개념 | 문서 작성 |
 | 01 LLM API | 예제 + 실습 작성. `05_local_llm.py` (Ollama) 실행 확인 ✅, Claude 예제는 API 키 필요 |
 | Spring step01b | 자체 LLM(Ollama qwen2.5:7b) 으로 초안 API 실행 확인 ✅ |
-| 02 Tool Calling / MCP | - |
+| 02 Tool Calling / MCP | 툴 루프·MCP 클라이언트·LangChain 비교 (Ollama) ✅, MCP 서버 독립 프로젝트(stdio/HTTP) ✅, Claude Code · Codex 연결 확인 ✅ |
 | 03 임베딩 / 벡터DB | - |
 | 04 RAG | - |
 | 05 Agent | - |
@@ -212,7 +213,11 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | 항목 | 상태 | 내용 |
 | --- | --- | --- |
 | `.env.example` 갱신 | ✅ 2026-12-01 | 금지 규칙을 `.env`, `.env.local`, `.env.*.local`, 하위 폴더 `.env` 로 좁힘 → `.env.example` 에 `AI_PROVIDER`, `LOCAL_LLM_*` 추가 |
-| 셸 / 도구 설정 | 📝 직접 | `~/miniconda3/bin/conda init zsh`, Codex 에서 프로젝트 trust |
+| 셸 / 도구 설정 | 📝 직접 | `~/miniconda3/bin/conda init zsh`, Codex 에서 프로젝트 trust (→ `codex mcp list` 에 `support` 보임) |
+| Claude Code MCP 승인 | 📝 직접 | 이 저장소에서 `claude` 실행 → 프로젝트 MCP `support` 승인 → `/mcp` 로 확인 |
+| `langchain-mcp-adapters` | ⏸ 보류 | 아직 `mcp<2` 만 지원 → 설치하면 mcp 2.x 가 내려감. 2.x 지원되면 LangChain + MCP 비교 추가 |
+| 7B 모델의 여러 단계 툴 호출 | 📝 05 Agent 에서 | "1번 문의 고객의 주문" 처럼 2단계가 필요하면 첫 단계에서 멈춤 → 툴 묶기 / 프롬프트 / 큰 모델 비교 |
+| RAG 최신 방식 정리 | 📝 3주차 | 2025년 자료 기준에서 달라진 점 (하이브리드 검색, 리랭커, Agentic RAG = 검색을 툴/MCP 로, 긴 컨텍스트 vs RAG) 을 04 에 정리 |
 | Ollama 컨텍스트 4096 | 📝 04 에서 | 모델 최대 32768 인데 실제 4096 → RAG 문서가 잘리는지 확인, `num_ctx` 조정 |
 | 로컬 모델의 위험 답변 | 📝 step08 에서 | 초안에 "비밀번호를 알려주시면" 이 나옴 → 가드레일 규칙 + 평가셋 |
-| 다음 진행 | 📝 | 2주차 MCP (서버 만들기 + Claude Code / Codex 연결), 또는 Spring step02 SSE 먼저 |
+| 다음 진행 | 📝 | Spring step02 SSE, step04~05 (Spring 에서 툴 / MCP), 또는 MCP 서버 데이터 소스를 Spring API 로 |

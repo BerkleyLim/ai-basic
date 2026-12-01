@@ -20,6 +20,7 @@ flowchart LR
 | PostgreSQL + Redis | 5433, 6379 | `docker compose up -d --wait` | `docker compose ps` | `docker compose down` |
 | Python 예제 | - | `conda activate ai-basic` | 프롬프트에 `(ai-basic)` | `conda deactivate` |
 | Spring 앱 | 8090 | `./gradlew bootRun` | `curl localhost:8090/tickets` | `Ctrl+C` |
+| MCP 서버 (HTTP 모드) | 8765 | `python support-mcp-server/server.py --http` | `python 02-tool-calling-mcp/02_mcp_client.py --http` | `Ctrl+C` |
 
 ## ① 자체 LLM (Ollama)
 
@@ -57,6 +58,28 @@ python 01-llm-api/01_basic.py       # Claude 호출 (ANTHROPIC_API_KEY 필요, �
 # FastAPI 예제 서버 → http://localhost:8000/docs
 uvicorn app:app --app-dir 01-llm-api --reload
 ```
+
+## ③-2 Tool Calling / MCP (02 단계)
+
+```bash
+# 툴 호출 (자체 LLM 이 툴을 고름, Ollama 필요)
+python 02-tool-calling-mcp/01_tool_loop.py "김민수 고객 주문 배송 상태 알려줘"
+python 02-tool-calling-mcp/04_langchain_compare.py "김민수 고객 주문 배송 상태 알려줘"   # 같은 것을 LangChain 으로
+
+# MCP 서버 확인 (LLM 없이 툴 목록 + 호출)
+python 02-tool-calling-mcp/02_mcp_client.py                # stdio: 서버를 따로 안 띄워도 됨
+python support-mcp-server/server.py --http                 # HTTP: 서버 띄우기 (터미널 1)
+python 02-tool-calling-mcp/02_mcp_client.py --http         # (터미널 2)
+
+# 우리 앱 + 자체 LLM + MCP
+python 02-tool-calling-mcp/03_mcp_local_llm.py "처리 안 된 문의 목록 보여줘"
+
+# Claude Code / Codex 에서 쓰기
+claude mcp list                  # support: ... ✔ Connected (처음엔 claude 실행 후 승인 필요)
+codex mcp list                   # support 가 보여야 함 (Codex 에서 프로젝트 trust 필요)
+```
+
+자세히: [support-mcp-server](../support-mcp-server/README.md)
 
 ## ④ Spring 앱 (spring-support-assistant)
 
@@ -107,6 +130,7 @@ LOCAL_LLM_MODEL=no-such-model ./gradlew bootRun           # → 초안 요청 �
 # Spring: 실행한 터미널에서 Ctrl+C  (터미널을 잃어버렸으면)
 lsof -ti tcp:8090 | xargs kill
 
+lsof -ti tcp:8765 | xargs kill   # MCP 서버를 HTTP 로 띄웠다면
 docker compose down              # 데이터는 유지 (-v 붙이면 데이터 삭제)
 brew services stop ollama        # 메모리 확보 (모델은 5분 안 쓰면 자동으로 내려가긴 함)
 ```

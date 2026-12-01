@@ -16,6 +16,8 @@
 | Docker Desktop | 27.4 | - | `docker --version` | - |
 | **Ollama (자체 LLM 서버)** | **0.40.19** | `brew install ollama` + `brew services start ollama` | `curl localhost:11434/api/version` | **2026-12-01** |
 | **LLM 모델** | **qwen2.5:7b** (7.6B, Q4_K_M, 4.7GB, Apache 2.0) | `ollama pull qwen2.5:7b` | `ollama list` | **2026-12-01** |
+| MCP Python SDK | mcp 2.3 | `environment.yml` (`conda env update`) | `pip show mcp` | 2026-12-01 |
+| LangChain (비교용) | langchain 1.5, langchain-openai 1.8 | `environment.yml` | `pip show langchain` | 2026-12-01 |
 | PostgreSQL + pgvector | pg17, `localhost:5433` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
 | Redis | `localhost:6379` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
 

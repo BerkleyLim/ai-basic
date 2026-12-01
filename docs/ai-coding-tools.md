@@ -104,7 +104,7 @@ flowchart TB
 | [`.codex/agents/*.toml`](../.codex/agents) | Codex | O | 역할 에이전트 → 원본 role 파일을 읽게 함 |
 | [`.agents/skills/*/SKILL.md`](../.agents/skills) | 공통 (Codex 가 직접 읽음) | O | **Skill 원본** (`new-step`, `til`) |
 | `.claude/skills` | Claude Code | O | `.agents/skills` 를 가리키는 심볼릭 링크 |
-| `.mcp.json` | Claude Code | O | MCP 서버 연결 (02 단계에서 추가) |
+| `.mcp.json` | Claude Code | O | MCP 서버 연결: [support-mcp-server](../support-mcp-server/README.md) (stdio) |
 
 ### 원칙: 원본은 한 곳, 도구별 파일은 "불러오기" 만
 
@@ -136,4 +136,4 @@ AGENTS.md ◀── CLAUDE.md (@AGENTS.md)
 - [ ] `practice-reviewer` 에게 `01-llm-api/practice/ex01_basic.py` 리뷰 맡기기
 - [ ] `ops-drill` 로 장애 시나리오 1개 풀기
 - [ ] `settings.json` 의 deny 를 확인: AI 에게 `.env` 를 읽어달라고 하면 막히는지
-- [ ] (02 단계 후) 직접 만든 MCP 서버를 `.mcp.json` 에 등록해서 호출
+- [ ] 직접 만든 MCP 서버(`support`)를 Claude Code 에서 승인하고 `/mcp` 로 확인, "3번 문의 조회해줘" 로 호출 (설정은 이미 `.mcp.json` 에 있음)

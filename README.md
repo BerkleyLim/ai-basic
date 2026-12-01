@@ -20,7 +20,8 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | --- | --- | --- |
 | [00-concepts](00-concepts/README.md) | **전체 개념도**, 자체 LLM(모델 서빙), 토큰, 임베딩, RAG, Tool Calling, MCP, Agent | 📘 문서 |
 | [01-llm-api](01-llm-api/README.md) | LLM API 호출, 스트리밍, 구조화 출력, 멀티턴, FastAPI | ✅ 예제 + 실습 |
-| [02-tool-calling-mcp](02-tool-calling-mcp/README.md) | Tool Calling 루프, MCP 서버 | 📝 계획 |
+| [02-tool-calling-mcp](02-tool-calling-mcp/README.md) | Tool Calling 루프(자체 LLM), MCP 클라이언트, 우리 앱 + MCP, LangChain 비교 | ✅ 예제 |
+| [support-mcp-server](support-mcp-server/README.md) | **고객지원 MCP 서버** (독립 프로젝트): 문의·주문 조회 툴, stdio / HTTP, Claude Code · Codex 연결 | ✅ 동작 |
 | [03-embedding-vectordb](03-embedding-vectordb/README.md) | 임베딩, 유사도, PostgreSQL + pgvector | 📝 계획 |
 | [04-rag](04-rag/README.md) | 문서 등록 파이프라인, 검색, 출처 포함 답변 | 📝 계획 |
 | [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
@@ -46,6 +47,7 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 - 📌 [남은 일 / 결정 대기](docs/roadmap.md#남은-일--결정-대기)
 - [자체 LLM (온프레미스) 고려하기](docs/self-hosted-llm.md) — Ollama / vLLM, 로컬 임베딩, 공공기관 환경
 - [Ollama 가이드](docs/ollama.md) — 설치, 명령어, API, 동작 원리, 설정, 폐쇄망 반입, 장애 대응
+- [LangChain 은 무엇인가](docs/langchain.md) — LLM · Ollama · LangChain 층 구분, 직접 구현과 비교, 운영 주의점
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
 - [프론트엔드에서 AI 기능 연동하기](docs/integration-frontend.md)
 - 설계 노트
