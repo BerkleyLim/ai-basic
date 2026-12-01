@@ -204,3 +204,15 @@ Python 단계와 **병행**한다. 단계를 하나 끝낼 때마다 같은 기�
 | 05 Agent | - |
 | 06 평가 / 가드레일 | - |
 | 07 LLMOps | - |
+
+학습 기록: [docs/til/](til/) (날짜별). 최근: [2026-12-01](til/2026-12-01.md)
+
+## 남은 일 / 결정 대기
+
+| 항목 | 상태 | 내용 |
+| --- | --- | --- |
+| `.env.example` 갱신 | ⏸ 결정 대기 | `.claude/settings.json` 의 `Read(./.env.*)` 가 `.env.example` 까지 막음 → `Read(./.env)`, `Read(./.env.local)` 로 좁힐지 결정. 그 뒤 `AI_PROVIDER`, `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_MODEL`, `LOCAL_LLM_API_KEY` 추가 (지금은 `application.yml` 기본값으로 동작) |
+| 셸 / 도구 설정 | 📝 직접 | `~/miniconda3/bin/conda init zsh`, Codex 에서 프로젝트 trust |
+| Ollama 컨텍스트 4096 | 📝 04 에서 | 모델 최대 32768 인데 실제 4096 → RAG 문서가 잘리는지 확인, `num_ctx` 조정 |
+| 로컬 모델의 위험 답변 | 📝 step08 에서 | 초안에 "비밀번호를 알려주시면" 이 나옴 → 가드레일 규칙 + 평가셋 |
+| 다음 진행 | 📝 | 2주차 MCP (서버 만들기 + Claude Code / Codex 연결), 또는 Spring step02 SSE 먼저 |
