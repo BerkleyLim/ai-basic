@@ -8,10 +8,11 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 
 ## 시작하기
 
-1. [환경 설정](docs/setup.md) — **내 PC 설치 현황**, Miniconda, Ollama(자체 LLM) 설치, 실행 방법
-2. [학습 방법](docs/how-to-study.md) — 예제 → 실습 → 기록 루틴
-3. [전체 로드맵](docs/roadmap.md)
-4. [AI 코딩 도구 설정](docs/ai-coding-tools.md) — CLAUDE.md / AGENTS.md / 역할 에이전트 / Skills / MCP 가 무엇인지 (먼저 익히기)
+1. [실행 방법 모음](docs/run.md) — 다 잊었을 때 이것만 보고 켜고 끄기
+2. [환경 설정](docs/setup.md) — **내 PC 설치 현황**, Miniconda, Ollama(자체 LLM) 설치
+3. [학습 방법](docs/how-to-study.md) — 예제 → 실습 → 기록 루틴
+4. [전체 로드맵](docs/roadmap.md)
+5. [AI 코딩 도구 설정](docs/ai-coding-tools.md) — CLAUDE.md / AGENTS.md / 역할 에이전트 / Skills / MCP 가 무엇인지 (먼저 익히기)
 
 ## 단계
 
@@ -52,6 +53,8 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
   - [예시: 고객지원 앱에 AI 문서 검색 붙이기](docs/notes/rag-support-assistant.md)
 
 ## 빠른 실행
+
+> 켜기·확인·끄기 전체 명령: **[실행 방법 모음](docs/run.md)**
 
 ```bash
 conda env create -f environment.yml   # 처음 한 번
