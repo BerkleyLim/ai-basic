@@ -2,6 +2,27 @@
 
 처음 클론해서 예제를 돌리기까지의 전체 과정.
 
+## 내 PC 설치 현황 (설치 기록)
+
+> 무엇을 언제 설치했고 어떻게 확인했는지. 새로 설치하거나 버전이 바뀌면 여기를 갱신한다.
+
+| 항목 | 버전 / 값 | 설치 방법 | 확인 명령 | 설치일 |
+| --- | --- | --- | --- | --- |
+| macOS | 26.3 (M2, 24GB) | - | `sw_vers` | - |
+| Homebrew | 7.0 | - | `brew --version` | - |
+| Miniconda | conda 24.11 | `brew install --cask miniconda` | `~/miniconda3/bin/conda --version` | 2026-12-01 |
+| Python (환경 `ai-basic`) | 3.12 | `conda env create -f environment.yml` | `conda run -n ai-basic python --version` | 2026-12-01 |
+| Java | OpenJDK 21 | - | `java -version` | - |
+| Docker Desktop | 27.4 | - | `docker --version` | - |
+| **Ollama (자체 LLM 서버)** | **0.40.19** | `brew install ollama` + `brew services start ollama` | `curl localhost:11434/api/version` | **2026-12-01** |
+| **LLM 모델** | **qwen2.5:7b** (7.6B, Q4_K_M, 4.7GB, Apache 2.0) | `ollama pull qwen2.5:7b` | `ollama list` | **2026-12-01** |
+| PostgreSQL + pgvector | pg17, `localhost:5433` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
+| Redis | `localhost:6379` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
+
+- 모델 파일 위치: `~/.ollama/models` (약 4.4GB), Ollama 로그: `$(brew --prefix)/var/log/ollama.log`
+- 설치하면서 한 일과 실측 결과: [TIL 2026-12-01](til/2026-12-01.md)
+- 아직 안 한 것: `conda init zsh` (터미널에서 `conda` 명령 쓰려면), 임베딩 모델 `bge-m3` (03 단계에서)
+
 ## 0. Java/Spring 개발자를 위한 비교
 
 Python 은 **컴파일 단계가 없다**. `.py` 파일을 인터프리터가 바로 실행한다.
@@ -50,7 +71,27 @@ conda activate ai-basic               # 터미널 열 때마다 (프롬프트에
 - IntelliJ / PyCharm / VS Code 인터프리터: `~/miniconda3/envs/ai-basic/bin/python` 선택.
 - 환경 목록: `conda env list`, 환경 삭제: `conda env remove -n ai-basic`.
 
-## 3. API 키 설정
+## 3. 자체 LLM 설치 (Ollama) — 기본
+
+이 저장소의 기본 LLM 은 **내 PC 에서 도는 모델**이다. API 키도 인터넷도 필요 없다 (모델 받을 때만 인터넷).
+
+```bash
+brew install ollama
+brew services start ollama          # 백그라운드 서비스로 실행 (중지: brew services stop ollama)
+ollama pull qwen2.5:7b              # 모델 받기, 약 4.7GB
+ollama list                         # 받은 모델 확인
+
+# 동작 확인
+curl localhost:11434/api/version
+python 01-llm-api/05_local_llm.py   # conda activate ai-basic 한 상태로
+```
+
+- Ollama 가 무엇인지, 명령어, 동작 원리, 장애 대응: [Ollama 가이드](ollama.md)
+- 앱 설정 기본값이 `http://localhost:11434/v1`, `qwen2.5:7b` 라서 `.env` 없이도 돈다.
+
+## 4. Claude API 키 설정 (선택, 비교용)
+
+Claude 와 품질을 비교할 때만 필요하다. 없어도 자체 LLM 으로 전부 진행할 수 있다.
 
 1. https://console.anthropic.com 에서 회원가입 → **API Keys** → 키 발급 (`sk-ant-...`)
 2. 결제 수단 등록 또는 크레딧 충전 (키만 있고 잔액이 없으면 호출 실패)
@@ -65,7 +106,7 @@ cp .env.example .env
 - `.env` 는 `.gitignore` 에 들어 있어서 **절대 커밋되지 않는다**. 공개 저장소라 특히 중요.
 - 코드에서는 `python-dotenv` 가 `.env` 를 읽어 환경변수로 올리고, `anthropic.Anthropic()` 이 `ANTHROPIC_API_KEY` 를 자동으로 찾는다.
 
-## 4. 실행
+## 5. 실행
 
 항상 **저장소 루트**에서, `conda activate ai-basic` 한 상태로 실행한다.
 
@@ -91,7 +132,7 @@ curl -X POST localhost:8000/chat \
   -d '{"message":"안녕"}'
 ```
 
-## 5. 실습용 DB (03 단계부터)
+## 6. 실습용 DB (03 단계부터)
 
 PostgreSQL(+pgvector) 과 Redis 를 Docker 로 띄운다. 설정은 루트의 `docker-compose.yml`, 초기 SQL 은 `infra/init.sql`.
 
@@ -113,7 +154,7 @@ docker exec -it ai-basic-postgres psql -U ai -d ai_basic
 
 DBeaver, DataGrip 같은 기존 DB 툴로도 그대로 접속 가능.
 
-## 6. 라이브러리 추가
+## 7. 라이브러리 추가
 
 ```bash
 # 1. environment.yml 의 pip: 목록에 패키지 추가 (선언을 파일에 남기는 게 원칙)
@@ -121,7 +162,7 @@ DBeaver, DataGrip 같은 기존 DB 툴로도 그대로 접속 가능.
 conda env update -f environment.yml --prune
 ```
 
-## 7. 문법 검사 (컴파일 대신)
+## 8. 문법 검사 (컴파일 대신)
 
 Python 은 컴파일이 없어서 오타가 **실행할 때** 드러난다. 미리 확인하고 싶으면:
 
@@ -141,4 +182,7 @@ python -m py_compile 01-llm-api/*.py   # 문법 오류만 검사
 | `ModuleNotFoundError: anthropic` | 환경 활성화 안 함 / 설치 안 됨 | `conda activate ai-basic`, 그래도 안 되면 `conda env update -f environment.yml` |
 | `command not found: conda` | 셸 초기화 안 됨 | `~/miniconda3/bin/conda init zsh` 후 터미널 재시작 |
 | `docker-credential-desktop: executable file not found` | Docker Desktop 헬퍼가 PATH 에 없음 | `~/.zshrc` 에 `export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"` 추가 후 터미널 재시작 |
+| `Connection refused` (localhost:11434), Spring 503 | Ollama 가 안 떠 있음 | `brew services start ollama` |
+| `model "..." not found`, Spring 502 | 모델 이름 오타 / 안 받음 | `ollama list` 로 확인, `ollama pull 모델명` |
+| 첫 호출만 30초 가까이 걸림 | 모델을 메모리에 올리는 중 (정상) | 두 번째부터 빨라짐. [Ollama 가이드](ollama.md#동작-원리--왜-첫-요청만-느린가) |
 | `port is already allocated` | 해당 포트를 다른 프로그램이 사용 중 | `lsof -nP -iTCP:포트 -sTCP:LISTEN` 으로 확인 후 compose 포트 변경 |

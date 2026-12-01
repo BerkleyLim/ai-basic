@@ -8,7 +8,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 
 ## 시작하기
 
-1. [환경 설정](docs/setup.md) — Miniconda, API 키, 실행 방법
+1. [환경 설정](docs/setup.md) — **내 PC 설치 현황**, Miniconda, Ollama(자체 LLM) 설치, 실행 방법
 2. [학습 방법](docs/how-to-study.md) — 예제 → 실습 → 기록 루틴
 3. [전체 로드맵](docs/roadmap.md)
 4. [AI 코딩 도구 설정](docs/ai-coding-tools.md) — CLAUDE.md / AGENTS.md / 역할 에이전트 / Skills / MCP 가 무엇인지 (먼저 익히기)
