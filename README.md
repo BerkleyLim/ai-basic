@@ -41,6 +41,8 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 
 ## 문서
 
+- 📒 [학습 기록 (TIL)](docs/til/README.md) — 날짜별로 한 것, 실측, 에러 해결. **여기만 보면 지난 작업이 다 나온다**
+- 📌 [남은 일 / 결정 대기](docs/roadmap.md#남은-일--결정-대기)
 - [자체 LLM (온프레미스) 고려하기](docs/self-hosted-llm.md) — Ollama / vLLM, 로컬 임베딩, 공공기관 환경
 - [Ollama 가이드](docs/ollama.md) — 설치, 명령어, API, 동작 원리, 설정, 폐쇄망 반입, 장애 대응
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
