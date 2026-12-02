@@ -41,11 +41,11 @@ flowchart TB
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG done
-    class AGENT,EVAL,LLMOPS todo
+    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG,AGENT done
+    class EVAL,LLMOPS todo
 ```
 
-초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
+초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG, Agent), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
 
 | 층 | 한 줄 요약 | Java/Spring 로 치면 | 개념 번호 |
 | --- | --- | --- | --- |
@@ -171,6 +171,7 @@ Tool Calling 의 툴을 표준 프로토콜로 포장해 **앱 밖의 별도 서
 LLM 이 스스로 다음 행동을 정하며 툴을 여러 번 호출하는 구조. 원칙: 워크플로로 되면 워크플로로.
 
 - 비유: LLM 이 짜는 오케스트레이션
+- 상태: ✅ 직접 해 봄 (7B 에이전트는 형식 오류·미완료·언어 섞임 → 초안은 워크플로가 맞음)
 - 자세히: [13-agent.md](13-agent.md)
 
 ## 14. 평가 (Evaluation)

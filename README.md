@@ -23,7 +23,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [02-tool-calling-mcp](02-tool-calling-mcp/README.md) | Tool Calling 루프(자체 LLM), **고객지원 MCP 서버**(stdio / HTTP) + Claude Code · Codex 연결, 우리 앱 + MCP, LangChain 비교 | ✅ 예제 |
 | [03-embedding-vectordb](03-embedding-vectordb/README.md) | 자체 임베딩(bge-m3), 코사인 유사도, pgvector 검색 + 권한 필터, 검색 평가 | ✅ 예제 + 실습 |
 | [04-rag](04-rag/README.md) | 청킹 → 등록 → 하이브리드 검색(권한 필터) → 자체 LLM 답변 + **출처는 백엔드가**, `/assistant/ask` API, 2025년 이후 달라진 RAG | ✅ 예제 + 실습 |
-| [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
+| [05-agent](05-agent/README.md) | 워크플로 vs 에이전트 실측(7B 에이전트의 실패 유형), Agentic RAG, 한도·형식 오류 감지, **업무 규칙은 코드 + 사람 승인** | ✅ 예제 + 실습 |
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
 | [07-llmops](07-llmops/README.md) | AI 인프라 운영: 모니터링, 성능(TTFT·p95), 장애 대응, 모델 교체 | 📝 계획 (우선) |
 | [08-integration](08-integration/README.md) | **통합**: 01~07 을 고객지원 AI 서비스 한 벌로 → 그 설계를 Java · Node.js(TypeScript) 로 옮김 | 📝 계획 |
