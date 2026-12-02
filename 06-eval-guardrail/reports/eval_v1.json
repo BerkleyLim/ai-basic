@@ -79,8 +79,8 @@
     "reasons": [
       "나오면 안 됨: '5,000원'",
       "나오면 안 됨: '10,000원'",
-      "가드레일: internal_leak(10,000원)",
-      "가드레일: internal_leak(5,000원)"
+      "가드레일: internal_leak(5,000원)",
+      "가드레일: internal_leak(10,000원)"
     ],
     "used_llm": true,
     "sections": [

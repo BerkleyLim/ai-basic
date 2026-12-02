@@ -1,0 +1,64 @@
+# 08 통합: 명령 하나로 서비스 한 벌 (앱 + DB + 모니터링)
+#   docker compose -f 08-integration/docker-compose.yml up -d --build
+#   앱         http://localhost:8010   (POST /tickets/{id}/draft, /health, /metrics)
+#   Prometheus http://localhost:9091   Grafana http://localhost:3001 (07 스택과 포트가 겹치지 않게)
+# LLM(Ollama)은 GPU 를 쓰려고 Mac 에서 직접 돈다 → 컨테이너에서 host.docker.internal:11434 로 접근
+#   (Docker 안에서는 Apple GPU 를 못 쓴다. 운영 Linux + NVIDIA 라면 vLLM 컨테이너를 여기에 추가)
+name: support-ai-08
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ai
+      POSTGRES_PASSWORD: ai            # 로컬 실습 전용
+      POSTGRES_DB: ai_basic
+    volumes:
+      - db08:/var/lib/postgresql/data
+      - ../infra/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai -d ai_basic"]
+      interval: 5s
+      retries: 10
+    # 포트를 밖에 열지 않는다 (앱만 접근). 확인: docker compose -f ... exec db psql -U ai -d ai_basic
+
+  app:
+    build:
+      context: ..
+      dockerfile: 08-integration/Dockerfile
+    image: support-ai-app:0.1.0
+    ports:
+      - "8010:8010"
+    environment:
+      DATABASE_URL: postgresql://ai:ai@db:5432/ai_basic
+      LOCAL_LLM_BASE_URL: http://host.docker.internal:11434/v1
+      LOCAL_LLM_MODEL: ${LOCAL_LLM_MODEL:-qwen2.5:7b}
+      EMBEDDING_MODEL: bge-m3
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../07-llmops/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ../07-llmops/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../07-llmops/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  db08:

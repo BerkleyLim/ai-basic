@@ -1,0 +1,15 @@
+# Docker 빌드 컨텍스트에서 뺄 것 (이미지가 커지거나 비밀값이 들어가지 않게)
+.git
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/*.pyc
+**/node_modules
+spring-support-assistant/build
+spring-support-assistant/.gradle
+90-extra
+91-foundations
+92-python-in-browser
+**/out
+**/reports

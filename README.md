@@ -26,7 +26,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [05-agent](05-agent/README.md) | 워크플로 vs 에이전트 실측(7B 에이전트의 실패 유형), Agentic RAG, 한도·형식 오류 감지, **업무 규칙은 코드 + 사람 승인** | ✅ 예제 + 실습 |
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 실제 사고로 만든 평가셋 10문항, 프롬프트 v1→v2→v3 회귀 테스트(6→8→10), 입력·출력 가드레일, 간접 인젝션, LLM 채점기 | ✅ 예제 + 실습 |
 | [07-llmops](07-llmops/README.md) | **AI 인프라 운영**: 지표(TTFT·p95·토큰), Prometheus·Grafana·알림, k6 부하, 장애 훈련(알림 미발생 버그 발견), Runbook 5개 + 장애 보고서, 모델 교체 평가 | ✅ 예제 + 실습 |
-| [08-integration](08-integration/README.md) | **통합**: 01~07 을 고객지원 AI 서비스 한 벌로 → 그 설계를 Java · Node.js(TypeScript) 로 옮김 | 📝 계획 |
+| [08-integration](08-integration/README.md) | **통합**: 01~07 을 서비스 한 벌로 (MCP·검색·자체 LLM·가드레일·지표), `docker compose up` 한 번, Java·Node 이식 설계서 | ✅ 서비스 + Docker |
 | [90-extra](90-extra/README.md) | 번외 기본기 7장: 데이터, ML 기초·지표, numpy 신경망·어텐션, LLM 메모리·양자화·LoRA, 이상 탐지, 자체 VLM 멀티모달, ML vs LLM 종합 실습 | ✅ 번외 |
 | [91-foundations](91-foundations/README.md) | 기초·참조 노트북 6장: 파이썬(Java·Node 비교), 수학, 고전 ML, 시계열, CNN·RNN, 생성·강화학습 | ✅ 참조 |
 | [92-python-in-browser](92-python-in-browser/README.md) | 브라우저에서 Python (Pyodide/WebAssembly) | ✅ 참조 |
