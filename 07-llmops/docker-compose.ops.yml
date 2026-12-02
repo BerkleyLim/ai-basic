@@ -1,0 +1,32 @@
+# 운영 모니터링 스택 (Prometheus + Grafana)
+#   docker compose -f 07-llmops/docker-compose.ops.yml up -d
+#   Prometheus  http://localhost:9090   (지표 조회, 알림 상태)
+#   Grafana     http://localhost:3000   (대시보드, admin / admin — 로컬 실습 전용)
+# 우리 앱은 Mac 에서 직접 실행: uvicorn ops_app:app --app-dir 07-llmops --port 8002
+# 이미지 버전은 고정한다 (폐쇄망 반입 시 같은 버전을 docker save / load)
+services:
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    container_name: ai-basic-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    container_name: ai-basic-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin        # 로컬 실습 전용
+      GF_AUTH_ANONYMOUS_ENABLED: "true"         # 로그인 없이 대시보드 보기 (로컬 전용)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus

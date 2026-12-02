@@ -21,6 +21,9 @@ langchain-openai>=1.8        # LangChain 의 OpenAI 호환 연결 → Ollama / v
 psycopg[binary]>=3.3         # PostgreSQL 드라이버 (JDBC 같은 것). 벡터는 '[...]'::vector 문자열로 넘긴다
 # 임베딩 모델(bge-m3)은 패키지가 아니라 Ollama 가 돌린다 → openai 클라이언트로 /v1/embeddings 호출
 
+# ── 운영 지표 (07) ─────────────────────────────────────
+prometheus-client>=0.26      # /metrics 노출 (Spring Micrometer + Actuator 같은 것)
+
 # ── 웹 API / 설정 ──────────────────────────────────────
 fastapi>=0.165.0             # Spring Web 같은 것
 uvicorn[standard]>=0.55.0    # 내장 Tomcat 같은 것

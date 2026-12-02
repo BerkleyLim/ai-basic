@@ -29,7 +29,9 @@ def report_name(version: str) -> str:
     """기본 모델이면 eval_v3.json, 다른 모델이면 eval_v3@gemma3_4b.json (모델 교체 비교용, 기준 리포트를 덮어쓰지 않게)"""
     import os
     model = os.getenv("LOCAL_LLM_MODEL", DEFAULT_MODEL)
-    return f"eval_{version}.json" if model == DEFAULT_MODEL else f"eval_{version}@{model.replace(':', '_')}.json"
+    run = os.getenv("EVAL_RUN")  # 반복 실행(흔들림 확인)은 eval_v3#run2.json 처럼 따로 저장 → 기존 근거를 덮어쓰지 않는다
+    name = f"eval_{version}" if model == DEFAULT_MODEL else f"eval_{version}@{model.replace(':', '_')}"
+    return f"{name}#run{run}.json" if run else f"{name}.json"
 
 
 def grade(case: dict, r) -> dict:

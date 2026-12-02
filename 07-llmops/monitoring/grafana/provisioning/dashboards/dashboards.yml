@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: support-ai
+    folder: AI 운영
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

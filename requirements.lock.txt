@@ -1,4 +1,4 @@
-# 정확한 버전 고정본 (lock) — requirements.txt 를 풀어서 나온 전체 패키지 71개
+# 정확한 버전 고정본 (lock) — requirements.txt 를 풀어서 나온 전체 패키지 72개
 # 자동 생성: docs/python-packages.md 의 "lock 다시 만들기" 절차. 손으로 고치지 않는다.
 # 기준: ai-basic conda 환경에 실제로 설치되어 예제가 돌아간 버전 (Python 3.12.16, 2026-12-01)
 #
@@ -45,6 +45,7 @@ opentelemetry-api==1.45.2
 orjson==3.13.0
 ormsgpack==1.13.1
 packaging==26.4
+prometheus-client==0.26.0
 psycopg-binary==3.3.9
 psycopg==3.3.9
 pycparser==3.12

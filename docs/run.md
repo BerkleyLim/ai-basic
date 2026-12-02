@@ -100,6 +100,16 @@ curl -s localhost:8001/assistant/ask -H 'Content-Type: application/json' \
   -d '{"question":"불량이면 반품 사유 코드는 뭘로 해요?"}' | python3 -m json.tool --no-ensure-ascii
 ```
 
+## ③-5 운영 (07 단계)
+
+```bash
+docker compose -f 07-llmops/docker-compose.ops.yml up -d           # Prometheus :9090, Grafana :3000
+uvicorn ops_app:app --app-dir 07-llmops --port 8002                # 계측된 앱
+k6 run 07-llmops/loadtest/k6_draft.js                              # 부하
+python 07-llmops/chaos_drill.py                                    # 장애 훈련 (Ollama 잠깐 중지)
+docker compose -f 07-llmops/docker-compose.ops.yml down
+```
+
 ## ④ Spring 앱 (spring-support-assistant)
 
 ```bash

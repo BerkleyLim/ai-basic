@@ -41,11 +41,10 @@ flowchart TB
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG,AGENT,EVAL done
-    class LLMOPS todo
+    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG,AGENT,EVAL,LLMOPS done
 ```
 
-초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG, Agent, 평가·가드레일), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
+초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG, Agent, 평가·가드레일, LLMOps — 전부), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
 
 | 층 | 한 줄 요약 | Java/Spring 로 치면 | 개념 번호 |
 | --- | --- | --- | --- |
@@ -187,6 +186,7 @@ LLM 이 스스로 다음 행동을 정하며 툴을 여러 번 호출하는 구�
 LLM 기능을 운영하기 위한 모든 것: 지표, 장애 대응, 모델·프롬프트 교체.
 
 - 비유: DevOps
+- 상태: ✅ 직접 해 봄 (지표·대시보드·알림·부하·장애 훈련·모델 교체)
 - 자세히: [15-llmops.md](15-llmops.md)
 
 ---
