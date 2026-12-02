@@ -2,8 +2,17 @@
 실습 01: LLM 요청 로그로 "일별 운영 리포트" 만들기
 
 할 일: TODO 를 채워서 일별 요청 수 · p95 지연 · 에러율(%) · 총 토큰 표를 완성한다.
-막히면: ../02_pandas_request_log.py 참고 (groupby, quantile, 에러율 계산이 다 있다)
+막히면: 90-extra/01-data/02_pandas_request_log.py 참고 (groupby, quantile, 에러율 계산이 다 있다)
+정답: 90-extra/01-data/practice/solutions/ex01_log_report.py
 실행: python 90-extra/01-data/practice/ex01_log_report.py
+
+예제와 다른 점 (의도된 변형): 예제 02 의 4번은 '시간(1h)' 단위로 에러율을 보고, 실습은 '날짜' 단위로 묶는다.
+  5xx 정의(status >= 500)와 총 토큰(prompt + completion) 정의는 예제와 같다.
+  그래서 장애가 있던 날 = 예제 4번에서 찾은 장애 시간이 들어 있는 날이 나와야 한다.
+
+기대 결과 (정답본 실행 값)
+  - 14일치 표. 평일 요청 약 620~680건/일, 주말 약 210건/일, 평소 p95 약 6,500ms
+  - 에러율 최고: 2026-11-11 (2.63%), 그 날 p95 11,325ms  ← 예제 4번의 장애 시간 '11-11 14시' 가 있는 날
 """
 
 import sys
@@ -11,7 +20,8 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))  # 90-extra/sample_data.py
+EXTRA = next(p for p in Path(__file__).resolve().parents if p.name == "90-extra")
+sys.path.append(str(EXTRA))  # 90-extra/sample_data.py
 from sample_data import make_request_log  # noqa: E402
 
 log = make_request_log()
@@ -28,7 +38,7 @@ log["is_error"] = None
 daily = None
 
 if log["is_error"].isna().all() or daily is None:
-    print("TODO 1, 2 를 채우세요. (정답: 90-extra/01-data/02_pandas_request_log.py 의 4, 5번)")
+    print("TODO 1, 2 를 채우세요. (정답본: 90-extra/01-data/practice/solutions/ex01_log_report.py)")
     sys.exit(0)
 
 daily["error_rate"] = (daily["error_rate"] * 100).round(2)

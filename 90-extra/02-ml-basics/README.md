@@ -158,15 +158,15 @@ RMSE 1,271 → 252건,  R² 0.725 → 0.989                             ← 모�
 
 ## 실습 과제
 
-정답은 같은 장의 예제 파일에 있다. TODO 를 비워 둔 채 실행하면 "TODO 를 채우세요" 안내만 나온다.
+정답본은 `practice/solutions/` 에 있다 (실습 파일과 TODO 부분만 다르다). TODO 를 비워 둔 채 실행하면 "TODO 를 채우세요" 안내만 나온다.
 
 | 파일 | 할 일 | 정답 위치 |
 | --- | --- | --- |
-| `practice/ex01_regression.py` | ① LinearRegression 학습 ② RMSE 직접 계산 ③ 사용자 3,000명 GPU 시간 | `01_regression.py` 2~4번 |
-| `practice/ex02_classifier.py` | ① stratify 분리 ② TF-IDF + 로지스틱 회귀 파이프라인 ③ 헷갈리는 문장 정확도 | `02_classification.py` 1·3·5번 |
-| `practice/ex03_threshold.py` | ① TP/FP/FN 직접 세기 ② 정밀도·재현율 계산 ③ 용도별 임계값 고르기 | `04_metrics.py` 2번 |
+| `practice/ex01_regression.py` | ① LinearRegression 학습 ② RMSE 직접 계산 ③ 상호작용 특징(사용자 수 × 주말) ④ 사용자 3,000명 GPU 시간 | `practice/solutions/ex01_regression.py` (참고: `01_regression.py` 2~4번) |
+| `practice/ex02_classifier.py` | ① stratify 분리 ② TF-IDF + 로지스틱 회귀 파이프라인 ③ 헷갈리는 문장 정확도 | `practice/solutions/ex02_classifier.py` (참고: `02_classification.py` 1·3·5번) |
+| `practice/ex03_threshold.py` | ① TP/FP/FN 직접 세기 ② 정밀도·재현율 계산 ③ 용도별 임계값 고르기 | `practice/solutions/ex03_threshold.py` (참고: `04_metrics.py` 2번) |
 
-도전: ex01 에 `active_users × is_weekend` 상호작용 특징 추가 → RMSE 변화. ex02 에서 `analyzer="word"` 로 바꿔 비교.
+도전: ex01 에서 주말·사용자 6,000명도 계산해 `01_regression.py` 4번 표와 맞춰 보기. ex02 에서 `analyzer="word"` 로 바꿔 비교.
 
 ## 실무 연결
 

@@ -141,7 +141,7 @@ CPU 계산: to_thread                   요청 3개 총 4.55초 | 루프 최대 
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_convert_java.ipynb](practice/ex01_convert_java.ipynb) | Java 풍 인덱스 for 루프(느린 요청 필터, 5xx 엔드포인트별 집계, 모델 목록)를 comprehension / `dict.get` / set 으로 바꾸기 (TODO 3곳) | 같은 파일의 `java_style_report()` 와 결과 비교, 문법은 `01_syntax_vs_java_node.ipynb` 5번 |
+| [practice/ex01_convert_java.ipynb](practice/ex01_convert_java.ipynb) | Java 풍 인덱스 for 루프(느린 요청 필터, 5xx 엔드포인트별 집계, 모델 목록)를 comprehension / `dict.get` / set 으로 바꾸기 (TODO 3곳) | [practice/solutions/ex01_convert_java.ipynb](practice/solutions/ex01_convert_java.ipynb) (채점 기준: 같은 파일의 `java_style_report()`, 문법: `01_syntax_vs_java_node.ipynb` 5번) |
 
 TODO 가 비어 있으면 "TODO 를 채우세요" 가 나온다. 다 채우면 (요청 로그 7,279건 기준):
 

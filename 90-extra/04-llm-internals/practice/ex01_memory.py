@@ -1,13 +1,21 @@
 """실습 04-1: 가중치 · KV 캐시 메모리 공식을 직접 채우고 용량 질문에 답하기
 
 할 일: TODO 3곳을 채운다.
-막히면: ../01_memory_calc.py 의 weight_gib(), kv_bytes_per_token(), fits() (정답 코드)
+막히면: 90-extra/04-llm-internals/01_memory_calc.py 의 weight_gib(), kv_bytes_per_token(), fits() 참고
+정답: 90-extra/04-llm-internals/practice/solutions/ex01_memory.py
 실행: python 90-extra/04-llm-internals/practice/ex01_memory.py
 
 문제: "우리 서버 L40S 48GB 한 장에 8B 모델을 FP16 으로 띄우고, 컨텍스트 8k(8192 토큰)로 열면
        모든 사용자가 컨텍스트를 꽉 채운다고 할 때(최악) 동시에 몇 명까지 받을 수 있나?"
 조건: GPU 의 90% 만 사용 (vLLM --gpu-memory-utilization 0.9), 런타임 여유분 2GB, KV 캐시는 FP16(2바이트)
 8B급 구조(대략값): 32층, KV 헤드 8, 헤드 차원 128, 파라미터 80억 개
+
+예제와 같은 설정: 01_memory_calc.py 의 MODELS["8B"], GPU_MEMORY_UTILIZATION 0.9, RUNTIME_OVERHEAD_GIB 2.0, KV_BYTES 2.
+  → 답이 01_memory_calc.py 4번 표의 '8B FP16 / 8k / 48GB' 칸과 같아야 한다.
+
+기대 결과 (정답본 실행 값)
+  - 가중치 14.9 GB, KV 캐시 128 KiB/토큰, 1.00 GB/요청(8k), KV 예산 26.3 GB
+  - 답: 동시 26명  (01_memory_calc.py 4번 표 '8B FP16 8k 48GB' = 26 과 같음)
 """
 
 import sys

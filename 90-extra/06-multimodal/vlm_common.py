@@ -67,7 +67,7 @@ def handle_model_error(e: Exception) -> None:
     elif "unknown model architecture" in str(e) or "mmproj" in str(e):
         # 모델 파일은 받았는데 서버(런타임) 버전이 그 구조를 못 읽는 경우 = JDBC 드라이버 버전 불일치와 같다
         print(f"❌ 서버가 '{VLM_MODEL}' 의 모델 구조를 로드하지 못했습니다 (런타임 버전과 모델 형식 불일치).")
-        print("   ollama 를 업데이트하거나, 다른 비전 모델로 바꿔 실행하세요. 예)")
+        print("   이 Ollama 가 지원하지 않는 모델 구조다. 지원되는 다른 비전 모델로 바꿔 실행하세요. 예)")
         print("   ollama pull gemma3:4b && LOCAL_VLM_MODEL=gemma3:4b python 90-extra/06-multimodal/01_vlm_basic.py")
     else:
         print(f"❌ VLM 호출 실패: {type(e).__name__}: {str(e)[:300]}")

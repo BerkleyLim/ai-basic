@@ -1,10 +1,19 @@
 """실습 03-2: softmax 와 causal mask 를 직접 채워 어텐션 완성하기
 
 할 일: TODO 3곳을 채운다.
-막히면: ../03_attention.py 의 softmax(), attention() (정답 코드)
+막히면: 90-extra/03-deep-learning/03_attention.py 의 softmax(), attention() 참고
+정답: 90-extra/03-deep-learning/practice/solutions/ex02_attention.py
 실행: python 90-extra/03-deep-learning/practice/ex02_attention.py
 
 성공 기준: 각 행의 합이 1.00 이고, causal 버전은 대각선 위가 전부 0.00
+
+예제와 같은 설정: 토큰 5개(환불 해주세요 주문 취소 부탁), seed 7, 임베딩 16차원, W 표준편차 1/√16 = 0.25.
+  → 가중치 표가 03_attention.py 의 [1] 마스크 없음, [2] causal mask 표와 같은 숫자로 나온다 (출력 모양만 다름).
+
+기대 결과 (정답본 실행 값)
+  - 마스크 없음 첫 행(환불): 0.22 0.08 0.28 0.14 0.29
+  - causal 둘째 행(해주세요): 0.92 0.08 0 0 0, 마지막 행(부탁)은 마스크 없음과 같은 0.30 0.15 0.19 0.26 0.10
+  - 행 합 모두 1, 대각선 위가 모두 0 인가? True
 """
 
 import sys
@@ -13,7 +22,7 @@ import numpy as np
 
 np.set_printoptions(precision=2, suppress=True)
 rng = np.random.default_rng(7)
-TOKENS = ["배송", "언제", "와요", "주문번호", "알려주세요"]
+TOKENS = ["환불", "해주세요", "주문", "취소", "부탁"]   # 03_attention.py 와 같은 토큰
 E = rng.normal(0, 1, (len(TOKENS), 16))
 W_q, W_k, W_v = (rng.normal(0, 0.25, (16, 8)) for _ in range(3))
 
@@ -55,5 +64,5 @@ for causal in (False, True):
         upper = w[np.triu_indices(len(TOKENS), k=1)]
         print("대각선 위가 모두 0 인가?", np.allclose(upper, 0), "← False 면 TODO 3 확인")
 
-# 도전: 마지막 토큰 '알려주세요' 하나만 Query 로 두고 (Q[-1:]), K/V 는 전체로 계산해 보기.
+# 도전: 마지막 토큰 '부탁' 하나만 Query 로 두고 (Q[-1:]), K/V 는 전체로 계산해 보기.
 #       → 결과가 위 causal 표의 마지막 행과 같다. 이것이 생성 단계에서 KV 캐시를 쓰는 방식이다.

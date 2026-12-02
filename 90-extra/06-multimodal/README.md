@@ -80,7 +80,7 @@ flowchart LR
 | 모델 | Ollama | 특징 |
 | --- | --- | --- |
 | `gemma3:4b` / `12b` | ✅ (이 장 기본값, 실측) | 가볍다(3.4GB). 한글 OK. 이미지 토큰 수가 해상도와 무관하게 고정 |
-| `qwen2.5vl:7b` | ⚠️ 최신 Ollama 필요 | 문서·표·한글 읽기에 강한 편. Ollama 0.40.19 에서는 로드 실패 (아래 실측) |
+| `qwen2.5vl:7b` | ❌ 현재 미지원 | 문서·표·한글 읽기에 강한 편. Ollama 0.40.19(최신 stable)의 내장 엔진이 구조를 몰라 로드 실패 (아래 실측). 지원되는 정식 버전이 나오면 재시도 |
 | `llava:7b` | ✅ | 오래된 대표 모델. 한글 문서 읽기는 약함 |
 | `llama3.2-vision:11b` | ✅ | 영어 중심 |
 
@@ -281,8 +281,8 @@ dashboard.png   이상 구간(정답) 2026-11-17 13:00:00 ~ 2026-11-17 15:00:00 
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| `practice/ex01_extract.py` | 이미지 → base64 data URL, `[image_url, text]` 메시지 구성, 응답 JSON 파싱 | `vlm_common.py` 의 `image_to_data_url`, `image_message`, `extract_order` |
-| `practice/ex02_eval.py` | 필드별 정확도 + 4필드 모두 정답 비율 (VLM 없이도 가짜 예측으로 실행됨) | `03_pipeline_eval.py` 의 `[Layer2 필드별 정확도]` |
+| `practice/ex01_extract.py` | 이미지 → base64 data URL, `[image_url, text]` 메시지 구성, 응답 JSON 파싱 | `practice/solutions/ex01_extract.py` (참고: `vlm_common.py` 의 `image_to_data_url`, `image_message`, `extract_order`) |
+| `practice/ex02_eval.py` | 필드별 정확도 + 4필드 모두 정답 비율 (VLM 없이도 가짜 예측으로 실행됨) | `practice/solutions/ex02_eval.py` (참고: `03_pipeline_eval.py` 의 `[Layer2 필드별 정확도]`) |
 
 ```bash
 python 90-extra/06-multimodal/practice/ex01_extract.py

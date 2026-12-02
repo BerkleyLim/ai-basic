@@ -2,9 +2,22 @@
 실습 1: 이미지를 직접 인코딩하고 VLM 메시지를 만들어 주문 정보 추출하기
 
 할 일: TODO 1~3 을 채운다 (vlm_common.py 의 image_to_data_url / image_message 를 쓰지 않고 직접).
-막히면: ../vlm_common.py 의 image_to_data_url, image_message, extract_order 참고 (정답 코드)
+막히면: 90-extra/06-multimodal/vlm_common.py 의 image_to_data_url, image_message, extract_order 참고
+정답: 90-extra/06-multimodal/practice/solutions/ex01_extract.py
 준비: python 90-extra/06-multimodal/make_images.py, Ollama + gemma3:4b
 실행: python 90-extra/06-multimodal/practice/ex01_extract.py
+
+예제와 같은 설정: vlm_common.extract_order 와 같은 요청을 만든다
+  - 이미지: 긴 변 1024px 이하 PNG → base64 data URL
+  - 메시지: system = EXTRACT_SYSTEM, user = [image_url, text=EXTRACT_USER]
+  - 호출: temperature=0, max_tokens=300, response_format={"type": "json_object"}
+  → 결과가 02_extract_fields.py (order_01.png) 의 ① VLM 원본 출력과 같아야 한다.
+
+기대 결과 (정답본 실행 값, gemma3:4b, 과부하 상태라 약 8분 걸림)
+  - data URL 길이 111,026자, 앞부분 data:image/png;base64,iVBORw0KGgo...
+  - 추출 결과: {'order_id': 'ORD-850285', 'order_date': '2026-11-22', 'total_amount': 29600, 'item_name': '무선 마우스'}
+    (정답지와 4필드 모두 같음. 03 실행 결과 out/eval.json 의 order_01.png 와도 같음)
+  - 입력 토큰 540, 출력 토큰 56
 """
 
 from __future__ import annotations
@@ -16,8 +29,10 @@ from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # vlm_common.py
-from vlm_common import EXTRACT_SYSTEM, IMAGES, VLM_MODEL, client, ensure_ready, parse_json_loose  # noqa: E402
+CHAPTER = next(p for p in Path(__file__).resolve().parents if p.name == "06-multimodal")
+sys.path.insert(0, str(CHAPTER))  # vlm_common.py
+from vlm_common import (EXTRACT_SYSTEM, EXTRACT_USER, IMAGES, VLM_MODEL, client, ensure_ready,  # noqa: E402
+                        parse_json_loose)
 
 
 def to_data_url(path: Path, max_side: int = 1024) -> str | None:
@@ -34,7 +49,8 @@ def to_data_url(path: Path, max_side: int = 1024) -> str | None:
 def build_messages(data_url: str) -> list[dict] | None:
     # TODO 2: system 메시지(EXTRACT_SYSTEM) + user 메시지를 만든다.
     #   user 의 content 는 문자열이 아니라 리스트:
-    #   [{"type": "image_url", "image_url": {"url": data_url}}, {"type": "text", "text": "...JSON 으로 답하라"}]
+    #   [{"type": "image_url", "image_url": {"url": data_url}}, {"type": "text", "text": EXTRACT_USER}]
+    #   (EXTRACT_USER = vlm_common.py 의 질문 문구. 예제와 같은 문구를 써야 결과를 비교할 수 있다)
     return None
 
 
@@ -51,7 +67,8 @@ def main() -> None:
         print("TODO 2 를 채우세요: system + [image_url, text] 메시지")
         return
 
-    r = client.chat.completions.create(model=VLM_MODEL, messages=messages, temperature=0, max_tokens=300)
+    r = client.chat.completions.create(model=VLM_MODEL, messages=messages, temperature=0, max_tokens=300,
+                                       response_format={"type": "json_object"})  # extract_order 와 같은 JSON 모드
     # TODO 3: r.choices[0].message.content 에서 JSON 을 꺼내 dict 로 (parse_json_loose 사용)
     result = None
     _ = parse_json_loose

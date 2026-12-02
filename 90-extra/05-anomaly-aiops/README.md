@@ -197,12 +197,12 @@ python 90-extra/05-anomaly-aiops/04_log_incident.py
 
 ## 실습 과제
 
-정답은 같은 장의 예제 파일에 있다 (`practice/` 파일 상단에 "막히면" 으로 적어 둠).
+정답본은 `practice/solutions/` 에 있다 (실습 파일과 TODO 부분만 다르다. 참고할 예제는 실습 파일 상단 "막히면").
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| `practice/ex01_rolling_zscore.py` | 롤링 평균·표준편차(`shift(1)`), z, 알람 3줄 채우기. 창 크기·Z_LIMIT 바꿔 보기 | `01_threshold_vs_zscore.py` |
-| `practice/ex02_seasonal.py` | 칸별 중앙값, MAD → scale, robust z 채우기. GPU 기준선 추가(도전) | `common.py` 의 `seasonal_baseline`, `02_seasonal_baseline.py` |
+| `practice/ex01_rolling_zscore.py` | 롤링 평균·표준편차(`shift(1)`), z, 알람 3줄 채우기. 창 크기·Z_LIMIT 바꿔 보기 | `practice/solutions/ex01_rolling_zscore.py` (참고: `01_threshold_vs_zscore.py`) |
+| `practice/ex02_seasonal.py` | 칸별 중앙값, MAD → scale, robust z 채우기. GPU 기준선 추가(도전) | `practice/solutions/ex02_seasonal.py` (참고: `common.py` 의 `seasonal_baseline`, `02_seasonal_baseline.py`) |
 
 ```bash
 python 90-extra/05-anomaly-aiops/practice/ex01_rolling_zscore.py

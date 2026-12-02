@@ -1,11 +1,18 @@
 """실습 03-1: 경사하강법의 기울기 계산과 업데이트를 직접 채우기
 
 할 일: TODO 3곳을 채워서 손실이 줄어들게 만든다.
-막히면: ../01_gradient_descent.py 의 train() (정답 코드)
+막히면: 90-extra/03-deep-learning/01_gradient_descent.py 의 train() 참고
+정답: 90-extra/03-deep-learning/practice/solutions/ex01_gradient_descent.py
 실행: python 90-extra/03-deep-learning/practice/ex01_gradient_descent.py
 
 문제 상황: 활성 사용자 수(x)로 하루 LLM 요청 수(y)를 예측하는 직선 y = a·x + b 를 학습한다.
          정답 기울기는 공식(np.polyfit)으로 구해 두었으니, 경사하강법 결과가 여기에 가까워지면 성공.
+
+예제와 같은 설정: 정규화, a=b=0 시작, lr=0.1, 60 에폭 → 01_gradient_descent.py 의 '적당 lr=0.1' 과 같은 값.
+
+기대 결과 (정답본 실행 값)
+  - 손실 0.1700(10 에폭) → 0.1548(30 에폭부터 그대로), a=0.9193, b=0.0000
+  - 경사하강법 기울기 15.869 vs 공식 기울기 15.869  (예제 '경사하강법 답 vs 공식 답' 과 같음)
 """
 
 import sys
@@ -13,7 +20,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))  # 90-extra/sample_data.py import 용
+EXTRA = next(p for p in Path(__file__).resolve().parents if p.name == "90-extra")
+sys.path.append(str(EXTRA))  # 90-extra/sample_data.py import 용
 from sample_data import make_usage_growth  # noqa: E402
 
 df = make_usage_growth()

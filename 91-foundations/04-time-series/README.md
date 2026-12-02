@@ -185,19 +185,19 @@ GPU 1장 처리량 (요청 0.8초, 가동률 60%): 하루 64,800건, 시간당 2
 
 ```
 ex01  계절 naive 24h  MAE 14.7건 / 168h MAE 3.3건,  주말 시각만: 24h 19.5건 vs 168h 2.8건
-ex02  walk-forward 7일 (11-09 ~ 11-15) 계절 naive 168h 평균 MAE 4.1, 최악의 날 11-11(Wed) 5.6
+ex02  walk-forward 7일 (11-09 ~ 11-15) 계절 naive 168h 평균 MAE 4.1, 최악의 날 11-11(Wed) 5.8
 ```
 
 모든 예제는 단일 스레드 기준 CPU 시간 몇 초면 끝난다 (그림은 `out/01_decompose.png`, `02_forecast_baselines.png`, `03_capacity_forecast.png`).
 
 ## 실습 과제 (`practice/`)
 
-예제 노트북이 정답이다. 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
+정답본은 `practice/solutions/` 에 있다. 요청 수는 예제 `02_forecast_baselines` 와 똑같이 재시도를 더해 센다. 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_seasonal_naive.ipynb](practice/ex01_seasonal_naive.ipynb) | 계절 naive 24h/168h 예측, MAE, 주말에서 차이 확인 | `02_forecast_baselines.ipynb` 의 `tile_last()`, `mae()` |
-| [practice/ex02_backtest.ipynb](practice/ex02_backtest.ipynb) | walk-forward: 하루씩 밀며 계절 naive 168h 로 예측·채점 | 이 README 5절 + `02_forecast_baselines.ipynb` |
+| [practice/ex01_seasonal_naive.ipynb](practice/ex01_seasonal_naive.ipynb) | 계절 naive 24h/168h 예측, MAE, 주말에서 차이 확인 | [practice/solutions/ex01_seasonal_naive.ipynb](practice/solutions/ex01_seasonal_naive.ipynb) (설명: `02_forecast_baselines.ipynb` 의 `tile_last()`, `mae()`) |
+| [practice/ex02_backtest.ipynb](practice/ex02_backtest.ipynb) | walk-forward: 하루씩 밀며 계절 naive 168h 로 예측·채점 | [practice/solutions/ex02_backtest.ipynb](practice/solutions/ex02_backtest.ipynb) (설명: 이 README 5절) |
 
 더 해 보기:
 1. `02_forecast_baselines` 의 선형회귀에 lag168 을 추가하면 168h 기준선을 확실히 이기나?

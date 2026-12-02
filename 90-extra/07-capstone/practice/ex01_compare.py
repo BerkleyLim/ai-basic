@@ -5,14 +5,25 @@
   2) "ML 확신도 < 임계값 이면 LLM 결과를 쓴다" 하이브리드 예측을 만들어
   3) 임계값별 LLM 호출 비율과 정확도를 표로 출력한다.
 준비: python 90-extra/07-capstone/01_ml_baseline.py && python 90-extra/07-capstone/02_llm_classify.py
-막히면: ../03_hybrid_report.py 의 '2. 하이브리드 시뮬레이션' 참고 (정답)
+막히면: 90-extra/07-capstone/03_hybrid_report.py 의 '2. 하이브리드 시뮬레이션' 참고
+정답: 90-extra/07-capstone/practice/solutions/ex01_compare.py
 실행: python 90-extra/07-capstone/practice/ex01_compare.py
+(LLM 을 다시 부르지 않는다. 01·02 가 저장한 out/ml_results.json, out/llm_results.json 만 읽는다)
+
+예제와 같은 정의: 확신도(confidence) < 임계값 이면 LLM, 임계값 목록 0.0~0.95, LLM 결과가 있는 건만 비교.
+  → PART="novel" 표가 03_hybrid_report.py 하이브리드 표의 '새 표현' 열, "test" 로 바꾸면 '테스트' 열과 같다.
+
+기대 결과 (정답본 실행 값, 저장된 out/ 결과 기준)
+  - [novel] ML 단독 40.0%, LLM 단독 93.3% (15건)
+  - 임계값 0.5 → LLM 호출 40.0% / 정확도 60.0%, 0.7 → 80.0% / 86.7%, 0.8 → 93.3% / 93.3%
+    (03_hybrid_report.py 하이브리드 표의 '새 표현' 열과 같음. 권고 임계값도 0.8)
 """
 
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # 07 장 폴더 → common import
+CHAPTER = next(p for p in Path(__file__).resolve().parents if p.name == "07-capstone")
+sys.path.insert(0, str(CHAPTER))  # 07 장 폴더 → common import
 
 from common import LLM_RESULTS, ML_RESULTS, load_json  # noqa: E402
 

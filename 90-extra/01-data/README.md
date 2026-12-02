@@ -119,7 +119,7 @@ numpy    :     4.8 ms   합계 1,550,076,781        ← 약 430배 (PC 부하에
 
 | 파일 | 할 일 | 정답 위치 |
 | --- | --- | --- |
-| `practice/ex01_log_report.py` | ① 5xx 여부 컬럼 ② 날짜별 요청 수·p95·에러율·총 토큰 집계 ③ 에러율 최고인 날 찾기 | `02_pandas_request_log.py` 의 4·5번 |
+| `practice/ex01_log_report.py` | ① 5xx 여부 컬럼 ② 날짜별 요청 수·p95·에러율·총 토큰 집계 ③ 에러율 최고인 날 찾기 | `practice/solutions/ex01_log_report.py` (참고: `02_pandas_request_log.py` 4·5번) |
 
 TODO 를 비워 둔 채 실행하면 "TODO 를 채우세요" 안내만 나온다. 도전: 평일/주말 p95 비교.
 

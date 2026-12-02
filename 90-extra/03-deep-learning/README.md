@@ -171,12 +171,12 @@ Q = X @ W_q   (내가 찾는 것)      K = X @ W_k   (내 이름표)      V = X 
 
 ## 실습 과제 (`practice/`)
 
-예제 파일이 정답이다. 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행은 되며 "TODO 를 채우세요" 가 나온다.
+정답본은 `practice/solutions/` 에 있다 (실습 파일과 TODO 부분만 다르다). 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행은 되며 "TODO 를 채우세요" 가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_gradient_descent.py](practice/ex01_gradient_descent.py) | 기울기 `grad_a`, `grad_b` 계산, 가중치 업데이트 | `01_gradient_descent.py` 의 `train()` |
-| [practice/ex02_attention.py](practice/ex02_attention.py) | `softmax`, causal mask 만들기, mask 적용 | `03_attention.py` 의 `softmax()`, `attention()` |
+| [practice/ex01_gradient_descent.py](practice/ex01_gradient_descent.py) | 기울기 `grad_a`, `grad_b` 계산, 가중치 업데이트 | [practice/solutions/ex01_gradient_descent.py](practice/solutions/ex01_gradient_descent.py) (참고: `01_gradient_descent.py` 의 `train()`) |
+| [practice/ex02_attention.py](practice/ex02_attention.py) | `softmax`, causal mask 만들기, mask 적용 | [practice/solutions/ex02_attention.py](practice/solutions/ex02_attention.py) (참고: `03_attention.py` 의 `softmax()`, `attention()`) |
 
 ```bash
 python 90-extra/03-deep-learning/practice/ex01_gradient_descent.py

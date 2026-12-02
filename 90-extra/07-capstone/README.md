@@ -152,7 +152,7 @@ ML 이 틀린 새 표현 9건의 확신도는 0.34~0.79 — 모두 0.8 미만이
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| `practice/ex01_compare.py` | ① 정확도 직접 계산 ② 하이브리드 라우팅 (확신도 < 임계값 → LLM) ③ 임계값 고르는 기준 한 줄 쓰기 | `03_hybrid_report.py` 의 "2. 하이브리드 시뮬레이션" |
+| `practice/ex01_compare.py` | ① 정확도 직접 계산 ② 하이브리드 라우팅 (확신도 < 임계값 → LLM) ③ 임계값 고르는 기준 한 줄 쓰기 | `practice/solutions/ex01_compare.py` (참고: `03_hybrid_report.py` 의 "2. 하이브리드 시뮬레이션") |
 
 ```bash
 python 90-extra/07-capstone/practice/ex01_compare.py    # 01, 02 를 먼저 실행해 out/ 에 결과가 있어야 한다

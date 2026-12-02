@@ -2,14 +2,23 @@
 
 할 일: 최근 1시간(12포인트) 평균·표준편차로 z-score 를 계산하고, z > 4 인 포인트를 알람으로 만든다.
        그 다음 창 크기(WINDOW)와 Z_LIMIT 를 바꿔 보며 오탐 건수와 drift 탐지가 어떻게 변하는지 본다.
-막히면: ../01_threshold_vs_zscore.py 참고 (정답)
+막히면: 90-extra/05-anomaly-aiops/01_threshold_vs_zscore.py 의 '2. 롤링 z-score' 참고
+정답: 90-extra/05-anomaly-aiops/practice/solutions/ex01_rolling_zscore.py
 실행: python 90-extra/05-anomaly-aiops/practice/ex01_rolling_zscore.py
+
+예제와 같은 설정: WINDOW 12, Z_LIMIT 4, shift(1), 채점은 common.evaluate (둘째 주부터).
+  → '롤링 z' 행이 01_threshold_vs_zscore.py 의 '롤링 z > 4 (창 1시간)' 행과 같아야 한다.
+
+기대 결과 (정답본 실행 값)
+  - 롤링 z (창 12): spike 0분 후, stuck 놓침, drift 놓침, night 0분 후, 오탐 12건, 정밀도 0.14, 재현율 0.00
+    (01_threshold_vs_zscore.py 의 '롤링 z > 4 (창 1시간)' 행과 같음)
 """
 
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # 05 장 폴더 → common import
+CHAPTER = next(p for p in Path(__file__).resolve().parents if p.name == "05-anomaly-aiops")
+sys.path.insert(0, str(CHAPTER))  # 05 장 폴더 → common import
 
 from common import evaluate, load_metrics, print_header  # noqa: E402
 
@@ -31,7 +40,7 @@ z = None
 alarm = None
 
 if alarm is None:
-    print("TODO 1~3 을 채우세요. (정답: 90-extra/05-anomaly-aiops/01_threshold_vs_zscore.py 의 '2. 롤링 z-score')")
+    print("TODO 1~3 을 채우세요. (정답본: 90-extra/05-anomaly-aiops/practice/solutions/ex01_rolling_zscore.py)")
     sys.exit(0)
 
 print(f"창 {WINDOW}포인트({WINDOW * 5}분), z > {Z_LIMIT}")

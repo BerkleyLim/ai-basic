@@ -1,10 +1,17 @@
 """실습 04-2: 대칭 양자화의 scale 계산과 반올림을 직접 채우기
 
 할 일: TODO 2곳을 채운다.
-막히면: ../02_quantization.py 의 quantize(), dequantize() (정답 코드)
+막히면: 90-extra/04-llm-internals/02_quantization.py 의 quantize(), dequantize() 참고
+정답: 90-extra/04-llm-internals/practice/solutions/ex02_quantize.py
 실행: python 90-extra/04-llm-internals/practice/ex02_quantize.py
 
 성공 기준: INT8 상대오차 약 1%, INT4 는 그보다 훨씬 크고, 그룹 단위 INT4 는 다시 작아진다.
+
+예제와 같은 설정: seed 0, 1024×1024 정규분포(표준편차 0.02), 그룹 32개.
+  → 상대오차가 02_quantization.py 1번 표의 '상대오차' 열과 같아야 한다. (예제의 '출력 상대오차' 와 이상치 실험은 실습에 없음)
+
+기대 결과 (정답본 실행 값)
+  - INT8 전체 scale 1.13%, INT4 전체 scale 20.60%, INT4 32개 그룹 9.70%  (예제 1번 표와 같음)
 """
 
 import sys
@@ -12,7 +19,7 @@ import sys
 import numpy as np
 
 rng = np.random.default_rng(0)
-W = rng.normal(0, 0.02, (256, 256)).astype(np.float32)
+W = rng.normal(0, 0.02, (1024, 1024)).astype(np.float32)   # 02_quantization.py 와 같은 크기·seed
 
 
 def quantize(w: np.ndarray, bits: int):
@@ -47,3 +54,4 @@ for label, bits, group in cases:
     print(f"{label:<16} 상대오차 {err:6.2%}")
 
 # 도전: W 에 이상치 하나 (W[0, 0] = 0.6) 를 넣고 다시 돌려 보기. 어느 경우가 가장 크게 나빠지나?
+#       (예제 02 의 2번은 이상치 8개를 넣는다 → INT4 전체 scale 94.58%, 그룹 9.77%)

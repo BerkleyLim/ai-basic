@@ -79,7 +79,7 @@ python 90-extra/sample_data.py   # 공통 가상 데이터 확인
 
 # 06, 07 장만 자체 LLM 필요
 ollama pull qwen2.5:7b           # 텍스트 (메인 코스와 같음)
-ollama pull gemma3:4b            # 비전 (06 장). qwen2.5vl 은 최신 Ollama 필요
+ollama pull gemma3:4b            # 비전 (06 장). qwen2.5vl 은 현재 Ollama(0.40.19) 미지원
 ```
 
 - 그림은 각 장의 `out/` 폴더에 png 로 저장된다 (gitignore).

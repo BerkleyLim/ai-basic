@@ -147,16 +147,16 @@ sample_data 요청 로그 (200 OK 7,233건): 평균 4352 | p50 4624 | p95 6622 |
 
 ## 실습 과제 (`practice/`)
 
-TODO 가 비어 있어도 실행되고 "TODO 를 채우세요" 가 나온다. 정답은 같은 장의 예제 노트북에 있다.
+TODO 가 비어 있어도 실행되고 "TODO 를 채우세요" 가 나온다. 정답본은 `practice/solutions/` 에 있다. 실습 데이터는 예제와 같아서, 다 채우면 예제와 같은 숫자가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_cosine_svd.ipynb](practice/ex01_cosine_svd.ipynb) | `cosine()` 한 줄, rank r 근사 행렬, 상대 오차 (TODO 3곳) | `01_linear_algebra.ipynb` 3·4번 |
-| [practice/ex02_bayes_softmax.ipynb](practice/ex02_bayes_softmax.ipynb) | 베이즈 `P(장애|알람)`, temperature softmax, perplexity (TODO 3곳) | `03_probability.ipynb` 3번, `04_entropy_softmax.ipynb` 3·4번 |
+| [practice/ex01_cosine_svd.ipynb](practice/ex01_cosine_svd.ipynb) | `cosine()` 한 줄, rank r 근사 행렬, 상대 오차 (TODO 3곳) | [practice/solutions/ex01_cosine_svd.ipynb](practice/solutions/ex01_cosine_svd.ipynb) (설명: `01_linear_algebra.ipynb` 3·4번) |
+| [practice/ex02_bayes_softmax.ipynb](practice/ex02_bayes_softmax.ipynb) | 베이즈 `P(장애|알람)`, temperature softmax, perplexity (TODO 3곳) | [practice/solutions/ex02_bayes_softmax.ipynb](practice/solutions/ex02_bayes_softmax.ipynb) (설명: `03_probability.ipynb` 3번, `04_entropy_softmax.ipynb` 3·4번) |
 
 다 채우면 나와야 하는 값 (실제로 채워서 확인함):
-- ex01: "배송 지연 안내" 코사인 0.864 로 1위, rank 3 에서 상대 오차 3.05% (rank 2 는 44.04%)
-- ex02: 알람 신뢰도 38.0% (오탐 0.5% 면 78.6%), T=0.2 에서 배송 0.924, perplexity 현재 1.644 → 후보 1.412
+- ex01: "FAQ 환불 절차" 코사인 0.808 로 1위, rank 4 에서 상대 오차 2.52% (rank 2 는 60.89%) — 예제 01 의 3·4번과 같다
+- ex02: 알람 신뢰도 16.1% (오탐 1% 면 49.0%), T=0.2 에서 배송 0.982, perplexity 모델 A 1.54 / 모델 B 2.71 — 예제 03 의 3번, 04 의 3·4번과 같다
 
 더 해 보기:
 1. `03_probability` 의 베이즈에서 장애 기저율을 1% → 10% 로 바꾸면 같은 알람의 신뢰도는? (장애가 잦은 시스템일수록 알람을 믿을 만해진다)

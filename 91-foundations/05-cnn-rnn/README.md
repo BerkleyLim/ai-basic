@@ -161,14 +161,14 @@ vanilla RNN (w=0.9)             0.1844    0.0214
 
 ## 실습 과제 (`practice/`)
 
-정답은 같은 장의 예제 파일이다. TODO 가 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
+정답본은 `practice/solutions/` 에 있다. TODO 가 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_conv.ipynb](practice/ex01_conv.ipynb) | 출력 크기 공식, 출력 한 칸 = 조각 x 필터 합 | `01_conv2d_numpy` 의 `out_size()`, `conv2d_loop()` |
-| [practice/ex02_rnn_step.ipynb](practice/ex02_rnn_step.ipynb) | RNN 셀 한 줄, 시퀀스 펼치기 → ρ 별 "첫 입력 영향력" 비교 | `02_rnn_numpy` 의 `rnn_step()`, `forward()` |
+| [practice/ex01_conv.ipynb](practice/ex01_conv.ipynb) | 출력 크기 공식, 출력 한 칸 = 조각 x 필터 합 | [practice/solutions/ex01_conv.ipynb](practice/solutions/ex01_conv.ipynb) (설명: `01_conv2d_numpy` 의 `out_size()`, `conv2d_loop()`) |
+| [practice/ex02_rnn_step.ipynb](practice/ex02_rnn_step.ipynb) | RNN 셀 한 줄, 시퀀스 펼치기 → ρ 별 "첫 입력 영향력" 비교 | [practice/solutions/ex02_rnn_step.ipynb](practice/solutions/ex02_rnn_step.ipynb) (설명: `02_rnn_numpy` 의 `rnn_step()`) |
 
-정답을 넣고 돌렸을 때 나오는 값: ex01 세 조합 모두 일치, ex02 첫 입력을 바꿨을 때 12스텝 뒤 변화량 ρ=0.3 `1.63e-07`, ρ=0.7 `7.84e-04`, ρ=1.0 `9.33e-03`.
+정답을 넣고 돌렸을 때 나오는 값: ex01 세 조합 모두 일치, 가로선 영역 SOBEL_X 0.0 / SOBEL_Y 4.0 (예제 01 과 같은 이미지). ex02 예제 1번 데이터의 마지막 h `[0.403 -0.613 0.626 0.503]` (예제와 같음), 첫 입력을 바꿨을 때 12스텝 뒤 변화량 ρ=0.3 `1.63e-07`, ρ=0.7 `7.84e-04`, ρ=1.0 `9.33e-03` — 이 ρ 실험은 예제 2번(야코비안 크기)과 재는 방법·데이터가 달라 숫자가 다르다. 경향만 같다.
 
 더 해 보기:
 1. `01_conv2d_numpy` 에서 대각선 검출 필터를 만들어 대각선만 밝게 나오게 해 보기.

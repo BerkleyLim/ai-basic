@@ -220,12 +220,12 @@ PCA 설명 분산 누적: 2개 8.6% / 10개 32.9% / 20개 53.0% / 50개 87.0%   
 
 ## 실습 과제 (`practice/`)
 
-예제 노트북이 정답이다. 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
+정답본은 `practice/solutions/` 에 있다 (데이터·분할·모델이 예제와 같아 숫자도 같다). 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_tree.ipynb](practice/ex01_tree.ipynb) | 깊이 3 트리 학습, `export_text` 규칙 출력, 검증 F1 | `01_tree_ensemble.ipynb` 2·3절 |
-| [practice/ex02_kmeans.ipynb](practice/ex02_kmeans.ipynb) | StandardScaler, k=2~6 실루엣, 군집별 평균표 | `02_scaling_clustering.ipynb` 2~4절 |
+| [practice/ex01_tree.ipynb](practice/ex01_tree.ipynb) | 깊이 3 트리 학습, `export_text` 규칙 출력, 검증 F1 | [practice/solutions/ex01_tree.ipynb](practice/solutions/ex01_tree.ipynb) (설명: `01_tree_ensemble.ipynb` 2·3절) |
+| [practice/ex02_kmeans.ipynb](practice/ex02_kmeans.ipynb) | StandardScaler, k=2~6 실루엣, 군집별 평균표 | [practice/solutions/ex02_kmeans.ipynb](practice/solutions/ex02_kmeans.ipynb) (설명: `02_scaling_clustering.ipynb` 2~4절) |
 
 더 해 보기:
 1. `01_tree_ensemble` 에서 `completion_tokens` 를 빼고(요청 시점 특성만) 다시 비교해 보기. 그때도 트리 하나와 부스팅이 비슷한가?

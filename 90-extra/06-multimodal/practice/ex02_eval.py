@@ -3,8 +3,17 @@
 
 할 일: TODO 1~2 를 채워 "필드별 정확도" 와 "4필드 모두 정답 비율" 을 계산한다.
        예측값은 03_pipeline_eval.py 를 돌렸다면 out/eval.json 에서, 없으면 아래 가짜 예측으로.
-막히면: ../03_pipeline_eval.py 의 [Layer2 필드별 정확도] 부분 참고 (정답 코드)
+막히면: 90-extra/06-multimodal/03_pipeline_eval.py 의 [Layer2 필드별 정확도] 부분 참고
+정답: 90-extra/06-multimodal/practice/solutions/ex02_eval.py
 실행: python 90-extra/06-multimodal/practice/ex02_eval.py
+
+예제와 같은 정의: 분모 = VLM 을 부른 장 수 (JSON 형식 오류로 fields 가 비어 있는 장도 포함, 그 장은 4필드 모두 오답),
+  item_name 은 띄어쓰기 무시 비교. → out/eval.json 이 있으면 03 의 [Layer2 필드별 정확도] 와 같은 숫자가 나온다.
+
+기대 결과 (정답본 실행 값)
+  - out/eval.json(gemma3:4b, 1024px, VLM 호출 12장) 기준: order_id 100.0%, order_date 100.0%,
+    total_amount 91.7%, item_name 66.7%, 모두 정답 66.7% (필드 평균 89.6%)  ← 03 실행 결과(eval.json summary)와 같음
+  - eval.json 이 없으면 가짜 3건: order_id 66.7%, order_date 100.0%, total_amount 33.3%, item_name 100.0%, 모두 정답 33.3%
 """
 
 from __future__ import annotations
@@ -12,7 +21,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "out"
+CHAPTER = next(p for p in Path(__file__).resolve().parents if p.name == "06-multimodal")
+OUT = CHAPTER / "out"
 FIELDS = ["order_id", "order_date", "total_amount", "item_name"]
 
 # 03 을 안 돌렸을 때 쓰는 가짜 (정답, 예측) 쌍. 금액에서 자주 틀린다고 가정

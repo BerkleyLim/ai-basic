@@ -206,12 +206,12 @@ rank 16 : 어댑터 파라미터   5,046,272개 (0.066%)  → FP16 파일 약   
 
 ## 실습 과제 (`practice/`)
 
-예제 파일이 정답이다. 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행은 되며 "TODO 를 채우세요" 가 나온다.
+정답본은 `practice/solutions/` 에 있다 (실습 파일과 TODO 부분만 다르다). 실습 파일은 핵심 몇 줄이 `TODO` 로 비어 있고, 비어 있어도 실행은 되며 "TODO 를 채우세요" 가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_memory.py](practice/ex01_memory.py) | 가중치·KV 캐시 공식, **"L40S 48GB 에서 8B FP16, 8k 컨텍스트로 동시 몇 명?"** | `01_memory_calc.py` 의 `weight_gib()`, `kv_bytes_per_token()`, `fits()` |
-| [practice/ex02_quantize.py](practice/ex02_quantize.py) | scale 계산, 반올림·자르기 | `02_quantization.py` 의 `quantize()` |
+| [practice/ex01_memory.py](practice/ex01_memory.py) | 가중치·KV 캐시 공식, **"L40S 48GB 에서 8B FP16, 8k 컨텍스트로 동시 몇 명?"** | [practice/solutions/ex01_memory.py](practice/solutions/ex01_memory.py) (참고: `01_memory_calc.py` 의 `weight_gib()`, `kv_bytes_per_token()`, `fits()`) |
+| [practice/ex02_quantize.py](practice/ex02_quantize.py) | scale 계산, 반올림·자르기 | [practice/solutions/ex02_quantize.py](practice/solutions/ex02_quantize.py) (참고: `02_quantization.py` 의 `quantize()`) |
 
 ```bash
 python 90-extra/04-llm-internals/practice/ex01_memory.py

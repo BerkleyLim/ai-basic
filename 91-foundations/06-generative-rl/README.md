@@ -143,16 +143,16 @@ Thompson         1,000건   20.5   2,500건   32.7   5,000건   40.6
 
 ## 실습 과제 (`practice/`)
 
-정답은 같은 장의 예제 파일이다. TODO 가 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
+정답본은 `practice/solutions/` 에 있다. TODO 가 비어 있어도 실행되며 "TODO 를 채우세요" 가 나온다.
 
 | 파일 | 할 일 | 정답 |
 | --- | --- | --- |
-| [practice/ex01_reconstruction.ipynb](practice/ex01_reconstruction.ipynb) | PCA(선형 AE) 인코딩·디코딩·행별 재구성 오차 → 이상 종류별 초과 비율 | `01_autoencoder_numpy` 의 `pca_recon_error()` |
-| [practice/ex02_epsilon_greedy.ipynb](practice/ex02_epsilon_greedy.ipynb) | 탐색/활용 고르기, 증분 평균 갱신 | `03_bandit_routing` 의 `choose()` epsilon-greedy 부분 |
+| [practice/ex01_reconstruction.ipynb](practice/ex01_reconstruction.ipynb) | PCA(선형 AE) 인코딩·디코딩·행별 재구성 오차 → 이상 종류별 초과 비율 | [practice/solutions/ex01_reconstruction.ipynb](practice/solutions/ex01_reconstruction.ipynb) (설명: `01_autoencoder_numpy` 의 `pca_recon_error()`) |
+| [practice/ex02_epsilon_greedy.ipynb](practice/ex02_epsilon_greedy.ipynb) | 탐색/활용 고르기, 증분 평균 갱신 | [practice/solutions/ex02_epsilon_greedy.ipynb](practice/solutions/ex02_epsilon_greedy.ipynb) (설명: `03_bandit_routing` 의 `choose()` epsilon-greedy 부분) |
 
 정답을 넣고 돌렸을 때 나오는 값:
-- ex01: 임계값 0.220, 오탐률 0.6%, drift 66.3%, night·spike·stuck 100% (예제의 선형 AE 결과와 같다).
-- ex02: 마지막 1,000건 중 model-B 93.2%, 누적 후회 144.9. 추정 만족도 A 0.579 / B 0.689 / C 0.662. 단 초반에 C 가 운 좋게 앞서서 C 에 3,242건을 보냈다 — epsilon-greedy 가 "초기 운" 에 오래 끌려가는 모습.
+- ex01: 임계값 0.220, 오탐률 0.6%, drift 66.3%, night·spike·stuck 100% (예제 4번 표의 "선형 AE (PCA)" 열과 같다. "비선형 AE" 열의 0.7%·69.6% 와 비교하는 값이 아니다).
+- ex02: 예제 epsilon-greedy 와 규칙이 같다(처음 3건은 모델마다 한 번씩, 그 뒤 10% 탐색). seed=0 한 번 실행: 보낸 요청 A 185 / B 4,531 / C 284, 마지막 500건 중 model-B 93.4%, 누적 후회 26.2, 예제 `simulate("epsilon-greedy", seed=0)` 와 고른 순서가 모두 같다. 예제 표의 후회 54.7·B 84.8% 는 50번 평균이라 다르다.
 
 더 해 보기:
 1. `01_autoencoder_numpy` 에서 병목 크기 3 → 1 로 줄이면 오탐률과 drift 탐지율은?
