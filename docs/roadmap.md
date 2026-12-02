@@ -246,3 +246,4 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 03 실습 직접 풀기 | 📝 직접 | `03-embedding-vectordb/practice/ex01~03` (정답본 `practice/solutions/`) |
 | 다음 진행 | 📝 | 04 RAG (청킹 → 검색 → LLM + 출처, 2025년 이후 달라진 점 포함) → 05 → 06 → 07 → 08 통합 → Java · Node.js(TS) |
 | 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, Ollama 업그레이드 후 `qwen2.5vl:7b` 재측정, 92 html 브라우저 확인, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
+| Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

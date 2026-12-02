@@ -228,8 +228,16 @@ ollama run support-draft
 | 동시 요청 시 뒤 요청이 오래 기다림 | 로그, `OLLAMA_NUM_PARALLEL` | 개발 PC 한계. 운영은 vLLM |
 | 맥이 버벅임 | 활동 모니터 메모리 압박 | `ollama stop <모델>` |
 | 답이 중간에 끊김 (422) | 응답 `finish_reason=length` | `max-tokens` 늘리기 |
+| `unknown model architecture: '...'` (예: `qwen25vl`) | 모델은 받았는데 **서빙 엔진이 그 모델 구조를 아직 지원 안 함** (2026-12-02: 0.40.19 의 llama-server 가 qwen2.5vl 미지원) | 지원하는 다른 모델 쓰기 (예: gemma3:4b). 버전 업은 stable 이 나오면, rc 는 운영 금지 |
 
 step01b 에서 실제로 Ollama 를 내려 보니 앱은 **0.05초 만에 503** 을 돌려줬다 (연결 타임아웃을 짧게 잡은 효과).
+
+## 버전 업그레이드 판단 (운영)
+
+- 확인: `brew outdated ollama`, 공식 릴리스 목록 (stable / rc 구분)
+- **rc(테스트판)는 운영·학습 메인 환경에 안 깐다.** 필요하면 다른 PC·컨테이너에서 따로 시험.
+- 올린 뒤에는 쓰던 모델로 **회귀 확인**: 01 `05_local_llm.py`, 02 `03_mcp_local_llm.py`, 03 `03_pgvector.py` (응답·툴 호출·임베딩 차원)
+- 사례 (2026-12-02): qwen2.5vl 이 안 열려서 업그레이드를 검토 → 0.40.19 가 이미 최신 stable, 원인은 엔진 미지원 → **업그레이드 안 함**, gemma3:4b 로 대체.
 
 ## Docker 로 띄우면? (참고)
 
