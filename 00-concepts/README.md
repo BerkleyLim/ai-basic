@@ -41,11 +41,11 @@ flowchart TB
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG,AGENT done
-    class EVAL,LLMOPS todo
+    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG,AGENT,EVAL done
+    class LLMOPS todo
 ```
 
-초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG, Agent), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
+초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG, Agent, 평가·가드레일), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
 
 | 층 | 한 줄 요약 | Java/Spring 로 치면 | 개념 번호 |
 | --- | --- | --- | --- |
@@ -179,6 +179,7 @@ LLM 이 스스로 다음 행동을 정하며 툴을 여러 번 호출하는 구�
 "프롬프트 바꿨더니 좋아졌나?" 를 감이 아니라 **점수로** 확인하는 것.
 
 - 비유: 테스트 코드 / 회귀 테스트
+- 상태: ✅ 직접 해 봄 (평가셋으로 회귀·오탐 발견, 가드레일 겹겹이)
 - 자세히: [14-evaluation.md](14-evaluation.md)
 
 ## 15. LLMOps
