@@ -90,6 +90,16 @@ python 03-embedding-vectordb/03_pgvector.py          # FAQ 적재 + 검색 + 평
 docker exec -it ai-basic-postgres psql -U ai -d ai_basic -c "SELECT count(*) FROM rag.chunks"
 ```
 
+## ③-4 RAG (04 단계)
+
+```bash
+python 04-rag/02_ingest.py                           # 문서 등록 (03 을 다시 돌렸으면 이것도 다시)
+python 04-rag/03_rag_answer.py                       # 질문 5개: 답변 + 출처, 권한별, 문서 없음
+uvicorn app:app --app-dir 04-rag --port 8001         # API
+curl -s localhost:8001/assistant/ask -H 'Content-Type: application/json' \
+  -d '{"question":"불량이면 반품 사유 코드는 뭘로 해요?"}' | python3 -m json.tool --no-ensure-ascii
+```
+
 ## ④ Spring 앱 (spring-support-assistant)
 
 ```bash

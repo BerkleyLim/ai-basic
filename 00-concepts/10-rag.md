@@ -2,6 +2,8 @@
 
 > [← 개념 목록](README.md) · [← 벡터 유사도 / 벡터 DB](09-vector-db.md) · [Tool Calling →](11-tool-calling.md)
 
+> ✅ 직접 해 봄 (2026-12-02): 자체 LLM + bge-m3 + pgvector 로 등록 → 하이브리드 검색 → 답변 + 출처 → [04 단계](../04-rag/README.md) (2025년 이후 달라진 점 표 포함)
+
 **검색(Retrieval)으로 찾은 문서를 LLM 입력에 보태서(Augmented) 답을 생성(Generation)** 하는 방식.
 
 ```

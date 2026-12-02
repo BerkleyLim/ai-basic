@@ -221,7 +221,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | Spring step01b | 자체 LLM(Ollama qwen2.5:7b) 으로 초안 API 실행 확인 ✅ |
 | 02 Tool Calling / MCP | 툴 루프·MCP 클라이언트·LangChain 비교 (Ollama) ✅, MCP 서버 독립 프로젝트(stdio/HTTP) ✅, Claude Code · Codex 연결 확인 ✅ |
 | 03 임베딩 / 벡터DB | bge-m3(Ollama) + pgvector 예제·실습 ✅, 의미 검색 top3 10/10 vs 키워드 1/10, 권한 필터 SQL ✅ (2026-12-02) |
-| 04 RAG | - |
+| 04 RAG | 청킹·등록·하이브리드 검색(RRF)·권한 필터·답변+출처·`/assistant/ask` ✅, 2025→2026 변화 정리 ✅ (2026-12-02) |
 | 05 Agent | - |
 | 06 평가 / 가드레일 | - |
 | 07 LLMOps | - |
@@ -239,11 +239,15 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | Claude Code MCP 승인 | 📝 직접 | 이 저장소에서 `claude` 실행 → 프로젝트 MCP `support` 승인 → `/mcp` 로 확인 |
 | `langchain-mcp-adapters` | ⏸ 보류 | 아직 `mcp<2` 만 지원 → 설치하면 mcp 2.x 가 내려감. 2.x 지원되면 LangChain + MCP 비교 추가 |
 | 7B 모델의 여러 단계 툴 호출 | 📝 05 Agent 에서 | "1번 문의 고객의 주문" 처럼 2단계가 필요하면 첫 단계에서 멈춤 → 툴 묶기 / 프롬프트 / 큰 모델 비교 |
-| RAG 최신 방식 정리 | 📝 3주차 | 2025년 자료 기준에서 달라진 점 (하이브리드 검색, 리랭커, Agentic RAG = 검색을 툴/MCP 로, 긴 컨텍스트 vs RAG) 을 04 에 정리 |
-| Ollama 컨텍스트 4096 | 📝 04 에서 | 모델 최대 32768 인데 실제 4096 → RAG 문서가 잘리는지 확인, `num_ctx` 조정 |
+| RAG 최신 방식 정리 | ✅ 2026-12-02 | [04 README](../04-rag/README.md#2025년-자료와-지금2026-달라진-점) 표. 하이브리드·청크 머리말·게이트 구현, 리랭커·Agentic RAG 는 다음 |
+| 내부 정보가 고객 초안에 노출 | 📝 06 에서 | admin 권한으로 초안 생성 시 내부 보상 기준표가 고객용 초안에 그대로 들어감 → 출력 가드레일 / 내부 문서는 근거에서 분리 |
+| 한국어 키워드 검색 | 📝 07 / 실전 | PostgreSQL `simple` 은 조사·하이픈·쉼표 숫자에 약함 → pg_bigm, mecab-ko, OpenSearch nori 등 검토 |
+| 리랭커 | 📝 | bge-reranker 같은 cross-encoder 를 자체 서빙하는 방법 조사 후 04 에 추가 |
+| Ollama 컨텍스트 4096 | 🔸 부분 확인 | 04 프롬프트는 4조각(약 1천 자)이라 안 걸림. 큰 문서·k 증가·대화 누적 시 재확인, `num_ctx` 조정 |
 | 로컬 모델의 위험 답변 | 📝 step08 에서 | 초안에 "비밀번호를 알려주시면" 이 나옴 → 가드레일 규칙 + 평가셋 |
 | 02 실습 직접 풀기 | 📝 직접 | `02-tool-calling-mcp/practice/ex01~05` 를 직접 타이핑 (정답본 `practice/solutions/`) |
 | 03 실습 직접 풀기 | 📝 직접 | `03-embedding-vectordb/practice/ex01~03` (정답본 `practice/solutions/`) |
-| 다음 진행 | 📝 | 04 RAG (청킹 → 검색 → LLM + 출처, 2025년 이후 달라진 점 포함) → 05 → 06 → 07 → 08 통합 → Java · Node.js(TS) |
+| 04 실습 직접 풀기 | 📝 직접 | `04-rag/practice/ex01~03` (정답본 `practice/solutions/`) |
+| 다음 진행 | 📝 | 05 Agent (검색을 툴로 = Agentic RAG, MCP 와 합치기) → 06 → 07 → 08 통합 → Java · Node.js(TS) |
 | 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, 92 html 브라우저 확인, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

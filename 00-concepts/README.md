@@ -41,11 +41,11 @@ flowchart TB
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB done
-    class RAG,AGENT,EVAL,LLMOPS todo
+    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB,RAG done
+    class AGENT,EVAL,LLMOPS todo
 ```
 
-초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
+초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색, RAG), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
 
 | 층 | 한 줄 요약 | Java/Spring 로 치면 | 개념 번호 |
 | --- | --- | --- | --- |
@@ -147,6 +147,7 @@ LLM 답을 자유 텍스트가 아니라 **정해진 JSON 스키마**로 받는 
 검색으로 찾은 문서를 LLM 입력에 보태서 답하게 하는 방식. 모델을 다시 학습시키지 않고 **사내 문서로 답하게** 하는 가장 현실적인 방법.
 
 - 비유: 조회 후 응답 조립
+- 상태: ✅ 직접 해 봄 (청킹·하이브리드 검색·출처는 백엔드가·관련 문서 없음 게이트)
 - 자세히: [10-rag.md](10-rag.md)
 
 ## 11. Tool Calling (Function Calling)
