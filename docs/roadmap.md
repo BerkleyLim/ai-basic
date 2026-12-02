@@ -220,7 +220,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 01 LLM API | 예제 + 실습 작성. `05_local_llm.py` (Ollama) 실행 확인 ✅, Claude 예제는 API 키 필요 |
 | Spring step01b | 자체 LLM(Ollama qwen2.5:7b) 으로 초안 API 실행 확인 ✅ |
 | 02 Tool Calling / MCP | 툴 루프·MCP 클라이언트·LangChain 비교 (Ollama) ✅, MCP 서버 독립 프로젝트(stdio/HTTP) ✅, Claude Code · Codex 연결 확인 ✅ |
-| 03 임베딩 / 벡터DB | - |
+| 03 임베딩 / 벡터DB | bge-m3(Ollama) + pgvector 예제·실습 ✅, 의미 검색 top3 10/10 vs 키워드 1/10, 권한 필터 SQL ✅ (2026-12-02) |
 | 04 RAG | - |
 | 05 Agent | - |
 | 06 평가 / 가드레일 | - |
@@ -228,7 +228,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 08 통합 | 📝 계획 (README) |
 | Node.js (TypeScript) | 📝 계획 |
 
-학습 기록: [docs/til/](til/README.md) (날짜별, TIL = Today I Learned). 최근: [2026-12-01](til/2026-12-01.md)
+학습 기록: [docs/til/](til/README.md) (날짜별, TIL = Today I Learned). 최근: [2026-12-02](til/2026-12-02.md)
 
 ## 남은 일 / 결정 대기
 
@@ -243,5 +243,6 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | Ollama 컨텍스트 4096 | 📝 04 에서 | 모델 최대 32768 인데 실제 4096 → RAG 문서가 잘리는지 확인, `num_ctx` 조정 |
 | 로컬 모델의 위험 답변 | 📝 step08 에서 | 초안에 "비밀번호를 알려주시면" 이 나옴 → 가드레일 규칙 + 평가셋 |
 | 02 실습 직접 풀기 | 📝 직접 | `02-tool-calling-mcp/practice/ex01~05` 를 직접 타이핑 (정답본 `practice/solutions/`) |
-| 다음 진행 | 📝 | 03 임베딩 / 벡터DB (bge-m3 + pgvector) → 04 RAG → … → 08 통합 → Java · Node.js(TS) |
+| 03 실습 직접 풀기 | 📝 직접 | `03-embedding-vectordb/practice/ex01~03` (정답본 `practice/solutions/`) |
+| 다음 진행 | 📝 | 04 RAG (청킹 → 검색 → LLM + 출처, 2025년 이후 달라진 점 포함) → 05 → 06 → 07 → 08 통합 → Java · Node.js(TS) |
 | 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, Ollama 업그레이드 후 `qwen2.5vl:7b` 재측정, 92 html 브라우저 확인, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |

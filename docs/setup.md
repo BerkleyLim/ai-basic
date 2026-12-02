@@ -18,6 +18,8 @@
 | **LLM 모델** | **qwen2.5:7b** (7.6B, Q4_K_M, 4.7GB, Apache 2.0) | `ollama pull qwen2.5:7b` | `ollama list` | **2026-12-01** |
 | MCP Python SDK | mcp 2.3 | `requirements.txt` (`conda env update`) | `pip show mcp` | 2026-12-01 |
 | LangChain (비교용) | langchain 1.5, langchain-openai 1.8 | `requirements.txt` | `pip show langchain` | 2026-12-01 |
+| **임베딩 모델** | **bge-m3** (567M, 1024차원, F16, 1.2GB, MIT) | `ollama pull bge-m3` | `ollama list` | 2026-12-02 |
+| PostgreSQL 드라이버 | psycopg 3.3 | `requirements.txt` | `pip show psycopg` | 2026-12-02 |
 | PostgreSQL + pgvector | pg17, `localhost:5433` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
 | Redis | `localhost:6379` | `docker compose up -d` | `docker compose ps` | 2026-11-30 |
 

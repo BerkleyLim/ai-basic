@@ -81,6 +81,15 @@ codex mcp list                   # support 가 보여야 함 (Codex 에서 프�
 
 자세히: [mcp_server](../02-tool-calling-mcp/mcp_server/README.md)
 
+## ③-3 임베딩 / 벡터 DB (03 단계)
+
+```bash
+ollama pull bge-m3                                   # 처음 한 번
+docker compose up -d --wait                          # pgvector
+python 03-embedding-vectordb/03_pgvector.py          # FAQ 적재 + 검색 + 평가 + 권한 + EXPLAIN
+docker exec -it ai-basic-postgres psql -U ai -d ai_basic -c "SELECT count(*) FROM rag.chunks"
+```
+
 ## ④ Spring 앱 (spring-support-assistant)
 
 ```bash

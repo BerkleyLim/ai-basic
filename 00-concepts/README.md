@@ -20,7 +20,7 @@ flowchart TB
 
     subgraph APP["③ 백엔드 기능 (Spring)"]
         CLIENT["LlmClient 인터페이스<br/>(LLM 교체 가능)"]
-        RAG["RAG<br/>임베딩 + 벡터DB 검색"]
+        EMB["임베딩 + 벡터DB 검색"] --> RAG["RAG"]
         TOOL["Tool Calling"] --> MCP["MCP<br/>(툴 표준 규격)"]
         AGENT["Agent<br/>(LLM 이 순서 결정)"]
     end
@@ -41,11 +41,11 @@ flowchart TB
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP done
+    class MODEL,ENGINE,API,PROMPT,TOKEN,OUT,CLIENT,TOOL,MCP,EMB done
     class RAG,AGENT,EVAL,LLMOPS todo
 ```
 
-초록 = 직접 해 본 것 (2026-12-01 기준: 자체 LLM, LlmClient, Tool Calling, MCP), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
+초록 = 직접 해 본 것 (2026-12-02 기준: 자체 LLM, LlmClient, Tool Calling, MCP, 임베딩·벡터 검색), 회색 점선 = 앞으로. 진행하면서 색을 바꾼다.
 
 | 층 | 한 줄 요약 | Java/Spring 로 치면 | 개념 번호 |
 | --- | --- | --- | --- |
@@ -131,6 +131,7 @@ LLM 답을 자유 텍스트가 아니라 **정해진 JSON 스키마**로 받는 
 문장을 **숫자 배열(벡터)** 로 바꾼 것. 의미가 비슷하면 벡터도 가깝다. 이 저장소는 로컬 bge-m3.
 
 - 비유: 의미 기반 인덱스 키
+- 상태: ✅ 직접 해 봄 (bge-m3, 1024차원)
 - 자세히: [08-embedding.md](08-embedding.md)
 
 ## 9. 벡터 유사도 / 벡터 DB
@@ -138,6 +139,7 @@ LLM 답을 자유 텍스트가 아니라 **정해진 JSON 스키마**로 받는 
 벡터끼리 얼마나 가까운지(코사인 유사도) 재고, 가장 가까운 N개를 빠르게 찾는 DB. 이 저장소는 pgvector.
 
 - 비유: `LIKE` 는 글자, 벡터 검색은 의미
+- 상태: ✅ 직접 해 봄 (pgvector, 의미 top3 10/10 vs 키워드 1/10)
 - 자세히: [09-vector-db.md](09-vector-db.md)
 
 ## 10. RAG (Retrieval-Augmented Generation)

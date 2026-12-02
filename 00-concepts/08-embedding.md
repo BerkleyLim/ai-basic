@@ -2,6 +2,8 @@
 
 > [← 개념 목록](README.md) · [← 구조화 출력](07-structured-output.md) · [벡터 유사도 / 벡터 DB →](09-vector-db.md)
 
+> ✅ 직접 해 봄 (2026-12-02): bge-m3 (Ollama, 1024차원, 정규화) → [03 단계](../03-embedding-vectordb/README.md)
+
 문장을 **숫자 배열(벡터)** 로 바꾼 것. 의미가 비슷한 문장은 비슷한 숫자 배열이 된다.
 
 ```

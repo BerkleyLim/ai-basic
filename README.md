@@ -21,7 +21,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [00-concepts](00-concepts/README.md) | **전체 개념도**, 자체 LLM(모델 서빙), 토큰, 임베딩, RAG, Tool Calling, MCP, Agent | 📘 문서 |
 | [01-llm-api](01-llm-api/README.md) | LLM API 호출, 스트리밍, 구조화 출력, 멀티턴, FastAPI | ✅ 예제 + 실습 |
 | [02-tool-calling-mcp](02-tool-calling-mcp/README.md) | Tool Calling 루프(자체 LLM), **고객지원 MCP 서버**(stdio / HTTP) + Claude Code · Codex 연결, 우리 앱 + MCP, LangChain 비교 | ✅ 예제 |
-| [03-embedding-vectordb](03-embedding-vectordb/README.md) | 임베딩, 유사도, PostgreSQL + pgvector | 📝 계획 |
+| [03-embedding-vectordb](03-embedding-vectordb/README.md) | 자체 임베딩(bge-m3), 코사인 유사도, pgvector 검색 + 권한 필터, 검색 평가 | ✅ 예제 + 실습 |
 | [04-rag](04-rag/README.md) | 문서 등록 파이프라인, 검색, 출처 포함 답변 | 📝 계획 |
 | [05-agent](05-agent/README.md) | 워크플로 vs 에이전트, 사람 승인 | 📝 계획 |
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 평가셋, LLM 채점, 프롬프트 인젝션, PII | 📝 계획 |
