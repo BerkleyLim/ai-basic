@@ -113,12 +113,14 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 
 ## Steps
 
+> 완성본은 여기, 단계별 연습(TODO + 테스트 채점)은 [`spring-practice/`](../spring-practice/README.md). step 03 이후는 [08 통합 설계서](../08-integration/DESIGN.md) 기준으로 붙인다 (Python 01~08 에서 찾은 사고·교훈 반영).
+
 | Step | 붙이는 기능 | 핵심 개념 | 노트 근거 | 상태 |
 | --- | --- | --- | --- | --- |
 | [00](steps/step00-base-service.md) | 기존 서비스: 문의 CRUD | Spring Boot + JPA + PostgreSQL (AI 없음) | `support.ticket`, 멀티 스키마 | ✅ |
 | [01](steps/step01-llm-draft.md) | 상담원 "답변 초안 만들기" | LLM API 호출, 트랜잭션 분리, 에러 처리 | "답변 초안 만들기" 버튼 | ✅ |
 | [01b](steps/step01b-llm-provider.md) | **LLM 교체 구조** (자체 LLM 기본 ↔ Claude) | `LlmClient` 인터페이스, Ollama(OpenAI 호환) 어댑터, `ai.provider` 설정 | (보충) 공공기관 환경 | ✅ |
-| 02 | 초안 스트리밍 | SSE (`SseEmitter`), 비동기 | 상담원 화면 UX | 📝 |
+| [02](steps/step02-sse-streaming.md) | 초안 스트리밍 | SSE (`SseEmitter`), 가상 스레드, TTFT 로그 · 실습: [spring-practice step02](../spring-practice/README.md) | 상담원 화면 UX | ✅ |
 | 03 | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력 → DB 저장 | (보충) | 📝 |
 | 04 | 주문 조회 툴로 정확한 초안 | Tool Calling 루프 | "문의 조회"를 툴로 | 📝 |
 | 05 | 이 앱의 기능을 MCP 서버로 노출 | MCP (Claude Code / Desktop 에서 문의 조회) | "문의 조회 / 문서 검색"을 툴로 | 📝 |

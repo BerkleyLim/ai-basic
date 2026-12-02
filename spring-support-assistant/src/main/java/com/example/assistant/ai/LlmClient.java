@@ -14,6 +14,18 @@ public interface LlmClient {
 
     LlmResult generate(LlmRequest request);
 
+    /**
+     * 스트리밍 생성 (step02). 글자 조각이 생길 때마다 onToken 을 부르고, 끝나면 전체 결과를 돌려준다.
+     *
+     * 기본 구현은 "한 번에 생성해서 한 조각으로 전달" — 스트리밍을 지원하지 않는 구현체(Claude 비교용 등)도
+     * 같은 인터페이스로 쓸 수 있게 한다. 자체 LLM 구현체는 진짜 스트리밍으로 덮어쓴다.
+     */
+    default LlmResult stream(LlmRequest request, java.util.function.Consumer<String> onToken) {
+        LlmResult result = generate(request);
+        onToken.accept(result.text());
+        return result;
+    }
+
     /** 요청: system 프롬프트 + 사용자 메시지 (멀티턴은 이후 step 에서 확장) */
     record LlmRequest(String system, String userMessage) {
     }

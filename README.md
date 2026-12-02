@@ -41,7 +41,10 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 | 00 | 기존 서비스 (문의 CRUD) | ✅ |
 | 01 | LLM 답변 초안 | ✅ |
 | 01b | LLM 교체 구조: **자체 LLM(Ollama) 기본**, Claude 비교용 | ✅ |
-| 02 ~ 09 | 스트리밍, 구조화 출력, Tool Calling, MCP, 임베딩, RAG, 평가, 운영 | 📝 |
+| 02 | 초안 스트리밍 (SSE, 가상 스레드, TTFT) | ✅ |
+| 03 ~ 09 | 구조화 출력, 주문 조회, MCP, 문서 등록, RAG, 평가, 운영 — [08 설계서](08-integration/DESIGN.md) 기준 | 📝 |
+
+연습: [spring-practice](spring-practice/README.md) — step 마다 핵심 클래스를 `TODO` 로 비우고 **JUnit 테스트가 채점** (`./gradlew test --tests "*step02*"`)
 
 ## 문서
 

@@ -1,0 +1,26 @@
+# spring-practice — Spring 단계별 실습 (내가 직접 입력해서 만들기)
+
+> 완성본은 [`spring-support-assistant/`](../spring-support-assistant/README.md) (실제로 붙여서 돌아가는 서비스).
+> 여기는 **step 마다 핵심 클래스를 `TODO` 로 비워 둔 연습장**이다. 테스트가 채점기다.
+
+## 쓰는 법
+
+```bash
+cd spring-practice
+./gradlew test --tests "*step02*"     # 해당 step 만 (처음엔 빨간불이 정상)
+./gradlew test                         # 전부
+```
+
+1. `src/main/java/practice/stepNN/` 의 `TODO` 를 채운다
+2. `src/test/java/practice/stepNN/` 의 테스트를 **고치지 않고** 초록으로 만든다
+3. 막히면 `solutions/stepNN/` (컴파일 대상이 아니다 — 비교해서 보기)
+4. 다 풀면 Claude Code 에서 `practice-reviewer` 에게 "spring-practice step02 리뷰해줘"
+
+- 순수 Java 21 + JUnit 5 + AssertJ (+ Jackson 3). Spring 컨테이너를 띄우지 않아서 빠르다. LLM·DB 없이 돈다.
+- 완성본과 같은 버전(Jackson 3 = `tools.jackson.*`)을 쓴다.
+
+## 목록
+
+| step | 실습 | 테스트 | 완성본에서 쓰는 곳 | 상태 |
+| --- | --- | --- | --- | --- |
+| 02 | `SseChunkParser` — OpenAI 호환 스트리밍(SSE) 한 줄 해석 | 6개 | `ai/local/OpenAiCompatibleLlmClient#stream` | ✅ 정답 검증 (TODO 상태 5/6 실패 → 정답 6/6) |

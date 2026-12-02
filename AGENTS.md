@@ -23,7 +23,8 @@
 | --- | --- |
 | `00-concepts` ~ `07-llmops` | Python 학습 단계 (개념 → 예제 → `practice/` 실습) |
 | `90-extra` | 번외: ML/DL 기본기 |
-| `spring-support-assistant/` | Spring Boot 실습 프로젝트. `steps/stepNN-*.md` 단위로 기능 추가 |
+| `spring-support-assistant/` | Spring Boot **완성본**. `steps/stepNN-*.md` 단위로 기능 추가 (step03 이후는 `08-integration/DESIGN.md` 기준) |
+| `spring-practice/` | Spring **연습장**: stepNN 별 `TODO` 클래스 + JUnit 채점 테스트, 정답은 `solutions/` (컴파일 대상 아님). Python 의 `practice/` 와 같은 역할 |
 | `docs/` | 설정, 로드맵, 연동 가이드, `notes/` (손글씨 노트 옮긴 설계 노트) |
 | `infra/`, `docker-compose.yml` | PostgreSQL + pgvector (:5433), Redis (:6379) |
 

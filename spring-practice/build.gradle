@@ -1,0 +1,35 @@
+// Spring 실습용 프로젝트 — step 별 TODO 를 채우고 테스트를 초록으로 만든다
+//   ./gradlew test --tests "*Step02*"     (step02 만)
+//   ./gradlew test                         (전부)
+// 정답은 solutions/ (컴파일 대상 아님 — 막히면 비교해서 보기)
+plugins {
+    id 'java'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // spring-support-assistant(Spring Boot 4) 와 같은 Jackson 3
+    implementation 'tools.jackson.core:jackson-databind:3.1.8'
+
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.assertj:assertj-core:3.27.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "failed"
+        exceptionFormat "short"
+    }
+}

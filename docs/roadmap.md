@@ -219,6 +219,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 00 개념 | 문서 작성 |
 | 01 LLM API | 예제 + 실습 작성. `05_local_llm.py` (Ollama) 실행 확인 ✅, Claude 예제는 API 키 필요 |
 | Spring step01b | 자체 LLM(Ollama qwen2.5:7b) 으로 초안 API 실행 확인 ✅ |
+| Spring step02 | SSE 스트리밍(가상 스레드, TTFT 로그) ✅ + `spring-practice` step02 (테스트 채점) ✅ (2026-12-02) |
 | 02 Tool Calling / MCP | 툴 루프·MCP 클라이언트·LangChain 비교 (Ollama) ✅, MCP 서버 독립 프로젝트(stdio/HTTP) ✅, Claude Code · Codex 연결 확인 ✅ |
 | 03 임베딩 / 벡터DB | bge-m3(Ollama) + pgvector 예제·실습 ✅, 의미 검색 top3 10/10 vs 키워드 1/10, 권한 필터 SQL ✅ (2026-12-02) |
 | 04 RAG | 청킹·등록·하이브리드 검색(RRF)·권한 필터·답변+출처·`/assistant/ask` ✅, 2025→2026 변화 정리 ✅ (2026-12-02) |
@@ -257,6 +258,6 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | NoDocRateHigh 임계값 | 📝 | 요청 적을 때 비율 알림이 흔들림 → 최소 요청 수 조건 추가 |
 | 문서 작성 규칙 | 📝 | 고객 안내 문서에 상담원 지침을 섞지 않기 (08 관찰 4), 단체 주문 등 문서 공백 채우기 |
 | Docker Desktop 종료 2회 | ❓ 확인 필요 | 2026-12-02 19:3x, 19:54 정상 종료 요청(POST /shutdown). 이 세션·90-extra 세션 아님 → 사용자 확인 |
-| 다음 진행 | 📝 | Java(Spring) 에 DESIGN.md 대로 옮기기 → Node.js + TypeScript |
+| 다음 진행 | 📝 | Spring step03 (구조화 출력·자동 분류) → 04~09 를 DESIGN.md 대로 (완성본 + spring-practice) → Node.js + TypeScript |
 | 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, 92 html 브라우저 확인, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

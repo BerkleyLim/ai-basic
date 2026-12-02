@@ -12,10 +12,18 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * 자체 LLM 클라이언트 (step01b).
@@ -30,6 +38,9 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
 
     private final RestClient restClient;
     private final AiProperties.Local props;
+    private final HttpClient httpClient;          // 스트리밍은 JDK HttpClient 로 줄 단위로 읽는다 (step02)
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final SseChunkParser parser = new SseChunkParser(jsonMapper);
 
     public OpenAiCompatibleLlmClient(AiProperties.Local props) {
         this.props = props;
@@ -38,6 +49,7 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))      // 서버가 죽었으면 빨리 실패
                 .build();
+        this.httpClient = httpClient;
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(props.timeout());          // 생성은 오래 걸릴 수 있음
 
@@ -98,6 +110,68 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
                 inputTokens,
                 outputTokens
         );
+    }
+
+    /**
+     * 진짜 스트리밍 (step02). stream=true 로 요청하고 "data: {...}" 줄을 하나씩 읽어 onToken 으로 넘긴다.
+     *
+     * RestClient 는 응답을 다 받은 뒤 변환하는 방식이라, 줄 단위로 읽으려고 JDK HttpClient 의 ofLines() 를 쓴다.
+     * TTFT(첫 글자까지 시간)를 로그로 남긴다 — 사용자가 "느리다" 고 느끼는 지점 (07 LLMOps 의 핵심 지표).
+     */
+    @Override
+    public LlmResult stream(LlmRequest request, Consumer<String> onToken) {
+        Map<String, Object> body = Map.of(
+                "model", props.model(),
+                "messages", List.of(Map.of("role", "system", "content", request.system()),
+                                    Map.of("role", "user", "content", request.userMessage())),
+                "max_tokens", props.maxTokens(),
+                "stream", true,
+                "stream_options", Map.of("include_usage", true));
+
+        HttpRequest.Builder http = HttpRequest.newBuilder(URI.create(props.baseUrl() + "/chat/completions"))
+                .timeout(props.timeout())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body)));
+        if (props.apiKey() != null && !props.apiKey().isBlank()) {
+            http.header("Authorization", "Bearer " + props.apiKey());
+        }
+
+        long started = System.currentTimeMillis();
+        HttpResponse<Stream<String>> response;
+        try {
+            response = httpClient.send(http.build(), HttpResponse.BodyHandlers.ofLines());
+        } catch (IOException e) {
+            throw new LlmUnavailableException("LLM 서버 연결 실패: " + props.baseUrl(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new LlmUnavailableException("LLM 호출이 중단되었습니다.", e);
+        }
+        if (response.statusCode() >= 400) {
+            String error = String.join("\n", response.body().toList());
+            throw new LlmServerException(response.statusCode(), error, null);
+        }
+
+        StringBuilder text = new StringBuilder();
+        String[] finish = {null};
+        long[] tokens = {0, 0};
+        long[] firstTokenAt = {-1};
+        try (Stream<String> lines = response.body()) {
+            lines.map(parser::parse).flatMap(java.util.Optional::stream).forEach(chunk -> {
+                if (chunk.content() != null && !chunk.content().isEmpty()) {
+                    if (firstTokenAt[0] < 0) firstTokenAt[0] = System.currentTimeMillis();
+                    text.append(chunk.content());
+                    onToken.accept(chunk.content());
+                }
+                if (chunk.finishReason() != null) finish[0] = chunk.finishReason();
+                if (chunk.promptTokens() != null) tokens[0] = chunk.promptTokens();
+                if (chunk.completionTokens() != null) tokens[1] = chunk.completionTokens();
+            });
+        }
+
+        long ttft = firstTokenAt[0] < 0 ? -1 : firstTokenAt[0] - started;
+        log.info("llm provider=local stream=true model={} in={} out={} finish={} ttftMs={} elapsedMs={}",
+                props.model(), tokens[0], tokens[1], finish[0], ttft, System.currentTimeMillis() - started);
+        return new LlmResult(text.toString(), toFinishReason(finish[0]), props.model(), tokens[0], tokens[1]);
     }
 
     private static FinishReason toFinishReason(String finishReason) {
