@@ -20,7 +20,8 @@
 | [04](support-assistant/steps/step04-order-facts.md) | 주문 조회 워크플로 + 업무 규칙은 코드 (`orderFacts`) | DATE 를 문자열로 (pg 기본값이면 하루 밀림 실측), 오늘 날짜 = 함수 주입, `Record<Status, …>` 완전성 검사 | step04 `orderFacts` (5개) | ✅ |
 | [05](support-assistant/steps/step05-mcp-server.md) | 조회 기능을 MCP 서버로 (`POST /mcp`, 툴 4개, 조회 전용) | `@modelcontextprotocol/sdk` 1.32.2 `registerTool` + zod 스키마, stateless Streamable HTTP, Host 헤더 검사 | | ✅ |
 | [06](support-assistant/steps/step06-document-ingest.md) | FAQ·규정 문서 등록 (청킹 → 임베딩 bge-m3 → pgvector, `POST /documents`, `/documents/sample`) | `EmbeddingClient` + undici 타임아웃, vector = `'[...]'` 문자열 `$1::vector` (의존성 추가 없음), 임베딩은 트랜잭션 밖, 503 + `stage` | step06 `chunker` (6개) | ✅ |
-| 07~09 | RAG 초안 + 출처, 평가, 운영 | | | 📝 |
+| [07](support-assistant/steps/step07-rag-draft.md) | 문서 검색 기반 초안 + 출처 (하이브리드 검색 RRF, 권한은 SQL WHERE, 출처는 백엔드가, `GET /documents/search`) | `pg` 배열 바인딩 `ANY($2::text[])`·tsquery `$1`, `Searcher` 인터페이스로 가짜 주입, `Map` + 안정 정렬 = Python dict 순서, 실제 DB 통합 테스트(없으면 skip) | step07 `rrfFuse` (6개) | ✅ |
+| 08~09 | 평가·가드레일, 운영 | | | 📝 |
 
 ## 실행
 
@@ -82,6 +83,10 @@ npx vitest run test/step02      # 처음엔 빨간불이 정상
 | `JdbcTemplate.update("... ?::vector", "[0.1,...]")` | `client.query('... $5::vector', [toPgVector(v)])` | 둘 다 문자열 캐스팅, 의존성 추가 없음 |
 | `@Transactional` 짧은 쓰기 (임베딩은 밖) | `withTransaction(pool, client => repository.replace(...))` | 같은 `source_uri` 삭제 → insert = 재등록은 교체 |
 | `DocumentController` | `rag/documentRouter.ts` (`/documents`) | |
+| `Retriever` (`JdbcTemplate.query(..., roles)`) | `rag/retriever.ts` `Retriever` (`pool.query(sql, [vector, roles, k])`) | 권한은 `WHERE d.access_role = ANY(...)`, tsquery 도 바인딩 → [step07](support-assistant/steps/step07-rag-draft.md) |
+| `LinkedHashMap` + `Comparator` (RRF) | `Map` + `Array.prototype.sort` (안정 정렬) | 동점이면 먼저 들어온 순서 |
+| `@RequestHeader("X-User-Role")` (연습용) / 운영은 Spring Security | `req.get('X-User-Role')` → `common/userRole.ts` | 인증 없는 자리표시자. 없으면 agent, 모르는 값은 400 |
+| 검색 장애 예외 → `@RestControllerAdvice` 503 | `SearchUnavailableError` → 503 + `stage: "search"` | 같은 임베딩 장애도 등록은 `embedding`, 초안·검색은 `search` |
 
 ## 구조 (완성본)
 
@@ -89,7 +94,7 @@ npx vitest run test/step02      # 처음엔 빨간불이 정상
 support-assistant/src/
 ├── server.ts, app.ts, config.ts, log.ts
 ├── db/pool.ts            풀, withTransaction
-├── common/               에러 클래스, 에러 미들웨어, 경로 변수 검사
+├── common/               에러 클래스, 에러 미들웨어, 경로 변수 검사, userRole (step07 X-User-Role)
 ├── ticket/               기존 서비스 (step00) — AI 를 모른다
 ├── order/                기존 주문 시스템 흉내 (step04, 조회 전용, support_node.customer_order) — AI 를 모른다
 ├── ai/                   LlmClient·EmbeddingClient(step06) 인터페이스, 에러, local/ (OpenAI 호환 클라이언트, SSE 파서)
@@ -98,11 +103,12 @@ support-assistant/src/
 │   ├── order/            step04 orderFacts (업무 규칙, 순수 함수)
 │   └── mcp/              step05 MCP 툴 4개 + POST /mcp 라우터
 └── rag/                  step06 문서 등록: chunker(순수 함수), documentService, documentRepository (support_node.document·document_chunk, pgvector)
+                          step07 retriever (벡터·키워드·RRF 하이브리드, 권한 WHERE), GET /documents/search
 support-assistant/docs/                  step06 샘플 문서 4개 (04-rag/sample_docs 복사본)
 support-assistant/scripts/peekSearch.ts  step06 확인용 top3 (검색 API 는 step07)
 ```
 
-의존 방향은 Spring 과 같다: `assistant → ticket`, `assistant → order`, `assistant → ai`, `rag → ai`. **`ticket`·`order` 는 `assistant` 를 모른다.**
+의존 방향은 Spring 과 같다: `assistant → ticket`, `assistant → order`, `assistant → ai`, `assistant → rag` (step07), `rag → ai`. **`ticket`·`order` 는 `assistant` 를 모른다.**
 
 ## Spring 과 다른 점 (의도한 것)
 
@@ -111,7 +117,7 @@ support-assistant/scripts/peekSearch.ts  step06 확인용 top3 (검색 API 는 s
 - **스트리밍 타임아웃은 "조각 사이 최대 대기"** (idle). 전체 시간에 걸면 긴 답변이 중간에 잘린다.
 - 시간은 `TIMESTAMPTZ` → JSON 에 `...Z` (UTC). Spring 은 `LocalDateTime` (시간대 없음).
 - 분류 저장은 `INSERT ... ON CONFLICT DO UPDATE` 한 문장 (Spring 은 조회 후 save).
-- 스트리밍 `done` 이벤트에 `orderFacts` 도 보낸다 (step04, Spring 은 model·토큰 수만).
+- 스트리밍 `done` 이벤트에 `orderFacts` 도 보낸다 (step04, Spring 은 model·토큰 수만). step07 부터는 `sources`·`searchQuery`·`internalRefs` 도.
 - `/mcp` 는 Host 헤더가 localhost 일 때만 받는다 (step05, DNS rebinding 방어. SDK 기본값과 같음).
 - 문서 등록 응답 `POST /documents/sample` 은 문서마다 `sourceUri` 까지 담은 목록 (`GET /documents` 와 같은 모양). 재등록하면 문서 id 가 바뀐다 (삭제 후 insert).
 - 배송완료인데 배송완료일이 비어 있으면 Spring 은 NPE, Node 는 "담당자 확인 필요" 문장 (`string | null` 이라 컴파일러가 확인을 강제).

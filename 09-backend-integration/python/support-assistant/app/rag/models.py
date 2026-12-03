@@ -33,3 +33,11 @@ class DocumentSummary(BaseModel):
         return DocumentSummary(id=row["id"], title=row["title"], accessRole=row["access_role"],
                                sourceUri=row["source_uri"], chunkCount=row["chunk_count"],
                                embeddingModel=row["embedding_model"])
+
+
+class SearchResult(BaseModel):
+    """step07 GET /documents/search 한 줄. score = RRF 점수 (1/(60+순위) 의 합 — 두 검색 모두 1위면 약 0.0328)."""
+    title: str
+    section: str
+    sourceUri: str
+    score: float

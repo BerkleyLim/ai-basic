@@ -60,8 +60,8 @@ public class DocumentRepository {
                 rs.getString("source_uri"), rs.getInt("chunk_count"), rs.getString("embedding_model")));
     }
 
-    /** float[] → "[0.1,0.2,...]" (pgvector 입력 형식) */
-    static String toPgVector(float[] v) {
+    /** float[] → "[0.1,0.2,...]" (pgvector 입력 형식). step07 검색(DocumentRetriever)도 같은 변환을 쓴다 */
+    public static String toPgVector(float[] v) {
         StringBuilder sb = new StringBuilder(v.length * 12).append('[');
         for (int i = 0; i < v.length; i++) {
             if (i > 0) sb.append(',');

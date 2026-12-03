@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { EmbeddingServerError, EmbeddingUnavailableError, LlmServerError, LlmUnavailableError } from '../ai/errors';
 import { log } from '../log';
+import { SearchUnavailableError } from '../rag/retriever';
 import { AiResponseError, BadRequestError, NotFoundError } from './errors';
 
 /**
@@ -61,6 +62,15 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof EmbeddingServerError) {
     log.error(`임베딩 서버 오류 status=${err.statusCode} body=${err.message}`);
     return problem(502, '임베딩 서비스 오류입니다.', { stage: 'embedding' });
+  }
+
+  /**
+   * step07: 검색 단계 장애 (질문 임베딩 실패, 검색 SQL 실패) → 503 + stage "search" (= 08 의 search_error).
+   * 같은 임베딩 서버 다운이어도 등록(step06)은 "embedding", 초안·검색은 "search" — 어느 기능이 멈췄는지 보인다.
+   */
+  if (err instanceof SearchUnavailableError) {
+    log.error(`${err.message} (임베딩 서버·DB 상태 확인)`);
+    return problem(503, '문서 검색에 실패했습니다. 잠시 후 다시 시도해주세요.', { stage: 'search' });
   }
 
   log.error(`처리하지 못한 오류 ${req.method} ${req.originalUrl}`, err);

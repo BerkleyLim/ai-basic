@@ -27,7 +27,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 | [06-eval-guardrail](06-eval-guardrail/README.md) | 실제 사고로 만든 평가셋 10문항, 프롬프트 v1→v2→v3 회귀 테스트(6→8→10), 입력·출력 가드레일, 간접 인젝션, LLM 채점기 | ✅ 예제 + 실습 |
 | [07-llmops](07-llmops/README.md) | **AI 인프라 운영**: 지표(TTFT·p95·토큰), Prometheus·Grafana·알림, k6 부하, 장애 훈련(알림 미발생 버그 발견), Runbook 5개 + 장애 보고서, 모델 교체 평가 | ✅ 예제 + 실습 |
 | [08-integration](08-integration/README.md) | **통합**: 01~07 을 서비스 한 벌로 (MCP·검색·자체 LLM·가드레일·지표), `docker compose up` 한 번, Java·Node 이식 설계서 | ✅ 서비스 + Docker |
-| [09-backend-integration](09-backend-integration/README.md) | **백엔드 연동**: 08 설계를 언어별로 — Spring · Node.js(TypeScript) · Python(FastAPI), 각각 완성본 + 연습장(테스트 채점). 세 언어 step00~06 ✅, step07~ 진행 | 🔸 진행 중 |
+| [09-backend-integration](09-backend-integration/README.md) | **백엔드 연동**: 08 설계를 언어별로 — Spring · Node.js(TypeScript) · Python(FastAPI), 각각 완성본 + 연습장(테스트 채점). 세 언어 step00~07 ✅, step08~ 진행 | 🔸 진행 중 |
 | [90-extra](90-extra/README.md) | 번외 기본기 7장: 데이터, ML 기초·지표, numpy 신경망·어텐션, LLM 메모리·양자화·LoRA, 이상 탐지, 자체 VLM 멀티모달, ML vs LLM 종합 실습 | ✅ 번외 |
 | [91-foundations](91-foundations/README.md) | 기초·참조 노트북 6장: 파이썬(Java·Node 비교), 수학, 고전 ML, 시계열, CNN·RNN, 생성·강화학습 | ✅ 참조 |
 | [92-python-in-browser](92-python-in-browser/README.md) | 브라우저에서 Python (Pyodide/WebAssembly) | ✅ 참조 |
@@ -47,7 +47,8 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 | 04 | 주문 조회를 붙인 정확한 초안 (워크플로, **업무 규칙은 코드**) | ✅ |
 | 05 | 이 앱을 MCP 서버로 (Claude Code 연결) | ✅ |
 | 06 | 문서 등록 (청킹, 임베딩 bge-m3, pgvector) | ✅ |
-| 07 ~ 09 | RAG + 출처, 평가, 운영 — [08 설계서](08-integration/DESIGN.md) 기준 | 📝 |
+| 07 | 문서 검색 기반 초안 + 출처 (하이브리드 검색, 권한 필터는 SQL, 출처는 백엔드가) | ✅ |
+| 08 ~ 09 | 평가·가드레일, 운영 — [08 설계서](08-integration/DESIGN.md) 기준 | 📝 |
 
 연습: [09 · Spring 연습장](09-backend-integration/spring/practice/README.md) — step 마다 핵심 클래스를 `TODO` 로 비우고 **JUnit 테스트가 채점** (`./gradlew test --tests "*step02*"`)
 

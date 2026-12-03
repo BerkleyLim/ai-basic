@@ -4,6 +4,7 @@
            lifespan = ApplicationRunner, Depends = 생성자 주입)
 step05: 같은 앱·같은 포트에 MCP 서버 (Streamable HTTP, POST /mcp) 를 붙인다
 step06: 문서 등록 (/documents) — 청킹 → 임베딩 → pgvector
+step07: 문서 검색 기반 초안 + 출처 (하이브리드 검색, 권한 필터는 SQL, 출처는 백엔드) + GET /documents/search
 실행 (이 폴더 = 09-backend-integration/python/support-assistant 에서):
     conda activate ai-basic
     uvicorn app.main:app --port 8092
@@ -57,7 +58,7 @@ app = FastAPI(title="support-assistant (Python)", lifespan=lifespan)
 register_exception_handlers(app)
 app.include_router(ticket_router)      # step00: 기존 서비스
 app.include_router(assistant_router)   # step01~: AI 기능 (옆에 붙임)
-app.include_router(document_router)    # step06: 문서 등록 (RAG 의 "넣기")
+app.include_router(document_router)    # step06: 문서 등록 (RAG 의 "넣기"), step07: /documents/search
 # step05: POST/GET/DELETE /mcp. app.mount("/mcp", ...) 가 아니라 라우트를 그대로 옮긴다:
 #   mount 는 "/mcp/" 아래만 맞아서 "POST /mcp" 가 307 리다이렉트(→ /mcp/)가 된다 (실측).
 #   Python MCP SDK 는 같은 출처의 307 은 따라가지만, 요청마다 한 번 더 왕복하고 리다이렉트를 안 따라가는 클라이언트는 실패한다.

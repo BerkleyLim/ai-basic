@@ -30,6 +30,7 @@ npm run typecheck                # tsc --noEmit (타입 오류도 확인)
 | 03 | `ClassificationParser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `src/assistant/classify/classificationService.ts` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 | 04 | `orderFacts` — 주문 → 사실 문장. 경과일·무료 취소·환불 기간 = **업무 규칙은 코드** (오늘 날짜를 인자로) | 5개 | `src/assistant/order/orderFacts.ts` (초안 프롬프트의 `<orders>`) | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 | 06 | `chunker` — 문서 → 조각. front matter, `## ` 섹션, 긴 섹션은 줄 단위 + overlap, `[문서 > 섹션]` 머리말. **04-rag/chunker.py 와 글자까지 같게** (샘플 4개 = 17조각, `test/step06/sample_docs/`) | 6개 | `src/rag/chunker.ts` (문서 등록 `POST /documents`) | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6, 2026-12-03) |
+| 07 | `rrfFuse` — 하이브리드 검색의 RRF 합치기. 점수 대신 **순위**로 `Σ 1/(60+순위)`, 두 목록 모두에 있으면 위로, 동점이면 먼저 들어온 순서, 상위 k | 6개 | `src/rag/retriever.ts` 의 `rrfFuse` (초안 근거 검색 `hybridSearch`) | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6, 2026-12-03) |
 
 ## Java 와 다르게 쓰는 것 (이 연습에서 만나는 TS 문법)
 
@@ -46,4 +47,6 @@ npm run typecheck                # tsc --noEmit (타입 오류도 확인)
 | `deliveredAt` null → 실행 중 NPE | `string \| null` → `null` 확인 없이 쓰면 **컴파일 오류** |
 | `text.lines()` / Python `splitlines()` | `text.split(/\r\n\|\r\|\n/)` + 끝 빈 문자열 제거 (`'a\n'.split('\n')` = `['a', '']`) |
 | Python `current[-overlap:]` / Java `substring(len - overlap)` | `current.slice(-overlap)` (음수 = 뒤에서부터. 길이보다 크면 전체) |
+| `LinkedHashMap` (넣은 순서 유지) / Python `dict` | `Map` (넣은 순서 유지) |
+| `list.sort(comparator)` (안정 정렬) / Python `sorted(key=..., reverse=True)` | `arr.sort((a, b) => b.score - a.score)` (ES2019 부터 안정 정렬 보장). 원본을 바꾸므로 `[...map.values()]` 처럼 새 배열에 |
 | `Pattern.DOTALL` / Python `re.S` | `[\s\S]` (JS 정규식 `.` 은 줄바꿈을 못 넘는다. 또는 `/s` 플래그) |

@@ -8,6 +8,7 @@ import com.example.assistant.ai.LlmUnavailableException;
 import com.example.assistant.rag.embedding.EmbeddingDimensionMismatchException;
 import com.example.assistant.rag.embedding.EmbeddingServerException;
 import com.example.assistant.rag.embedding.EmbeddingUnavailableException;
+import com.example.assistant.rag.search.SearchUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -72,6 +73,16 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleEmbeddingDimension(EmbeddingDimensionMismatchException e) {
         log.error("{}", e.getMessage());
         return withStage(ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "임베딩 설정 오류입니다."), "embedding");
+    }
+
+    // ---- 문서 검색 (step07). 초안 만들기 중 질문 임베딩·검색 SQL 실패 → stage=search (08 의 search_error) ----
+
+    /** 검색 단계 실패 → 503. LLM 은 부르지 않았다. 원인(임베딩 서버 다운 / DB)은 로그의 cause 로 */
+    @ExceptionHandler(SearchUnavailableException.class)
+    public ProblemDetail handleSearchUnavailable(SearchUnavailableException e) {
+        log.error("{}", e.getMessage(), e);
+        return withStage(ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "문서 검색을 할 수 없습니다. 잠시 후 다시 시도해주세요."), "search");
     }
 
     private static ProblemDetail withStage(ProblemDetail pd, String stage) {

@@ -12,7 +12,9 @@ from app.assistant.classify.service import ClassificationService
 from app.assistant.models import DraftResponse
 from app.assistant.service import AssistantService
 from app.assistant.sse import sse_event
-from app.common.errors import SERVER_ERROR_MESSAGE, UNAVAILABLE_MESSAGE, AiResponseError, NotFoundError
+from app.common.errors import (SEARCH_UNAVAILABLE_MESSAGE, SERVER_ERROR_MESSAGE, UNAVAILABLE_MESSAGE, AiResponseError,
+                               NotFoundError, SearchUnavailableError)
+from app.common.roles import user_role
 from app.dependencies import get_assistant_service, get_classification_service
 
 log = logging.getLogger(__name__)
@@ -32,37 +34,45 @@ def classification(ticket_id: int, service: ClassificationService = Depends(get_
 
 
 @router.post("/tickets/{ticket_id}/draft")
-def draft(ticket_id: int, service: AssistantService = Depends(get_assistant_service)) -> DraftResponse:
-    """step01: "답변 초안 만들기" (한 번에)"""
-    return service.draft(ticket_id)
+def draft(ticket_id: int, role: str = Depends(user_role),
+          service: AssistantService = Depends(get_assistant_service)) -> DraftResponse:
+    """step01: "답변 초안 만들기" (한 번에). step07: 문서 검색 근거 + sources.
+    X-User-Role: admin 이면 internalRefs (상담원 전용 내부 참고) — 연습용 헤더, 운영은 인증 토큰의 권한"""
+    return service.draft(ticket_id, role)
 
 
 @router.post("/tickets/{ticket_id}/draft/stream")
-def stream_draft(ticket_id: int, service: AssistantService = Depends(get_assistant_service)) -> StreamingResponse:
+def stream_draft(ticket_id: int, role: str = Depends(user_role),
+                 service: AssistantService = Depends(get_assistant_service)) -> StreamingResponse:
     """step02: 같은 기능을 SSE 로.
         event: token  data: 글자 조각        (여러 번)
-        event: done   data: {"model":..., "inputTokens":..., "outputTokens":...}
+        event: done   data: {"model", "inputTokens", "outputTokens", "orderFacts", "sources", "searchQuery", "internalRefs"}
+                            (= DraftResponse 에서 ticketId·draft 를 뺀 것, 세 언어 같은 모양. step07 에서 맞춤)
         event: error  data: {"message": "..."} (이미 200 으로 응답을 시작했으므로 HTTP 상태 대신 이벤트로)
+                            검색 실패면 {"message": ..., "stage": "search"}
 
     StreamingResponse 에 **동기 제너레이터**를 넘기면 Starlette 가 next() 를 스레드 풀에서 하나씩 부른다
     → 이벤트 루프는 안 막히지만, 스트림 하나가 생성 내내 스레드 하나를 쓴다 (Spring 이 가상 스레드를 쓴 이유와 같은 고민).
     """
     return StreamingResponse(
-        _events(ticket_id, service),
+        _events(ticket_id, role, service),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},   # 프록시(nginx) 버퍼링 끄기
     )
 
 
-def _events(ticket_id: int, service: AssistantService) -> Iterator[str]:
+def _events(ticket_id: int, role: str, service: AssistantService) -> Iterator[str]:
     try:
-        result = yield from _token_events(service.stream_draft(ticket_id))
-        yield sse_event("done", {"model": result.model, "inputTokens": result.inputTokens,
-                                 "outputTokens": result.outputTokens})
+        result = yield from _token_events(service.stream_draft(ticket_id, role))
+        # 세 언어 같은 모양: DraftResponse 에서 ticketId·draft 만 뺀 것
+        yield sse_event("done", result.model_dump(exclude={"ticketId", "draft"}))
     except GeneratorExit:
         # 클라이언트가 끊김 (화면 닫기, 취소) → 제너레이터가 닫힌다. 안쪽 httpx 스트림도 with 블록으로 닫힌다.
         log.info("stream client disconnected ticket=%s", ticket_id)
         raise
+    except SearchUnavailableError as e:
+        log.warning("stream failed ticket=%s stage=search error=%s", ticket_id, e)
+        yield sse_event("error", {"message": SEARCH_UNAVAILABLE_MESSAGE, "stage": "search"})
     except (NotFoundError, LlmUnavailableError, LlmServerError, AiResponseError) as e:
         log.warning("stream failed ticket=%s error=%s", ticket_id, e)
         yield sse_event("error", {"message": _user_message(e)})

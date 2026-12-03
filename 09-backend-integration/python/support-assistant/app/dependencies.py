@@ -17,6 +17,7 @@ from app.assistant.service import AssistantService
 from app.common.config import get_settings
 from app.common.db import Database
 from app.order.service import OrderService
+from app.rag.retriever import Retriever
 from app.rag.service import DocumentService
 from app.ticket.service import TicketService
 
@@ -43,7 +44,7 @@ def get_order_service() -> OrderService:
 
 def get_assistant_service() -> AssistantService:
     # 오늘 날짜는 기본값 date.today (Spring 의 Clock.systemDefaultZone() Bean 자리)
-    return AssistantService(get_ticket_service(), get_order_service(), get_llm_client())
+    return AssistantService(get_ticket_service(), get_order_service(), get_llm_client(), get_retriever())
 
 
 def get_classification_service() -> ClassificationService:
@@ -59,3 +60,9 @@ def get_embedding_client() -> EmbeddingClient:
 
 def get_document_service() -> DocumentService:
     return DocumentService(get_database(), get_embedding_client())
+
+
+# ---- step07: 문서 검색 (하이브리드 + 권한 필터) ----
+
+def get_retriever() -> Retriever:
+    return Retriever(get_database(), get_embedding_client())

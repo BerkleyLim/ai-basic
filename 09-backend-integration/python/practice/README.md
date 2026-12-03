@@ -28,6 +28,7 @@ python -m pytest                                           # 전부
 | 03 | `classification_parser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `app/assistant/classify/service.py` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 | 04 | `order_facts.fact` — 주문 → 사실 문장. 경과일·무료 취소·환불 기간 (**업무 규칙은 코드로**) | 5개 | `app/assistant/order/facts.py` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 | 06 | `chunker` — Markdown 문서 → 조각. front matter, `## ` 섹션, 300자 넘으면 줄 단위 + 끝 50글자 겹치기, `[제목 > 섹션]` 머리말 (원본 `04-rag/chunker.py` 와 글자까지 같게, 샘플 4개 = 17조각) | 7개 | `app/rag/chunker.py` | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |
+| 07 | `rrf_merge` — 벡터·키워드 검색 결과를 **순위로** 합치기 (RRF: `Σ 1/(60+순위)`, 같은 조각은 합산, 상위 k, 동점은 먼저 들어온 순서) | 7개 | `app/rag/retriever.py` 의 `rrf_merge` | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |
 
 > Spring 연습장 step02 는 TODO 상태에서 6개 중 5개가 실패한다 ("무시할 줄" 테스트는 빈 구현도 통과). Python 판은 그 테스트에 "data 줄은 None 이 아니어야" 를 한 줄 더 넣어서 TODO 상태에서 6개 모두 실패한다.
 

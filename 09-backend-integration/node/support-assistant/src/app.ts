@@ -14,6 +14,7 @@ import { OrderService } from './order/orderService';
 import { documentRouter } from './rag/documentRouter';
 import { DocumentRepository } from './rag/documentRepository';
 import { DocumentService } from './rag/documentService';
+import { Retriever } from './rag/retriever';
 import { ticketRouter } from './ticket/ticketRouter';
 import { TicketRepository } from './ticket/ticketRepository';
 import { TicketService } from './ticket/ticketService';
@@ -27,8 +28,11 @@ export function createApp(pool: pg.Pool, llmClient: LlmClient, embeddingClient: 
   const ticketService = new TicketService(new TicketRepository(pool));
   const orderService = new OrderService(new OrderRepository(pool));
 
-  // step01~04: AI 기능 (ticket·order 를 쓰지만, 그쪽은 이쪽을 모른다)
-  const assistantService = new AssistantService(ticketService, orderService, llmClient, today);
+  // step07: 문서 검색 (질문 임베딩 + 하이브리드 검색, 권한은 SQL WHERE)
+  const retriever = new Retriever(pool, embeddingClient);
+
+  // step01~04, 07: AI 기능 (ticket·order·rag 를 쓰지만, 그쪽은 이쪽을 모른다)
+  const assistantService = new AssistantService(ticketService, orderService, llmClient, retriever, today);
   const classificationService = new ClassificationService(pool, ticketService, llmClient, new ClassificationRepository(pool));
 
   // step06: 문서 등록 (rag 는 ticket·assistant 를 모른다. 임베딩만 안다)
@@ -39,7 +43,7 @@ export function createApp(pool: pg.Pool, llmClient: LlmClient, embeddingClient: 
   app.use('/tickets', ticketRouter(ticketService));
   app.use('/assistant', assistantRouter(assistantService, classificationService));
   app.use('/mcp', mcpRouter(ticketService, orderService)); // step05: 같은 서비스를 MCP 툴로도
-  app.use('/documents', documentRouter(documentService));
+  app.use('/documents', documentRouter(documentService, retriever)); // step07: GET /documents/search
   app.use(errorHandler); // 라우터 뒤에 (= @RestControllerAdvice)
   return app;
 }

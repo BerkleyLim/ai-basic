@@ -1,8 +1,9 @@
-"""step01~04: API 계층 (예외 → HTTP 상태, SSE 이벤트 모양). DB·LLM 대신 가짜를 Depends 로 끼운다
+"""step01~04 (+07 검색 가짜): API 계층 (예외 → HTTP 상태, SSE 이벤트 모양). DB·LLM 대신 가짜를 Depends 로 끼운다
 (Spring 의 @WebMvcTest + @MockBean 자리). TestClient 를 with 없이 쓰면 lifespan(DB 초기화)이 안 돈다.
 
 실행: python -m pytest tests/test_assistant_api.py
 """
+import json
 
 from datetime import date, datetime
 
@@ -16,6 +17,7 @@ from app.common.errors import NotFoundError
 from app.dependencies import get_assistant_service, get_ticket_service
 from app.main import app
 from app.order.models import OrderResponse, OrderStatus
+from app.rag.retriever import Hit
 from app.ticket.models import TicketResponse
 
 
@@ -55,9 +57,19 @@ class FakeLlm(LlmClient):
         return LlmResult("안녕하세요,\n 고객님", self.finish, "fake", 3, 4)
 
 
+class OneDocRetriever:
+    """step07 검색 자리 (조각 하나를 늘 돌려준다). 검색 자체의 테스트는 test_rag_draft.py"""
+    def hybrid_search(self, query: str, roles: list[str], k: int = 4) -> list[Hit]:
+        return [Hit(1, 1, "환불 및 반품 규정", "1. 환불 신청 기간", "docs/refund_policy.md", "[환불 및 반품 규정 > 1. 환불 신청 기간]\n7일", 0.03)]
+
+
+SOURCE = {"title": "환불 및 반품 규정", "section": "1. 환불 신청 기간", "sourceUri": "docs/refund_policy.md"}
+
+
 def service(llm: LlmClient, tickets=None, orders=None) -> AssistantService:
     # 오늘 날짜 고정 (Spring: Clock.fixed). 날짜가 바뀌어도 테스트가 안 깨진다
-    return AssistantService(tickets or FakeTickets(), orders or FakeOrders(), llm, today=lambda: date(2026, 12, 3))
+    return AssistantService(tickets or FakeTickets(), orders or FakeOrders(), llm, OneDocRetriever(),
+                            today=lambda: date(2026, 12, 3))
 
 
 def api(llm: LlmClient) -> TestClient:
@@ -74,7 +86,10 @@ def test_초안_200():
     r = api(FakeLlm()).post("/assistant/tickets/1/draft")
     assert r.status_code == 200
     assert r.json() == {"ticketId": 1, "draft": "안녕하세요,\n 고객님", "model": "fake", "inputTokens": 3, "outputTokens": 4,
-                        "orderFacts": [FACT_1001]}   # step04: "환불 문의" → 주문 관련 → 코드가 계산한 사실
+                        "orderFacts": [FACT_1001],   # step04: "환불 문의" → 주문 관련 → 코드가 계산한 사실
+                        "sources": [SOURCE],         # step07: 검색 결과 그대로 (백엔드가 붙임)
+                        "searchQuery": "환불 문의 못 받았어요 배송 지연 출고 지연 취소",   # 문의 + DELAYED 힌트
+                        "internalRefs": []}          # 헤더 없음 = agent
 
 
 def test_없는_문의_404_ProblemDetail():
@@ -100,7 +115,12 @@ def test_스트리밍_token_done_이벤트():
     assert r.headers["content-type"].startswith("text/event-stream")
     # 기본 stream() = 한 번에 생성 후 한 조각 (Spring default 메서드와 같다)
     assert r.text.startswith("event: token\ndata: 안녕하세요,\ndata:  고객님\n\n")
-    assert 'event: done\ndata: {"model": "fake", "inputTokens": 3, "outputTokens": 4}' in r.text
+    # step07: done = DraftResponse 에서 ticketId·draft 를 뺀 것 (세 언어 같은 모양)
+    done = json.loads(r.text.split("event: done\ndata: ", 1)[1].split("\n\n", 1)[0])
+    assert list(done) == ["model", "inputTokens", "outputTokens", "orderFacts", "sources", "searchQuery", "internalRefs"]
+    assert done["model"] == "fake" and done["inputTokens"] == 3 and done["outputTokens"] == 4
+    assert done["sources"] == [{"title": "환불 및 반품 규정", "section": "1. 환불 신청 기간", "sourceUri": "docs/refund_policy.md"}]
+    assert done["internalRefs"] == []
 
 
 def test_스트리밍_없는_문의는_200_후_error_이벤트():
@@ -126,7 +146,8 @@ def test_주문_문의면_orders_태그로_사실을_넘긴다():
     r = service(llm, orders=orders).draft(1)
     assert orders.called_with == ["김민수"]                         # 문의의 고객 이름으로 조회
     assert r.orderFacts == [FACT_1001]
-    assert llm.last.user_message.startswith(f"<orders>\n{FACT_1001}\n</orders>\n<ticket>\n")
+    # step07: <documents> 뒤에 <orders> (step04 에서는 <orders> 로 시작했다)
+    assert f"</documents>\n<orders>\n{FACT_1001}\n</orders>\n<ticket>\n" in llm.last.user_message
     assert "날짜를 다시 계산하지 말고" in llm.last.system
 
 

@@ -228,4 +228,4 @@ Ollama bge-m3 (localhost:11434), PostgreSQL pgvector pg17 (:5433). PC 부하 loa
 
 ## 다음
 
-→ Step 07. 문서 검색 기반 초안 + 출처 — 📝 질문 임베딩 → 하이브리드 검색(권한은 SQL WHERE) → `<documents>` 로 초안 → 출처는 백엔드가
+→ [Step 07. 문서 검색 기반 초안 + 출처](step07-rag-draft.md) — 질문 임베딩 → 하이브리드 검색(권한은 SQL WHERE) → `<documents>` 로 초안 → 출처는 백엔드가

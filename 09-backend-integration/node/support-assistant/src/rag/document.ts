@@ -30,3 +30,10 @@ export const CreateDocumentRequest = z.object({
   body: notBlank,
 });
 export type CreateDocumentRequest = z.infer<typeof CreateDocumentRequest>;
+
+/** GET /documents/search 쿼리 (step07). q 필수, k 는 1~20 (기본 4). 쿼리 문자열은 전부 문자열이라 coerce 로 숫자 변환 */
+export const SearchQuery = z.object({
+  q: notBlank,
+  k: z.coerce.number().int().min(1).max(20).default(4),
+});
+export type SearchQuery = z.infer<typeof SearchQuery>;

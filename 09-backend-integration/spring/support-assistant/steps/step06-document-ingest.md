@@ -244,4 +244,4 @@ docker exec ai-basic-postgres psql -U ai -d ai_basic -c \
 
 ## 다음
 
-→ Step 07. 문서 검색 기반 초안 + 출처 (질문 임베딩 → 권한 필터 SQL(`access_role`) → 하이브리드 검색 → 초안, 출처는 백엔드가 검색 결과로)
+→ [Step 07. 문서 검색 기반 초안 + 출처](step07-rag-draft.md) (질문 임베딩 → 권한 필터 SQL(`access_role`) → 하이브리드 검색 → 초안, 출처는 백엔드가 검색 결과로)

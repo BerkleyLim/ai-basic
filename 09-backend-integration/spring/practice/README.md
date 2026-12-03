@@ -27,3 +27,4 @@ cd 09-backend-integration/spring/practice
 | 03 | `ClassificationParser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `assistant/classify/ClassificationService` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 | 04 | `OrderFacts` — 업무 규칙(경과일, 무료 취소, 환불 기간)을 코드로 | 5개 | `assistant/order/OrderFacts` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 | 06 | `MarkdownChunker` — 문서 → 조각 (front matter, `## ` 섹션, 줄 단위 + overlap, 머리말). 04-rag/chunker.py 와 글자까지 같게 | 6개 | `rag/chunk/MarkdownChunker` | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6) |
+| 07 | `RrfFusion` — 하이브리드 검색의 RRF 합치기 (점수 대신 순위로, 같은 조각 합치기, 동점은 먼저 들어온 순서, 상위 k) | 6개 | `rag/search/RrfFusion` (`DocumentRetriever#hybridSearch`) | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6) |
