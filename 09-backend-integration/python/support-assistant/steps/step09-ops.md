@@ -386,3 +386,5 @@ guardrail_violations_total{rule="placeholder"} 0.0
 ## 다음
 
 → 09 마무리: 세 언어(Spring·Node·Python) 비교 — 같은 명세를 언어별로 옮기며 달랐던 점, 그리고 프론트(상담원 화면) 연동 — 📝 ([09 README](../../../README.md))
+
+→ **step10 상담원 화면** (세 언어 공용 하나): [frontend/README.md](../../../frontend/README.md) — nginx 프록시 뒤에서 이 앱의 `/health/ready`·스트림·`done` 을 화면에 붙였다.

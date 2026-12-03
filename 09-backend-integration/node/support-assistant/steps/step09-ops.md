@@ -374,3 +374,5 @@ GET /health/live   200 {"status":"UP"}
 ## 다음
 
 → 09 마무리: [세 언어 비교](../../../README.md) (같은 step 을 Spring·Node·Python 으로 — 지표 이름이 같으니 한 대시보드에 세 앱을 나란히), 그리고 상담원 화면(프론트) 연동 — 스트리밍 `done` 이벤트의 `needsReview`·`sources` 를 화면에 붙이기.
+
+→ **step10 상담원 화면** (세 언어 공용 하나): [frontend/README.md](../../../frontend/README.md) — nginx 프록시 뒤에서 이 앱의 `/health/ready`·스트림·`done` 을 화면에 붙였다.

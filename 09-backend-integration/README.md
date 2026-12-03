@@ -16,7 +16,8 @@
 ├── python/                         Python · FastAPI (01~08 은 주제별 예제, 여기는 같은 서비스를 step 별로)
 │   ├── support-assistant/          완성본
 │   └── practice/                   연습장: TODO + pytest 채점
-├── docker-compose.yml              step09: 세 앱 + Prometheus + Grafana 한 번에
+├── frontend/                       step10: 상담원 화면 하나 (세 백엔드 공용, 빌드 도구 없음) + nginx 프록시 + 연습장(SSE 파서)
+├── docker-compose.yml              step09: 세 앱 + Prometheus + Grafana 한 번에 (+ step10 web :8093)
 └── monitoring/prometheus.yml       세 앱을 job=support-ai 로 수집 (07 알림 그대로), 언어는 lang 라벨
 ```
 
@@ -25,7 +26,7 @@ flowchart LR
     D["08 DESIGN.md<br/>(언어 무관 설계)"] --> SP["spring/"]
     D --> ND["node/"]
     D --> PY["python/"]
-    SP --> FE["프론트 (상담원 화면)"]
+    SP --> FE["frontend/ (상담원 화면, step10)"]
     ND --> FE
     PY --> FE
 ```
@@ -44,6 +45,7 @@ flowchart LR
 | 07 | 문서 검색 기반 초안 + 출처 (권한 필터, 출처는 백엔드가) | ✅ | ✅ | ✅ |
 | 08 | 평가·가드레일 (06 평가셋을 API 로) | ✅ | ✅ | ✅ |
 | 09 | 운영 (지표·헬스체크·구조화 로그·Docker) | ✅ | ✅ | ✅ |
+| 10 | 상담원 화면 + nginx 프록시 (세 언어 공용 **하나**) → [frontend/](frontend/README.md) | ✅ | ✅ | ✅ |
 
 - 각 언어 폴더의 README 에 상세 진행 상황.
 - 공통 원칙 6가지 (내부 문서는 초안 근거에서 제외, 비밀번호 요구 금지, 업무 규칙은 코드로, 검색어에 주문 상태, 임베딩 장애 = 503, 지표 라벨 0 초기화) → [DESIGN.md](../08-integration/DESIGN.md#옮길-때-꼭-지킬-것-지금까지-실제로-난-사고)
@@ -63,6 +65,7 @@ docker compose -f 09-backend-integration/docker-compose.yml up -d --build
 | 지표 | Spring `:8090/actuator/prometheus`, Node `:8091/metrics`, Python `:8092/metrics` |
 | Prometheus (07 알림 규칙 그대로) | http://localhost:9092 |
 | Grafana (07 대시보드 그대로) | http://localhost:3002 |
+| 상담원 화면 (step10, 백엔드 고르기) | http://localhost:8093 |
 
 실제로 돌려본 결과 (2026-12-03): 세 앱 모두 `UP` (`db: ok (chunks=17)`, `llm: ok (qwen2.5:7b)`, `embedding: ok (bge-m3)`), Prometheus 타깃 3개 `up`, 세 앱 모두 `llm_requests_total{outcome="search_error"}` 가 기동 직후 0 으로 존재, 07 알림 규칙 5개 로드. **Node 컨테이너를 멈추자 약 40초 뒤 `SupportAiDown{lang="node"}` 가 firing** (규칙 `for: 30s`) → 지표 이름을 08 과 글자까지 맞춘 덕에 07 알림을 고치지 않고 세 언어에 그대로 썼다.
 
@@ -106,4 +109,7 @@ docker compose -f 09-backend-integration/docker-compose.yml up -d --build
 | Docker 빌드가 안 끝남 | Spring·Node step09 | `docker-credential-desktop` 이 PATH 에 없어 BuildKit 이 멈추거나 실패, 부하로 메타데이터 조회 500초+ → Spring 은 호스트 jar 복사(`Dockerfile.jar`), 멀티 스테이지는 부하 낮을 때 다시 |
 | 이미지 크기 | step09 | Python 287MB (08 의 479MB → 앱 전용 requirements), Node 356MB (베이스 312MB), Spring 535MB (jar 126MB) |
 | 같은 프롬프트 = 같은 입력 토큰 | 세 언어 | 문의 1 초안 입력 173 토큰, 분류 결과도 세 언어 동일 (REFUND/HIGH, ACCOUNT/NORMAL, ORDER/NORMAL) → 설계가 언어와 무관하게 옮겨졌다는 확인 |
-
+| **입력 검증 오류 모양이 세 언어가 다르다** | step10 화면 붙이며 | 빈 이름으로 `POST /tickets`: Node 400 Problem Details + `errors[]`, Python 422 + `detail` 배열, Spring 400 Boot 기본 JSON(`detail` 없음). 업무 오류(404·503)만 맞췄고 검증 오류는 step00 부터 계약 밖 → 화면이 셋 다 읽게 하고, 백엔드 통일은 남은 일 |
+| SSE 가 프록시에서 모이는 조건 | step10 (가짜 백엔드로 실측) | nginx 1.29: 버퍼링만 on 은 흘렀고, **버퍼링 on + gzip** 이면 토큰 10개가 끝에 한꺼번에(첫→끝 0.00s). `proxy_buffering off` 면 gzip 이 켜져도 흐름. 앱 헤더 `X-Accel-Buffering: no` 는 Python·Node 만 보냄 |
+| readiness 가 부하에 흔들린다 | step10 | 부하 평균 700+ 에서 Ollama `/v1/models` 가 3초를 넘겨 ready 503, 그동안 앱은 초안을 정상 생성 → 쿠버네티스면 트래픽이 끊긴다. 의존성 검사를 readiness 에 넣는 판단을 다시 볼 것 |
+| 초안 끝에 NOT_FOUND 문구 | step10 실제 초안 (Node) | 근거 4개로 답을 다 쓰고 마지막에 "관련 문서를 찾지 못했습니다." + 라틴 섞임("잠gasggs") → `needsReview=false` 로 통과. 화면에서는 그대로 답변 칸에 들어간다 |

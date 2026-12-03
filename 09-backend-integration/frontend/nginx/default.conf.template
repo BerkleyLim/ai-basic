@@ -1,0 +1,69 @@
+# 상담원 화면 nginx (step10) — 정적 파일 + 세 백엔드 리버스 프록시
+#
+# 이 파일은 템플릿이다: 컨테이너가 뜰 때 nginx 이미지의 entrypoint 가 ${SPRING_UPSTREAM} 같은 **정의된 환경변수만** 바꿔서
+# /etc/nginx/conf.d/default.conf 로 쓴다 ($host 같은 nginx 변수는 그대로 남는다).
+#   compose 안(09 docker-compose.yml): spring:8090, node:8091, python:8092
+#   로컬 앱 + 이 화면만 컨테이너 (frontend/docker-compose.yml): host.docker.internal:8090 ...
+#
+# 왜 프록시인가: 화면(:8093)과 API(:8090~8092)가 출처가 다르면 브라우저가 CORS 로 막는다.
+#   같은 출처로 묶으면 세 백엔드에 CORS 설정을 안 넣어도 되고, 밖에 열 경로를 여기 한 곳에서 고른다 (게이트웨이 역할).
+
+upstream spring_app { server ${SPRING_UPSTREAM}; keepalive 8; }
+upstream node_app   { server ${NODE_UPSTREAM};   keepalive 8; }
+upstream python_app { server ${PYTHON_UPSTREAM}; keepalive 8; }
+
+server {
+    listen 8080;              # nginx-unprivileged 이미지: root 가 아니라 1024 미만 포트를 못 연다 → 8080 (밖에서는 8093)
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;        # 오류 페이지·헤더에 nginx 버전을 안 보인다
+
+    # ── 보안 헤더 ─────────────────────────────────────────────
+    # CSP: 스크립트·스타일·연결을 같은 출처로만. LLM 출력에 <script> 가 섞여도 (textContent 로 넣지만) 2중 방어
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # ── API 프록시 공통 ───────────────────────────────────────
+    proxy_http_version 1.1;           # keepalive 로 백엔드 연결 재사용 (1.0 이면 요청마다 새 연결)
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # SSE(초안 스트림): 버퍼링(기본 on)에 gzip 까지 켜지면 토큰이 끝날 때 한꺼번에 온다 (step10 실측: 첫→끝 간격 0.00s)
+    # → 스트림의 의미가 없어지고 화면의 "첫 글자" 가 전체 시간과 같아진다. off 면 gzip 이 나중에 켜져도 흐른다 (실측).
+    # (Python·Node 앱은 X-Accel-Buffering: no 헤더도 보내지만 Spring 은 안 보낸다 → 프록시 한 곳에서 끈다)
+    proxy_buffering off;
+    proxy_cache off;
+
+    # 타임아웃: proxy_read_timeout 은 "백엔드가 다음 바이트를 보낼 때까지" 기다리는 시간 (기본 60s).
+    # 스트림은 토큰이 계속 와서 괜찮지만, 한 번에 받는 /draft 는 생성이 끝날 때까지 한 바이트도 안 온다
+    # → 부하 때 60s 를 넘으면 nginx 가 504 를 준다 (백엔드는 계속 생성 중 = 낭비). 앱의 생성 타임아웃보다 길게.
+    proxy_read_timeout 330s;
+    proxy_send_timeout 60s;
+    proxy_connect_timeout 3s;         # 백엔드가 죽었으면 빨리 502
+
+    # 화면에 필요한 경로만 연다 (허용 목록). /metrics, /actuator, /mcp, 문서 등록(POST /documents) 은 밖에 안 연다
+    #   /api/spring/tickets/1 → (rewrite) /tickets/1 → spring 백엔드
+    location ~ ^/api/spring/(tickets|assistant/tickets|documents/search|health/ready)(/|$) {
+        rewrite ^/api/spring(/.*)$ $1 break;
+        proxy_pass http://spring_app;
+    }
+    location ~ ^/api/node/(tickets|assistant/tickets|documents/search|health/ready)(/|$) {
+        rewrite ^/api/node(/.*)$ $1 break;
+        proxy_pass http://node_app;
+    }
+    location ~ ^/api/python/(tickets|assistant/tickets|documents/search|health/ready)(/|$) {
+        rewrite ^/api/python(/.*)$ $1 break;
+        proxy_pass http://python_app;
+    }
+    location /api/ {
+        default_type application/json;
+        return 404 '{"title":"Not Found","status":404,"detail":"화면에 열지 않은 경로입니다"}';
+    }
+}

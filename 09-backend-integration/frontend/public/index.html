@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>상담원 화면 — support-assistant (step10)</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- 인라인 스크립트가 없다 → nginx 의 CSP 를 script-src 'self' 로 좁게 둘 수 있다 -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>상담원 화면</h1>
+    <label>백엔드
+      <select id="backend">
+        <option value="spring">Spring (8090)</option>
+        <option value="node">Node (8091)</option>
+        <option value="python">Python (8092)</option>
+      </select>
+    </label>
+    <label>역할
+      <select id="role">
+        <option value="agent">상담원 (agent)</option>
+        <option value="admin">관리자 (admin)</option>
+      </select>
+    </label>
+    <span id="health" class="badge">상태 확인 중</span>
+    <span class="muted note">역할 선택은 연습용 헤더(X-User-Role) — 운영은 로그인 토큰의 권한</span>
+  </header>
+
+  <main class="layout">
+    <section class="panel list">
+      <div class="panel-head">
+        <h2>문의 목록</h2>
+        <button id="reload" type="button">새로고침</button>
+      </div>
+      <ul id="tickets" class="plain"></ul>
+
+      <details>
+        <summary>새 문의 넣기 (고객 흉내)</summary>
+        <form id="new-ticket" class="stack">
+          <input name="customerName" placeholder="고객 이름" required maxlength="50">
+          <input name="title" placeholder="제목" required maxlength="200">
+          <textarea name="content" placeholder="문의 내용" required rows="4"></textarea>
+          <button type="submit">등록</button>
+        </form>
+      </details>
+
+      <details>
+        <summary>문서 검색 (검색 품질 확인용)</summary>
+        <form id="search-form" class="stack">
+          <input id="q" placeholder="예: 환불은 언제 들어오나요?" required>
+          <button type="submit">검색</button>
+        </form>
+        <ul id="search-results" class="small"></ul>
+      </details>
+    </section>
+
+    <section class="panel empty" id="empty">
+      <p class="muted">왼쪽에서 문의를 고르세요.</p>
+    </section>
+
+    <section class="panel detail" id="detail" hidden>
+      <div class="panel-head">
+        <h2 id="t-title"></h2>
+        <span id="t-status" class="badge"></span>
+      </div>
+      <p class="muted" id="t-meta"></p>
+      <pre class="content" id="t-content"></pre>
+
+      <div class="actions">
+        <button id="classify" type="button">분류</button>
+        <button id="draft" type="button" class="primary">AI 초안 (스트림)</button>
+        <button id="cancel" type="button" hidden>멈추기</button>
+        <span id="timing" class="muted"></span>
+      </div>
+      <p id="classification" class="muted" hidden></p>
+      <div id="error" class="alert error" role="alert" hidden></div>
+      <div id="review" class="alert warn" hidden></div>
+
+      <h3>초안 미리보기 <small>LLM 이 쓴 그대로 · 노란색 = 가드레일 검토 표시</small></h3>
+      <div id="preview" class="preview" aria-live="polite"></div>
+      <p class="muted small" id="draft-meta"></p>
+
+      <div class="grid2">
+        <div>
+          <h3>근거 문서 <small>백엔드가 검색 결과로 붙임</small></h3>
+          <ul id="sources" class="small"></ul>
+        </div>
+        <div>
+          <h3>주문 사실 <small>코드가 계산</small></h3>
+          <ul id="facts" class="small"></ul>
+        </div>
+      </div>
+
+      <div id="internal" class="internal" hidden>
+        <h3>내부 참고 — 고객에게 보내지 않음 <small>admin 만, LLM 에도 안 넣음</small></h3>
+        <ul id="internal-refs" class="small"></ul>
+      </div>
+
+      <h3>최종 답변 <small>상담원이 고쳐서 등록 · 자동 발송 없음</small></h3>
+      <form id="answer-form" class="stack">
+        <textarea id="answer" name="answer" rows="8" required></textarea>
+        <label id="ack-row" hidden><input type="checkbox" id="ack"> 검토 표시된 부분을 확인했습니다</label>
+        <button type="submit" id="submit-answer" class="primary">답변 등록</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

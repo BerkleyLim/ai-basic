@@ -381,3 +381,5 @@ Ollama 목록에는 `bge-m3:latest` 로 나오지만 `ok (bge-m3)` — 이름 �
 ## 다음
 
 → 09 마무리: 세 언어(Spring · Node · Python) 비교 — 같은 지표 이름·헬스 JSON·평가셋으로 나란히 돌려 보기, 그리고 상담원 화면(프론트) 연동. Redis 캐시는 아직 하지 않았다 (README 표).
+
+→ **step10 상담원 화면** (세 언어 공용 하나): [frontend/README.md](../../../frontend/README.md) — nginx 프록시 뒤에서 이 앱의 `/health/ready`·스트림·`done` 을 화면에 붙였다.

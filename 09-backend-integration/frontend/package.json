@@ -1,0 +1,10 @@
+{
+  "name": "support-assistant-web",
+  "private": true,
+  "description": "step10 상담원 화면 — 의존성 없음. 테스트는 Node 내장 테스트 러너(node:test)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "practice": "node --test practice/"
+  }
+}

@@ -9,6 +9,7 @@
 #   Python  http://localhost:8092   /health/ready, /metrics
 #   Prometheus http://localhost:9092  (알림: Alerts 탭 — 07 alerts.yml 그대로)
 #   Grafana    http://localhost:3002  (07 대시보드 그대로, 세 앱이 합쳐서 보인다. 언어별은 Explore 에서 by (lang))
+#   상담원 화면 http://localhost:8093  (step10, nginx 가 정적 파일 + 세 앱 프록시. 화면에 필요한 API 만 연다)
 #
 # 포트를 07(9090/3000)·08(9091/3001) 스택과 겹치지 않게 했다. 앱 포트는 로컬 실행과 같으니 로컬 앱은 먼저 끈다.
 # LLM·임베딩(Ollama)은 GPU 를 쓰려고 Mac 에서 직접 돈다 → 컨테이너에서 host.docker.internal 로 (운영 Linux + NVIDIA 면 vLLM 컨테이너를 여기에)
@@ -53,6 +54,19 @@ services:
       <<: *ai-env
       DATABASE_URL: postgresql://ai:ai@host.docker.internal:5433/ai_basic
     extra_hosts: ["host.docker.internal:host-gateway"]
+
+  web:
+    # step10 상담원 화면: 같은 출처 프록시라 세 앱에 CORS 설정이 없다. frontend/nginx/default.conf.template
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    ports: ["8093:8080"]
+    environment:
+      SPRING_UPSTREAM: spring:8090
+      NODE_UPSTREAM: node:8091
+      PYTHON_UPSTREAM: python:8092
+    volumes:
+      - ./frontend/public:/usr/share/nginx/html:ro
+      - ./frontend/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on: [spring, node, python]   # upstream 이름은 nginx 가 뜰 때 한 번 찾는다 → 컨테이너가 먼저 있어야 한다
 
   prometheus:
     image: prom/prometheus:v3.7.3

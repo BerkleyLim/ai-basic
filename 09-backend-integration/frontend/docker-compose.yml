@@ -1,0 +1,21 @@
+# 상담원 화면만 컨테이너로 (step10) — 세 백엔드는 Mac 에서 직접 띄운 상태 (gradle bootRun · npm run dev · uvicorn)
+#
+#   docker compose -f 09-backend-integration/frontend/docker-compose.yml up -d
+#   → http://localhost:8093
+#
+# 세 앱을 컨테이너로 함께 띄우려면 이 파일 대신 09-backend-integration/docker-compose.yml (web 서비스가 들어 있다)
+# 꺼져 있는 백엔드가 있어도 화면은 뜬다 — 그 백엔드를 고르면 "연결 안 됨"(502) 이 보인다.
+name: support-ai-web
+
+services:
+  web:
+    image: nginxinc/nginx-unprivileged:1.29-alpine   # root 가 아닌 nginx (step09 Docker 원칙과 같게). 태그 고정
+    ports: ["8093:8080"]
+    environment:
+      SPRING_UPSTREAM: host.docker.internal:8090
+      NODE_UPSTREAM: host.docker.internal:8091
+      PYTHON_UPSTREAM: host.docker.internal:8092
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
