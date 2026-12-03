@@ -25,6 +25,16 @@ spring:
         format_sql: true
     show-sql: false
 
+  # step05: 이 앱의 조회 기능을 MCP 서버로 (Spring AI). Streamable HTTP, POST /mcp, @McpTool 자동 스캔
+  ai:
+    mcp:
+      server:
+        name: support-spring
+        # 명시해야 한다: 설정 메타데이터의 기본값은 streamable 인데, 실제로는 예전 SSE 방식(/sse + /mcp/message)으로 떴다 (step05 실측)
+        protocol: STREAMABLE
+        version: 0.5.0
+        instructions: 고객지원 문의와 주문을 조회하는 툴. 조회만 가능하고 수정은 할 수 없다.
+
 # AI 설정
 ai:
   provider: ${AI_PROVIDER:local}       # local(자체 LLM, 기본) | anthropic(비교용)

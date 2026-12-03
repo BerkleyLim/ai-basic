@@ -31,4 +31,4 @@
 | --- | --- |
 | [2026-12-01](2026-12-01.md) | conda 전환, AI 코딩 도구 설정, Ollama 설치, Spring step01b (자체 LLM 초안 API), 실측과 위험 답변 관찰, **Tool Calling · MCP 서버(독립) · Claude Code/Codex 연결 · LangChain 비교** |
 | [2026-12-02](2026-12-02.md) | **03 임베딩 / 벡터 DB** (bge-m3 + pgvector, 권한 필터, HNSW) · Ollama 업그레이드 판단 · **04 RAG** (청킹, 하이브리드 RRF, 출처는 백엔드가, API, 2025→2026 변화) · **05 Agent** (워크플로 vs 에이전트, 사람 승인) · **06 평가/가드레일** (v1→v3 6→10, 회귀·오탐·인젝션) · **07 LLMOps** (지표·알림·k6·장애 훈련·모델 교체) · **08 통합** (서비스 한 벌 + Docker, 통합 버그 4개) · **Spring step02** + spring-practice |
-| [2026-12-03](2026-12-03.md) | **Spring step03** 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) · **09 구조** (Spring·Node·Python 언어별) · **Node · Python step00~03** (병렬) · Spring step04 · 세 언어로 찾은 버그 4개 |
+| [2026-12-03](2026-12-03.md) | **Spring step03** 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) · **09 구조** (Spring·Node·Python 언어별) · **Node · Python step00~03** (병렬) · Spring step04 (업무 규칙은 코드) · **step05 MCP 서버** (Claude Code 연결) · SSE 오판 되돌림 |

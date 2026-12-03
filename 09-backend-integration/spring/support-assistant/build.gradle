@@ -24,6 +24,8 @@ dependencies {
 
 	// AI: Anthropic Java SDK (step01~)
 	implementation 'com.anthropic:anthropic-java:3.14.0'
+	// step05: 이 앱의 조회 기능을 MCP 서버로 노출 (Streamable HTTP /mcp). Spring AI 2.1.0 = Spring Boot 4.2.0 기준 빌드
+	implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc:2.1.0'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
 	annotationProcessor 'org.projectlombok:lombok'
