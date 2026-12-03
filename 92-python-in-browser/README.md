@@ -1,7 +1,7 @@
 # 92. 번외: 브라우저에서 Python 실행 (Pyodide / WebAssembly)
 
 > 서버 없이 **브라우저 안에서** Python + numpy 를 돌린다. 가벼운 전처리·간단 추론·교육 데모용. LLM 은 여전히 서버(vLLM)다.
-> 레벨: 🔵 참조 (알아만 두면 되는 것) · 예상 시간: 1시간 · 선행: [91-foundations/01 Python](../91-foundations/01-python-for-java-node/), [91-foundations/02 수학](../91-foundations/02-math/) 코사인 · 상태: ✅ 완료 (html 은 브라우저 미검증, 아래 "실행 & 확인" 참고)
+> 레벨: 🔵 참조 (알아만 두면 되는 것) · 예상 시간: 1시간 · 선행: [91-foundations/01 Python](../91-foundations/01-python-for-java-node/), [91-foundations/02 수학](../91-foundations/02-math/) 코사인 · 상태: ✅ 완료 (Chrome 실측 포함)
 
 ## 왜 운영자가 알아야 하나
 
@@ -110,7 +110,7 @@ flowchart LR
 
 → numpy 버전이 달라도(2.5.5 vs 2.0.2) 순위·점수·확률이 모두 같다. 숫자 표기만 다르다 (Python `0.0` / JS `0`).
 
-- **브라우저 미검증**: `pyodide_demo.html` 자체(스크립트 로드, 버튼, 화면 표시)는 실제 브라우저에서 열어 보지 않았다. 같은 Pyodide 버전·같은 계산 코드·같은 `toJs` 변환을 Node 에서는 확인했다. 브라우저에서 열어 위 숫자와 같은지 확인할 것.
+- **브라우저 확인 (Chrome, 2026-12-03)**: 화면에 `준비 완료: Pyodide 0.27.7, Python 3.12.7, numpy 2.0.2 · 로딩 5.8초`, "샘플 3건 한 번에" 결과가 위 Node 결과와 숫자까지 같다 (0.6299 / 52.5%, 0.6325·0.4243 / 83.2%, 0.866 / 19.8%). 콘솔 오류 없음.
 - 로딩 시간은 네트워크와 PC 에 따라 크게 다르다 (첫 방문 수 초~수십 초, 캐시 후 수 초).
 
 ## 실습 과제
