@@ -2,6 +2,8 @@ package com.example.assistant.assistant;
 
 import com.example.assistant.ai.LlmServerException;
 import com.example.assistant.ai.LlmUnavailableException;
+import com.example.assistant.assistant.classify.ClassificationDto;
+import com.example.assistant.assistant.classify.ClassificationService;
 import com.example.assistant.common.AiResponseException;
 import com.example.assistant.common.NotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,19 @@ public class AssistantController {
     private static final long STREAM_TIMEOUT_MS = 180_000;   // LLM 생성 타임아웃(120s)보다 길게
 
     private final AssistantService assistantService;
+    private final ClassificationService classificationService;
+
+    /** step03: 문의 자동 분류 (카테고리·긴급도·근거) → 저장 */
+    @PostMapping("/tickets/{ticketId}/classify")
+    public ClassificationDto classify(@PathVariable Long ticketId) {
+        return classificationService.classify(ticketId);
+    }
+
+    /** step03: 저장된 분류 결과 조회 (LLM 안 부름) */
+    @GetMapping("/tickets/{ticketId}/classification")
+    public ClassificationDto classification(@PathVariable Long ticketId) {
+        return classificationService.get(ticketId);
+    }
 
     /** step01: 상담원 화면의 "답변 초안 만들기" 버튼 (한 번에) */
     @PostMapping("/tickets/{ticketId}/draft")

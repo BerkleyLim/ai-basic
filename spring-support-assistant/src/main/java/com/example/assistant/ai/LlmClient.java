@@ -26,8 +26,15 @@ public interface LlmClient {
         return result;
     }
 
-    /** 요청: system 프롬프트 + 사용자 메시지 (멀티턴은 이후 step 에서 확장) */
-    record LlmRequest(String system, String userMessage) {
+    /**
+     * 요청: system 프롬프트 + 사용자 메시지 (+ 선택: 응답 JSON 스키마, step03).
+     * jsonSchema 가 있으면 자체 LLM 구현체는 response_format=json_schema 로 보내 **스키마에 맞는 JSON 만** 나오게 한다
+     * (Ollama / vLLM 의 구조화 출력). 없으면 일반 텍스트.
+     */
+    record LlmRequest(String system, String userMessage, java.util.Map<String, Object> jsonSchema) {
+        public LlmRequest(String system, String userMessage) {
+            this(system, userMessage, null);
+        }
     }
 
     /** 응답: 제공자와 무관한 공통 형태 */

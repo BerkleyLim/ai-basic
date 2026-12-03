@@ -70,7 +70,8 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
                 List.of(new Message("system", request.system()),
                         new Message("user", request.userMessage())),
                 props.maxTokens(),
-                false
+                false,
+                responseFormat(request)
         );
 
         long started = System.currentTimeMillis();
@@ -174,6 +175,16 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
         return new LlmResult(text.toString(), toFinishReason(finish[0]), props.model(), tokens[0], tokens[1]);
     }
 
+    /**
+     * step03: 구조화 출력. 스키마가 있으면 OpenAI 호환 response_format 으로 보낸다.
+     * Ollama 는 이 스키마로 **생성 자체를 제한**한다 (문법 기반 디코딩). 그래도 백엔드는 결과를 다시 검증한다.
+     */
+    private static Map<String, Object> responseFormat(LlmRequest request) {
+        if (request.jsonSchema() == null) return null;
+        return Map.of("type", "json_schema",
+                "json_schema", Map.of("name", "result", "strict", true, "schema", request.jsonSchema()));
+    }
+
     private static FinishReason toFinishReason(String finishReason) {
         if (finishReason == null) return FinishReason.OTHER;
         return switch (finishReason) {
@@ -186,11 +197,13 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
 
     // ---- OpenAI 호환 API 요청/응답 JSON (필요한 필드만) ----
 
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     record ChatRequest(
             String model,
             List<Message> messages,
             @JsonProperty("max_tokens") long maxTokens,
-            boolean stream
+            boolean stream,
+            @JsonProperty("response_format") Map<String, Object> responseFormat   // step03 (없으면 안 보냄)
     ) {
     }
 
