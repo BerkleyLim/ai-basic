@@ -26,6 +26,7 @@ python -m pytest                                           # 전부
 | --- | --- | --- | --- | --- |
 | 02 | `SseChunkParser` — OpenAI 호환 스트리밍(SSE) 한 줄 해석 | 6개 | `app/ai/openai_compatible.py` 의 `stream()` | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6) |
 | 03 | `classification_parser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `app/assistant/classify/service.py` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
+| 04 | `order_facts.fact` — 주문 → 사실 문장. 경과일·무료 취소·환불 기간 (**업무 규칙은 코드로**) | 5개 | `app/assistant/order/facts.py` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 
 > Spring 연습장 step02 는 TODO 상태에서 6개 중 5개가 실패한다 ("무시할 줄" 테스트는 빈 구현도 통과). Python 판은 그 테스트에 "data 줄은 None 이 아니어야" 를 한 줄 더 넣어서 TODO 상태에서 6개 모두 실패한다.
 
@@ -39,3 +40,6 @@ python -m pytest                                           # 전부
 | `JacksonException` | `json.JSONDecodeError` |
 | `switch` 식 | `match` 문 (`case "HIGH" \| "높음":`) |
 | `Enum.valueOf(name)` (없으면 IllegalArgumentException) | `Category("REFUND")` (없으면 ValueError) |
+| `ChronoUnit.DAYS.between(a, b)` | `(b - a).days` (`date` 끼리 빼면 `timedelta`) |
+| `switch` 식 (enum 빠지면 컴파일 에러) | `match` (빠져도 조용히 지나감 → 끝에 `raise`) |
+| `record Order(...)` | `@dataclass(frozen=True) class Order` |

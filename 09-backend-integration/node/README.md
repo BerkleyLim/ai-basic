@@ -17,7 +17,9 @@
 | [01](support-assistant/steps/step01-llm-draft.md) | LLM 답변 초안 + LLM 교체 구조 (01·01b 합본) | `LlmClient` 인터페이스, `fetch` + undici `Agent` 타임아웃 (내장 fetch 300초 함정), 에러 → 503/502/422 | | ✅ |
 | [02](support-assistant/steps/step02-sse-streaming.md) | 초안 스트리밍 (SSE, TTFT) | `ReadableStream` + `TextDecoder` 줄 자르기, 이벤트 루프, 연결 끊김 → LLM 취소 | step02 `SseChunkParser` (6개) | ✅ |
 | [03](support-assistant/steps/step03-classification.md) | 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) | `as const` 유니온 = enum, `withTransaction` = `TransactionTemplate` | step03 `ClassificationParser` (5개) | ✅ |
-| 04~09 | 주문 조회 워크플로, MCP, 문서 등록, RAG, 평가, 운영 | | | 📝 |
+| [04](support-assistant/steps/step04-order-facts.md) | 주문 조회 워크플로 + 업무 규칙은 코드 (`orderFacts`) | DATE 를 문자열로 (pg 기본값이면 하루 밀림 실측), 오늘 날짜 = 함수 주입, `Record<Status, …>` 완전성 검사 | step04 `orderFacts` (5개) | ✅ |
+| [05](support-assistant/steps/step05-mcp-server.md) | 조회 기능을 MCP 서버로 (`POST /mcp`, 툴 4개, 조회 전용) | `@modelcontextprotocol/sdk` 1.32.2 `registerTool` + zod 스키마, stateless Streamable HTTP, Host 헤더 검사 | | ✅ |
+| 06~09 | 문서 등록, RAG, 평가, 운영 | | | 📝 |
 
 ## 실행
 
@@ -29,7 +31,7 @@ ollama pull qwen2.5:7b
 # 1. 완성본
 cd 09-backend-integration/node/support-assistant
 npm install
-npm run dev                     # http://localhost:8091 (tsx watch: 저장하면 재시작)
+npm run dev                     # http://localhost:8091 (tsx watch: 저장하면 재시작), MCP: POST /mcp
 npm test                        # vitest (LLM·DB 없이)
 npm run typecheck               # tsc --noEmit
 
@@ -42,7 +44,7 @@ npx vitest run test/step02      # 처음엔 빨간불이 정상
 - Node **20.19 이상** (vitest 4 요구). 확인한 버전: Node 20.20.1, npm 10.8.2.
 - 환경 변수 (모두 선택, 기본값 있음): `PORT=8091`, `DATABASE_URL=postgres://ai:ai@localhost:5433/ai_basic`, `LOCAL_LLM_BASE_URL=http://localhost:11434/v1`, `LOCAL_LLM_MODEL=qwen2.5:7b`, `LOCAL_LLM_TIMEOUT_MS=120000`, `LOCAL_LLM_API_KEY` (vLLM `--api-key` 일 때만)
 - `.env` 는 읽지 않는다. 운영(vLLM)으로 바꿀 때는 `LOCAL_LLM_BASE_URL=http://<gpu-server>:8000/v1` 만 바꾼다.
-- DB 는 Spring 과 같은 `ai_basic` 이지만 **스키마를 `support_node` 로 분리** → 두 앱을 동시에 띄워도 데이터가 섞이지 않는다. 시작할 때 테이블이 없으면 만들고 샘플 문의 3건을 넣는다.
+- DB 는 Spring 과 같은 `ai_basic` 이지만 **스키마를 `support_node` 로 분리** → 두 앱을 동시에 띄워도 데이터가 섞이지 않는다. 시작할 때 테이블이 없으면 만들고 샘플 문의 3건·주문 3건을 넣는다.
 
 ## Spring ↔ Node 대응표
 
@@ -66,6 +68,10 @@ npx vitest run test/step02      # 처음엔 빨간불이 정상
 | `Optional<Chunk>` | `Chunk \| null` | |
 | `default` 인터페이스 메서드 | 선택 메서드 `stream?()` + `streamOrOnce()` 함수 | TS 인터페이스에는 구현이 없다 |
 | JUnit 5 + AssertJ | vitest (`describe` / `it` / `expect`) | |
+| `LocalDate` + `ChronoUnit.DAYS.between` | `'YYYY-MM-DD'` 문자열 + `daysBetween` (UTC 자정) | pg DATE 파서를 문자열로 → [step04](support-assistant/steps/step04-order-facts.md) |
+| `Clock` Bean | `type Today = () => string` 생성자 주입 | 테스트에서 `() => '2026-12-03'` |
+| `@McpTool` + 자동 스캔 | `server.registerTool(name, { inputSchema: zod }, fn)` | 손으로 등록 → [step05](support-assistant/steps/step05-mcp-server.md) |
+| `spring.ai.mcp.server.protocol: STREAMABLE` | `app.use('/mcp', mcpRouter(...))` + `StreamableHTTPServerTransport` | 엔드포인트가 코드에 보인다 |
 
 ## 구조 (완성본)
 
@@ -75,12 +81,15 @@ support-assistant/src/
 ├── db/pool.ts            풀, withTransaction
 ├── common/               에러 클래스, 에러 미들웨어, 경로 변수 검사
 ├── ticket/               기존 서비스 (step00) — AI 를 모른다
+├── order/                기존 주문 시스템 흉내 (step04, 조회 전용, support_node.customer_order) — AI 를 모른다
 ├── ai/                   LlmClient 인터페이스, 에러, local/ (OpenAI 호환 클라이언트, SSE 파서)
-└── assistant/            AI 기능 (step01~) — ticket 옆에 붙인다
-    └── classify/         step03 분류 (옆 테이블 support_node.ticket_classification)
+└── assistant/            AI 기능 (step01~) — ticket 옆에 붙인다. clock.ts = 오늘 날짜 (step04)
+    ├── classify/         step03 분류 (옆 테이블 support_node.ticket_classification)
+    ├── order/            step04 orderFacts (업무 규칙, 순수 함수)
+    └── mcp/              step05 MCP 툴 4개 + POST /mcp 라우터
 ```
 
-의존 방향은 Spring 과 같다: `assistant → ticket`, `assistant → ai`. **`ticket` 은 `assistant` 를 모른다.**
+의존 방향은 Spring 과 같다: `assistant → ticket`, `assistant → order`, `assistant → ai`. **`ticket`·`order` 는 `assistant` 를 모른다.**
 
 ## Spring 과 다른 점 (의도한 것)
 
@@ -89,3 +98,6 @@ support-assistant/src/
 - **스트리밍 타임아웃은 "조각 사이 최대 대기"** (idle). 전체 시간에 걸면 긴 답변이 중간에 잘린다.
 - 시간은 `TIMESTAMPTZ` → JSON 에 `...Z` (UTC). Spring 은 `LocalDateTime` (시간대 없음).
 - 분류 저장은 `INSERT ... ON CONFLICT DO UPDATE` 한 문장 (Spring 은 조회 후 save).
+- 스트리밍 `done` 이벤트에 `orderFacts` 도 보낸다 (step04, Spring 은 model·토큰 수만).
+- `/mcp` 는 Host 헤더가 localhost 일 때만 받는다 (step05, DNS rebinding 방어. SDK 기본값과 같음).
+- 배송완료인데 배송완료일이 비어 있으면 Spring 은 NPE, Node 는 "담당자 확인 필요" 문장 (`string | null` 이라 컴파일러가 확인을 강제).

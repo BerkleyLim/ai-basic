@@ -14,24 +14,27 @@
 | 01 | LLM 답변 초안 + LLM 교체 구조 (자체 LLM 기본) | [step01](support-assistant/steps/step01-llm-draft.md) | | ✅ |
 | 02 | 초안 스트리밍 (SSE, TTFT) | [step02](support-assistant/steps/step02-sse-streaming.md) | [step02](practice/README.md) SSE 한 줄 해석기 (6개) | ✅ |
 | 03 | 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) | [step03](support-assistant/steps/step03-classification.md) | [step03](practice/README.md) 분류 JSON 검증기 (5개) | ✅ |
-| 04~09 | 주문 조회, MCP, 문서 등록, RAG, 평가, 운영 | | | 📝 |
+| 04 | 주문 조회를 붙인 정확한 초안 (워크플로, **업무 규칙은 코드**) | [step04](support-assistant/steps/step04-order-facts.md) | [step04](practice/README.md) 주문 사실 업무 규칙 (5개) | ✅ |
+| 05 | 이 앱의 조회 기능을 MCP 서버로 (같은 앱·포트, Streamable HTTP `/mcp`) | [step05](support-assistant/steps/step05-mcp-server.md) | | ✅ |
+| 06~09 | 문서 등록, RAG, 평가, 운영 | | | 📝 |
 
 ## 실행
 
 ```bash
 docker compose up -d --wait                  # 저장소 루트: PostgreSQL :5433
 brew services start ollama                   # 자체 LLM (qwen2.5:7b)
-conda activate ai-basic                      # venv 아님 (fastapi, uvicorn, psycopg, httpx, pytest 포함)
+conda activate ai-basic                      # venv 아님 (fastapi, uvicorn, psycopg, httpx, pytest, mcp 포함)
 
 cd 09-backend-integration/python/support-assistant
 uvicorn app.main:app --port 8092             # Spring 8090, Node 8091, Python 8092
 # → http://localhost:8092/docs  (Swagger UI 기본 제공)
+# → http://localhost:8092/mcp   (step05: MCP Streamable HTTP, 같은 포트)
 
 python -m pytest                             # 단위 테스트 (DB·LLM 없이)
 cd ../practice && python -m pytest           # 연습장 채점 (처음엔 빨간불이 정상)
 ```
 
-- DB: Spring 과 같은 `ai_basic` DB, 스키마만 **`support_py`** (Spring `support` 와 섞이지 않게). 앱 시작 때 테이블 생성 + 샘플 문의 3건.
+- DB: Spring 과 같은 `ai_basic` DB, 스키마만 **`support_py`** (Spring `support` 와 섞이지 않게). 앱 시작 때 테이블 생성 + 샘플 문의 3건 + 샘플 주문 3건 (step04).
 - 환경변수 (기본값은 Spring 과 같음): `LOCAL_LLM_BASE_URL`(http://localhost:11434/v1), `LOCAL_LLM_MODEL`(qwen2.5:7b), `LOCAL_LLM_TIMEOUT`(120초), `LOCAL_LLM_MAX_TOKENS`(2048), `LOCAL_LLM_API_KEY`(vLLM `--api-key` 일 때만), `DATABASE_URL`.
 - `.env` 는 읽지 않는다 (자체 LLM 은 키가 필요 없다).
 
@@ -44,12 +47,13 @@ support-assistant/
 │   ├── dependencies.py     Depends 용 객체 조립 (= @Configuration/@Bean)
 │   ├── common/             config(환경변수), db(연결), errors(예외 → ProblemDetail)
 │   ├── ticket/             기존 서비스 (step00) — AI 를 모른다
+│   ├── order/              기존 주문 시스템 흉내 (step04, 조회 전용)
 │   ├── ai/                 LlmClient, OpenAiCompatibleLlmClient(httpx), SseChunkParser
-│   └── assistant/          AI 기능 (step01~): 초안, 스트리밍, classify/ (step03)
+│   └── assistant/          AI 기능 (step01~): 초안, 스트리밍, classify/ (03), order/facts (04), mcp/tools (05)
 ├── tests/                  pytest (파서, LLM 클라이언트 MockTransport, API 계층 가짜 주입)
 └── steps/                  step 문서
 practice/
-├── step02/, step03/        TODO 파일
+├── step02/ ~ step04/       TODO 파일
 ├── tests/                  채점기 (고치지 않는다)
 └── solutions/              정답 (pytest 수집 대상 아님)
 ```
@@ -75,6 +79,8 @@ practice/
 | `SseEmitter` + 가상 스레드 | `StreamingResponse` + 동기 제너레이터 (스레드 풀) | |
 | Tomcat 워커 스레드 | `def` 핸들러 → AnyIO 스레드 풀 (기본 40) | `async def` 는 이벤트 루프 |
 | JUnit 5 + AssertJ | pytest (`assert`) | 한글 함수 이름도 된다 |
+| `Clock` Bean (step04) | `today: Callable[[], date] = date.today` 주입 | 테스트는 `lambda: date(2026, 12, 3)` |
+| Spring AI `@McpTool` + 자동 설정 (step05) | `mcp` SDK `@mcp_server.tool()` + 라우트·세션 관리자를 직접 붙임 | 없는 데이터: Spring 은 예외 메시지 그대로, Python 은 `ToolError` 로 감싸야 보인다 |
 | `Optional<Chunk>` | `Chunk \| None` | |
 | enum | `StrEnum` | |
 

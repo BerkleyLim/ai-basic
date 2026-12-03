@@ -28,6 +28,7 @@ npm run typecheck                # tsc --noEmit (타입 오류도 확인)
 | --- | --- | --- | --- | --- |
 | 02 | `SseChunkParser` — OpenAI 호환 스트리밍(SSE) 한 줄 해석 | 6개 | `src/ai/local/openAiCompatibleLlmClient.ts` 의 `stream()` | ✅ 정답 검증 (TODO 5/6 실패 → 정답 6/6) |
 | 03 | `ClassificationParser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `src/assistant/classify/classificationService.ts` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
+| 04 | `orderFacts` — 주문 → 사실 문장. 경과일·무료 취소·환불 기간 = **업무 규칙은 코드** (오늘 날짜를 인자로) | 5개 | `src/assistant/order/orderFacts.ts` (초안 프롬프트의 `<orders>`) | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
 
 ## Java 와 다르게 쓰는 것 (이 연습에서 만나는 TS 문법)
 
@@ -39,3 +40,6 @@ npm run typecheck                # tsc --noEmit (타입 오류도 확인)
 | `node.isString()` | `typeof x === 'string'` |
 | `catch (JacksonException e)` | `try { JSON.parse(...) } catch { ... }` (`JSON.parse` 는 `SyntaxError`) |
 | `assertThatThrownBy(...).isInstanceOf(X.class)` | `expect(() => ...).toThrow(X)` |
+| `LocalDate` / `ChronoUnit.DAYS.between` | `'YYYY-MM-DD'` 문자열 + `daysBetween` (UTC 자정으로 읽어 빼기). `Date` 는 시각이라 시간대가 끼어든다 |
+| `switch` 식 + `yield` | `switch` 문 + `return`. `case` 를 다 쓰면 TS 가 "끝에 return 없음" 을 따지지 않는다 (완전성 검사) |
+| `deliveredAt` null → 실행 중 NPE | `string \| null` → `null` 확인 없이 쓰면 **컴파일 오류** |

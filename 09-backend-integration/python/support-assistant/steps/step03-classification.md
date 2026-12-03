@@ -157,4 +157,4 @@ docker exec ai-basic-postgres psql -U ai -d ai_basic -c "SELECT ticket_id, categ
 
 ## 다음
 
-→ Step 04. 주문 조회를 붙인 정확한 초안 (DESIGN.md: **워크플로**로, 검색어에 주문 상태) — 📝
+→ [Step 04](step04-order-facts.md). 주문 조회를 붙인 정확한 초안 (DESIGN.md: **워크플로**로, 업무 규칙은 코드로)

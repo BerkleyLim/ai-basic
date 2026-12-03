@@ -5,7 +5,7 @@
  *   npm install
  *   npm run dev          # http://localhost:8091
  *
- * 순서: 설정 → DB 풀 → 테이블 준비 + 샘플 문의 → LLM 클라이언트 → Express 앱 → listen
+ * 순서: 설정 → DB 풀 → 테이블 준비 + 샘플 문의·주문 → LLM 클라이언트 → Express 앱 → listen
  */
 import { createLlmClient } from './ai';
 import { createApp } from './app';
@@ -13,6 +13,8 @@ import { initClassificationSchema } from './assistant/classify/classificationRep
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
 import { log } from './log';
+import { initOrderSchema, OrderRepository } from './order/orderRepository';
+import { seedOrders } from './order/orderSeed';
 import { initTicketSchema, TicketRepository } from './ticket/ticketRepository';
 import { seedTickets } from './ticket/ticketSeed';
 
@@ -24,6 +26,9 @@ await initTicketSchema(pool);
 await seedTickets(new TicketRepository(pool));
 // step03: AI 기능의 옆 테이블
 await initClassificationSchema(pool);
+// step04: 기존 주문 시스템 흉내 (조회 전용 샘플, = OrderDataInitializer)
+await initOrderSchema(pool);
+await seedOrders(new OrderRepository(pool));
 
 const llmClient = createLlmClient(config.ai);
 const app = createApp(pool, llmClient);
@@ -31,7 +36,7 @@ const app = createApp(pool, llmClient);
 const server = app.listen(config.port, () => {
   log.info(
     `support-assistant (node) http://localhost:${config.port} ` +
-      `llm=${config.ai.provider} model=${config.ai.local.model} baseUrl=${config.ai.local.baseUrl} timeoutMs=${config.ai.local.timeoutMs}`,
+      `mcp=POST /mcp llm=${config.ai.provider} model=${config.ai.local.model} baseUrl=${config.ai.local.baseUrl} timeoutMs=${config.ai.local.timeoutMs}`,
   );
 });
 

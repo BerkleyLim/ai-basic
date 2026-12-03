@@ -8,6 +8,13 @@ import pg from 'pg';
  */
 pg.types.setTypeParser(pg.types.builtins.INT8, (value) => Number.parseInt(value, 10));
 
+/**
+ * step04: DATE 는 **문자열 'YYYY-MM-DD' 그대로** 받는다 (= Java LocalDate, 시간대 없는 날짜).
+ * pg 기본값은 DATE 를 JS Date(서버 시간대 자정)로 바꾸는데, JSON 으로 내보내면 toISOString() 이 UTC 로 옮겨서
+ * 한국 시간에서는 '2026-10-03T15:00:00.000Z' — **하루 전 날짜**처럼 보인다. 날짜 계산은 orderFacts 가 문자열로 한다.
+ */
+pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value);
+
 export function createPool(databaseUrl: string): pg.Pool {
   return new pg.Pool({
     connectionString: databaseUrl,

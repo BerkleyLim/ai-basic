@@ -1,10 +1,10 @@
-"""step01~03: API 계층 (예외 → HTTP 상태, SSE 이벤트 모양). DB·LLM 대신 가짜를 Depends 로 끼운다
+"""step01~04: API 계층 (예외 → HTTP 상태, SSE 이벤트 모양). DB·LLM 대신 가짜를 Depends 로 끼운다
 (Spring 의 @WebMvcTest + @MockBean 자리). TestClient 를 with 없이 쓰면 lifespan(DB 초기화)이 안 돈다.
 
 실행: python -m pytest tests/test_assistant_api.py
 """
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi.testclient import TestClient
 
@@ -15,6 +15,7 @@ from app.assistant.sse import sse_event
 from app.common.errors import NotFoundError
 from app.dependencies import get_assistant_service, get_ticket_service
 from app.main import app
+from app.order.models import OrderResponse, OrderStatus
 from app.ticket.models import TicketResponse
 
 
@@ -26,19 +27,41 @@ class FakeTickets:
                               status="OPEN", answer=None, createdAt=datetime(2026, 12, 1))
 
 
+class FakeOrders:
+    """step04: 기존 주문 시스템 자리 (조회만)"""
+    def __init__(self):
+        self.called_with: list[str] = []
+
+    def find_by_customer(self, customer_name: str) -> list[OrderResponse]:
+        self.called_with.append(customer_name)
+        return [OrderResponse(orderId=1001, customerName=customer_name, item="무선 이어폰", quantity=1,
+                              status=OrderStatus.DELAYED, orderedAt=date(2026, 11, 21), deliveredAt=None,
+                              carrierNote="물류센터 출고 지연")]
+
+
+FACT_1001 = "주문 1001 (무선 이어폰 1개, 배송 지연): 결제 후 12일째 미출고 → 7일이 지나 **배송비 없이 주문 취소 가능**"
+
+
 class FakeLlm(LlmClient):
     def __init__(self, finish=FinishReason.STOP, error: Exception | None = None):
         self.finish, self.error = finish, error
+        self.last: LlmRequest | None = None
 
     def generate(self, request: LlmRequest) -> LlmResult:
+        self.last = request
         if self.error:
             raise self.error
         assert "<ticket>" in request.user_message     # 사용자 입력은 태그로 감싼다
         return LlmResult("안녕하세요,\n 고객님", self.finish, "fake", 3, 4)
 
 
+def service(llm: LlmClient, tickets=None, orders=None) -> AssistantService:
+    # 오늘 날짜 고정 (Spring: Clock.fixed). 날짜가 바뀌어도 테스트가 안 깨진다
+    return AssistantService(tickets or FakeTickets(), orders or FakeOrders(), llm, today=lambda: date(2026, 12, 3))
+
+
 def api(llm: LlmClient) -> TestClient:
-    app.dependency_overrides[get_assistant_service] = lambda: AssistantService(FakeTickets(), llm)
+    app.dependency_overrides[get_assistant_service] = lambda: service(llm)
     app.dependency_overrides[get_ticket_service] = lambda: FakeTickets()
     return TestClient(app)
 
@@ -50,7 +73,8 @@ def teardown_function():
 def test_초안_200():
     r = api(FakeLlm()).post("/assistant/tickets/1/draft")
     assert r.status_code == 200
-    assert r.json() == {"ticketId": 1, "draft": "안녕하세요,\n 고객님", "model": "fake", "inputTokens": 3, "outputTokens": 4}
+    assert r.json() == {"ticketId": 1, "draft": "안녕하세요,\n 고객님", "model": "fake", "inputTokens": 3, "outputTokens": 4,
+                        "orderFacts": [FACT_1001]}   # step04: "환불 문의" → 주문 관련 → 코드가 계산한 사실
 
 
 def test_없는_문의_404_ProblemDetail():
@@ -87,3 +111,28 @@ def test_스트리밍_없는_문의는_200_후_error_이벤트():
 
 def test_sse_줄바꿈과_앞_공백_보존():
     assert sse_event("token", " 김민수\n님") == "event: token\ndata:  김민수\ndata: 님\n\n"
+
+
+# ---- step04: 주문 문의일 때만 주문 사실 (워크플로) ----
+
+class LoginTickets(FakeTickets):
+    def get(self, ticket_id: int) -> TicketResponse:
+        return TicketResponse(id=2, customerName="이지은", title="로그인 오류", content="비밀번호를 바꾼 뒤 로그인이 안 됩니다",
+                              status="OPEN", answer=None, createdAt=datetime(2026, 12, 1))
+
+
+def test_주문_문의면_orders_태그로_사실을_넘긴다():
+    llm, orders = FakeLlm(), FakeOrders()
+    r = service(llm, orders=orders).draft(1)
+    assert orders.called_with == ["김민수"]                         # 문의의 고객 이름으로 조회
+    assert r.orderFacts == [FACT_1001]
+    assert llm.last.user_message.startswith(f"<orders>\n{FACT_1001}\n</orders>\n<ticket>\n")
+    assert "날짜를 다시 계산하지 말고" in llm.last.system
+
+
+def test_주문과_무관한_문의는_주문을_조회하지_않는다():
+    llm, orders = FakeLlm(), FakeOrders()
+    r = service(llm, tickets=LoginTickets(), orders=orders).draft(2)
+    assert orders.called_with == []                                # 08 통합: 로그인 문의에 배송 안내가 섞였던 문제
+    assert r.orderFacts == []
+    assert "<orders>" not in llm.last.user_message

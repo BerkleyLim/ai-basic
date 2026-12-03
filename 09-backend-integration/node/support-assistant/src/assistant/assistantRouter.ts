@@ -19,7 +19,7 @@ export function assistantRouter(assistantService: AssistantService, classificati
   /**
    * step02: 같은 기능을 스트리밍(SSE)으로. 글자가 생기는 대로 화면에 흘린다.
    *   event: token  data: 글자 조각        (여러 번)
-   *   event: done   data: {"model":..., "inputTokens":..., "outputTokens":...}
+   *   event: done   data: {"model":..., "inputTokens":..., "outputTokens":..., "orderFacts":[...]}
    *   event: error  data: {"message": "..."} (이미 200 으로 응답을 시작했으므로 HTTP 상태 대신 이벤트로 알린다)
    *
    * Spring 은 가상 스레드 하나가 이 요청을 끝까지 맡는다. Node 는 스레드 하나(이벤트 루프)가
@@ -37,7 +37,13 @@ export function assistantRouter(assistantService: AssistantService, classificati
 
     try {
       const result = await assistantService.streamDraft(ticketId, (token) => sendEvent(res, 'token', token), cancel.signal);
-      sendEvent(res, 'done', { model: result.model, inputTokens: result.inputTokens, outputTokens: result.outputTokens });
+      // step04: orderFacts 도 같이 (Spring 판 done 에는 없다 — 스트리밍 화면에서도 근거를 보여 주려고 Node 에서 추가)
+      sendEvent(res, 'done', {
+        model: result.model,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        orderFacts: result.orderFacts,
+      });
     } catch (err) {
       if (err instanceof LlmCancelledError || cancel.signal.aborted) {
         log.info(`stream client disconnected ticket=${ticketId} (LLM 호출 취소)`);
