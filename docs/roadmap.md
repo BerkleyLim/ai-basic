@@ -231,7 +231,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 08 통합 | 서비스 한 벌 + Docker(앱·DB·모니터링), 검색어 개선, 통합 버그 4개 수정, 설계서(DESIGN.md) ✅ (2026-12-02) |
 | Node.js (TypeScript) | 📝 계획 |
 
-학습 기록: [docs/til/](til/README.md) (날짜별, TIL = Today I Learned). 최근: [2026-12-02](til/2026-12-02.md)
+학습 기록: [docs/til/](til/README.md) (날짜별, TIL = Today I Learned). 최근: [2026-12-03](til/2026-12-03.md)
 
 ## 남은 일 / 결정 대기
 
@@ -260,6 +260,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | NoDocRateHigh 임계값 | 📝 | 요청 적을 때 비율 알림이 흔들림 → 최소 요청 수 조건 추가 |
 | 문서 작성 규칙 | 📝 | 고객 안내 문서에 상담원 지침을 섞지 않기 (08 관찰 4), 단체 주문 등 문서 공백 채우기 |
 | Docker Desktop 종료 2회 | ❓ 확인 필요 | 2026-12-02 19:3x, 19:54 정상 종료 요청(POST /shutdown). 이 세션·90-extra 세션 아님 → 사용자 확인 |
-| 다음 진행 | 📝 | Spring step04~09 (DESIGN.md 대로, 완성본 + 연습장) → Node.js + TypeScript (`09-backend-integration/node/`) |
+| 09 Node · Python | 🔸 진행 중 | step00~03 병렬 작업 (Node 8091 / Python 8092, DB schema `support_node` / `support_py`) |
+| 다음 진행 | 📝 | Spring step04~09 (DESIGN.md 대로) → Node · Python 도 같은 step 번호로 |
 | 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, ~~92 html 브라우저 확인~~ ✅ 12-03, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |
