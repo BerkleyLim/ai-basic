@@ -122,7 +122,7 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 | [01b](steps/step01b-llm-provider.md) | **LLM 교체 구조** (자체 LLM 기본 ↔ Claude) | `LlmClient` 인터페이스, Ollama(OpenAI 호환) 어댑터, `ai.provider` 설정 | (보충) 공공기관 환경 | ✅ |
 | [02](steps/step02-sse-streaming.md) | 초안 스트리밍 | SSE (`SseEmitter`), 가상 스레드, TTFT 로그 · 실습: [연습장 step02](../practice/README.md) | 상담원 화면 UX | ✅ |
 | [03](steps/step03-classification.md) | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력(JSON 스키마) → 검증 → 옆 테이블 저장, `TransactionTemplate` · 실습: [연습장 step03](../practice/README.md) | (보충) 평가셋 | ✅ |
-| 04 | 주문 조회 툴로 정확한 초안 | Tool Calling 루프 | "문의 조회"를 툴로 | 📝 |
+| [04](steps/step04-order-facts.md) | 주문 조회를 붙인 정확한 초안 | **워크플로**(Tool Calling 대신, 05 실측 근거) + **업무 규칙은 코드**(`OrderFacts`, `Clock`) · 실습: [연습장 step04](../practice/README.md) | "문의 조회"를 툴로 → 워크플로로 변경 | 🔸 |
 | 05 | 이 앱의 기능을 MCP 서버로 노출 | MCP (Claude Code / Desktop 에서 문의 조회) | "문의 조회 / 문서 검색"을 툴로 | 📝 |
 | 06 | FAQ 문서 등록 | 청킹, 임베딩, pgvector (`rag` 스키마) | "문서 등록은 별도", `rag.chunks` | 📝 |
 | 07 | 문서 검색 기반 초안 + 출처 | RAG, 권한 필터, 출처는 백엔드가 | 결론 · 아키텍처 1~3번 | 📝 |

@@ -1,0 +1,40 @@
+"""의존성 조립 (Spring 의 @Configuration + @Bean, 생성자 주입).
+
+라우터는 `Depends(get_xxx)` 로 받기만 한다. lru_cache = 한 번만 만들어 공유 (싱글톤 Bean).
+테스트에서는 `app.dependency_overrides[get_llm_client] = lambda: FakeLlm()` 처럼 바꿔 끼운다 (@MockBean 자리).
+
+LLM 구현체 선택 = Spring 의 @ConditionalOnProperty(ai.provider). 지금은 자체 LLM 하나뿐이라 분기 없이 둔다.
+"""
+
+from functools import lru_cache
+
+from app.ai.llm_client import LlmClient
+from app.ai.openai_compatible import OpenAiCompatibleLlmClient
+from app.assistant.classify.service import ClassificationService
+from app.assistant.service import AssistantService
+from app.common.config import get_settings
+from app.common.db import Database
+from app.ticket.service import TicketService
+
+
+@lru_cache
+def get_database() -> Database:
+    return Database(get_settings().database_url)
+
+
+@lru_cache
+def get_llm_client() -> LlmClient:
+    return OpenAiCompatibleLlmClient(get_settings())
+
+
+@lru_cache
+def get_ticket_service() -> TicketService:
+    return TicketService(get_database())
+
+
+def get_assistant_service() -> AssistantService:
+    return AssistantService(get_ticket_service(), get_llm_client())
+
+
+def get_classification_service() -> ClassificationService:
+    return ClassificationService(get_ticket_service(), get_llm_client(), get_database())

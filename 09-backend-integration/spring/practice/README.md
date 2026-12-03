@@ -25,3 +25,4 @@ cd 09-backend-integration/spring/practice
 | --- | --- | --- | --- | --- |
 | 02 | `SseChunkParser` — OpenAI 호환 스트리밍(SSE) 한 줄 해석 | 6개 | `ai/local/OpenAiCompatibleLlmClient#stream` | ✅ 정답 검증 (TODO 상태 5/6 실패 → 정답 6/6) |
 | 03 | `ClassificationParser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `assistant/classify/ClassificationService` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
+| 04 | `OrderFacts` — 업무 규칙(경과일, 무료 취소, 환불 기간)을 코드로 | 5개 | `assistant/order/OrderFacts` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |

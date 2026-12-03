@@ -1,0 +1,19 @@
+{
+  "name": "practice-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "09 백엔드 연동 · Node.js + TypeScript 연습장 (step 별 TODO + vitest 채점)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  }
+}

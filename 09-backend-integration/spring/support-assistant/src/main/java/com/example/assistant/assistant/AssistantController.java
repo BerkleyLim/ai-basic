@@ -60,7 +60,7 @@ public class AssistantController {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
         STREAM_EXECUTOR.execute(() -> {
             try {
-                AssistantDto.DraftResponse result = assistantService.streamDraft(ticketId, token -> send(emitter, "token", token));
+                AssistantDto.DraftResponse result = assistantService.streamDraft(ticketId, token -> send(emitter, "token", SseText.encode(token)));
                 send(emitter, "done", Map.of("model", result.model(), "inputTokens", result.inputTokens(),
                         "outputTokens", result.outputTokens()));
                 emitter.complete();

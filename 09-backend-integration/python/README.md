@@ -1,6 +1,86 @@
 # 09 · Python (FastAPI)
 
-> 상태: 📝 진행 예정 · 설계: [08 DESIGN.md](../../08-integration/DESIGN.md) · step 번호: [09 README](../README.md#step-번호-세-언어-공통)
+> 설계: [08 DESIGN.md](../../08-integration/DESIGN.md) · step 번호: [09 README](../README.md#step-번호-세-언어-공통) · 같은 step 의 Spring 판: [spring/support-assistant](../spring/support-assistant/README.md)
 
-- 01~08 은 **주제별** 예제였다. 여기는 Spring·Node 와 같은 **문의 서비스 한 벌을 step 별로** 키운다 (언어별 비교용)
-- `support-assistant/` (완성본, FastAPI) + `practice/` (TODO + pytest 채점) — Spring 과 같은 step 번호
+- 01~08 은 **주제별** 예제였다. 여기는 Spring·Node 와 같은 **문의 서비스 한 벌을 step 별로** 키운다 (언어별 비교용).
+- `support-assistant/` (완성본, FastAPI) + `practice/` (TODO + pytest 채점) — Spring 과 같은 step 번호, 같은 API, 같은 응답 JSON.
+- 공통 설명(왜 초안인가, 왜 트랜잭션 밖인가 등)은 Spring step 문서에 있다. 여기 step 문서는 **Python/FastAPI 에서 달라지는 점**만.
+
+## 진행 상황
+
+| step | 기능 | 문서 | 연습장 | 상태 |
+| --- | --- | --- | --- | --- |
+| 00 | 기존 서비스: 문의 CRUD (AI 없음) | [step00](support-assistant/steps/step00-base-service.md) | | ✅ |
+| 01 | LLM 답변 초안 + LLM 교체 구조 (자체 LLM 기본) | [step01](support-assistant/steps/step01-llm-draft.md) | | ✅ |
+| 02 | 초안 스트리밍 (SSE, TTFT) | [step02](support-assistant/steps/step02-sse-streaming.md) | [step02](practice/README.md) SSE 한 줄 해석기 (6개) | ✅ |
+| 03 | 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) | [step03](support-assistant/steps/step03-classification.md) | [step03](practice/README.md) 분류 JSON 검증기 (5개) | ✅ |
+| 04~09 | 주문 조회, MCP, 문서 등록, RAG, 평가, 운영 | | | 📝 |
+
+## 실행
+
+```bash
+docker compose up -d --wait                  # 저장소 루트: PostgreSQL :5433
+brew services start ollama                   # 자체 LLM (qwen2.5:7b)
+conda activate ai-basic                      # venv 아님 (fastapi, uvicorn, psycopg, httpx, pytest 포함)
+
+cd 09-backend-integration/python/support-assistant
+uvicorn app.main:app --port 8092             # Spring 8090, Node 8091, Python 8092
+# → http://localhost:8092/docs  (Swagger UI 기본 제공)
+
+python -m pytest                             # 단위 테스트 (DB·LLM 없이)
+cd ../practice && python -m pytest           # 연습장 채점 (처음엔 빨간불이 정상)
+```
+
+- DB: Spring 과 같은 `ai_basic` DB, 스키마만 **`support_py`** (Spring `support` 와 섞이지 않게). 앱 시작 때 테이블 생성 + 샘플 문의 3건.
+- 환경변수 (기본값은 Spring 과 같음): `LOCAL_LLM_BASE_URL`(http://localhost:11434/v1), `LOCAL_LLM_MODEL`(qwen2.5:7b), `LOCAL_LLM_TIMEOUT`(120초), `LOCAL_LLM_MAX_TOKENS`(2048), `LOCAL_LLM_API_KEY`(vLLM `--api-key` 일 때만), `DATABASE_URL`.
+- `.env` 는 읽지 않는다 (자체 LLM 은 키가 필요 없다).
+
+## 구조
+
+```
+support-assistant/
+├── app/
+│   ├── main.py             앱 조립: 라우터 등록, 예외 핸들러, lifespan(테이블 생성·샘플)
+│   ├── dependencies.py     Depends 용 객체 조립 (= @Configuration/@Bean)
+│   ├── common/             config(환경변수), db(연결), errors(예외 → ProblemDetail)
+│   ├── ticket/             기존 서비스 (step00) — AI 를 모른다
+│   ├── ai/                 LlmClient, OpenAiCompatibleLlmClient(httpx), SseChunkParser
+│   └── assistant/          AI 기능 (step01~): 초안, 스트리밍, classify/ (step03)
+├── tests/                  pytest (파서, LLM 클라이언트 MockTransport, API 계층 가짜 주입)
+└── steps/                  step 문서
+practice/
+├── step02/, step03/        TODO 파일
+├── tests/                  채점기 (고치지 않는다)
+└── solutions/              정답 (pytest 수집 대상 아님)
+```
+
+## Spring ↔ Python 대응표
+
+| Spring (support-assistant) | Python (이 폴더) | 메모 |
+| --- | --- | --- |
+| `@RestController` + `@RequestMapping` | `APIRouter(prefix=...)` | |
+| 생성자 주입 (`@RequiredArgsConstructor`) | `Depends(get_xxx)` | 테스트: `app.dependency_overrides` = `@MockBean` |
+| `@Configuration` + `@Bean` (싱글톤) | `dependencies.py` + `@lru_cache` | |
+| `@ConfigurationProperties` + `application.yml` | `common/config.py` (`Settings` dataclass, 환경변수) | |
+| record DTO + Bean Validation (`@NotBlank`) | Pydantic `BaseModel` + `AfterValidator` | 검증 실패: Spring **400**, FastAPI **422** |
+| `@RestControllerAdvice` + `ProblemDetail` | `@app.exception_handler` + `application/problem+json` | |
+| JPA 엔티티 + `JpaRepository` | psycopg 3 + SQL 함수 (`repository.py`) | ORM 없이 SQL 을 직접 |
+| `@Transactional` / `TransactionTemplate` | `with conn.transaction():` | 경계가 원래 코드에 보인다 (프록시 없음) |
+| `open-in-view: false` | 연결을 `with db.connection()` 블록 안에서만 | LLM 호출 전에 블록을 끝낸다 |
+| HikariCP | (없음 → 요청마다 연결) | 운영은 `psycopg_pool` |
+| `ddl-auto: update` + `ApplicationRunner` | `lifespan` 에서 `CREATE ... IF NOT EXISTS` + 샘플 | |
+| `RestClient` / JDK `HttpClient.ofLines()` | `httpx.Client.post` / `httpx.Client.stream().iter_lines()` | SDK 없이 |
+| `LlmClient` 인터페이스 + default 메서드 | `LlmClient(ABC)` + 기본 구현 메서드 | |
+| `stream(req, Consumer<String> onToken)` | `stream(req) -> Generator[str, None, LlmResult]` | `result = yield from ...` |
+| `SseEmitter` + 가상 스레드 | `StreamingResponse` + 동기 제너레이터 (스레드 풀) | |
+| Tomcat 워커 스레드 | `def` 핸들러 → AnyIO 스레드 풀 (기본 40) | `async def` 는 이벤트 루프 |
+| JUnit 5 + AssertJ | pytest (`assert`) | 한글 함수 이름도 된다 |
+| `Optional<Chunk>` | `Chunk \| None` | |
+| enum | `StrEnum` | |
+
+## Spring 과 다른 점 (일부러 / 어쩔 수 없이)
+
+- **Claude 구현체 없음**: `LlmClient` 자리는 같지만 구현은 자체 LLM 하나. 비교용 Claude 클라이언트는 실습 과제로 남김.
+- **연결 풀 없음**: 이 conda env 에 `psycopg_pool` 이 없어서 요청마다 연결. 패키지 추가는 루트 `requirements.txt` 절차를 따라야 해서 이 폴더에서는 안 했다.
+- 검증 실패가 **422** (FastAPI 기본). AI 응답 오류(잘림·분류 JSON 깨짐)도 422 라 상태 코드만으로는 구분이 안 된다 → 본문(`detail` 배열 vs `problem+json`)으로 구분.
+- SSE `data:` 뒤에 공백 한 칸을 넣는다 (규격상 받는 쪽이 한 칸을 지우므로, 토큰 앞 공백 보존용). [step02](support-assistant/steps/step02-sse-streaming.md#4-sse-형식-data-뒤-공백-한-칸) 참고.

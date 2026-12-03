@@ -1,0 +1,41 @@
+# Python 연습장 — 단계별 실습 (내가 직접 입력해서 만들기)
+
+> 완성본은 [`python/support-assistant/`](../support-assistant/) (실제로 돌아가는 FastAPI 서비스).
+> 여기는 **step 마다 핵심 모듈을 `TODO` 로 비워 둔 연습장**이다. 테스트가 채점기다. [Spring 연습장](../../spring/practice/README.md) 과 같은 문제.
+
+## 쓰는 법
+
+```bash
+conda activate ai-basic
+cd 09-backend-integration/python/practice
+python -m pytest tests/test_step02_sse_chunk_parser.py     # 해당 step 만 (처음엔 빨간불이 정상)
+python -m pytest                                           # 전부
+```
+
+1. `stepNN/` 의 `TODO` 를 채운다
+2. `tests/test_stepNN_*.py` 를 **고치지 않고** 초록으로 만든다
+3. 막히면 `solutions/stepNN/` (pytest 수집 대상이 아니다 — `pytest.ini` 의 `norecursedirs`)
+4. 다 풀면 Claude Code 에서 `practice-reviewer` 에게 "python 연습장 step02 리뷰해줘"
+
+- 순수 Python 3.12 + pytest. FastAPI·DB·LLM 없이 돈다.
+- 채점기가 맞는지 정답으로 돌려 보기: `PRACTICE_SOLUTIONS=1 python -m pytest` (`conftest.py` 가 `solutions/` 를 먼저 import)
+
+## 목록
+
+| step | 실습 | 테스트 | 완성본에서 쓰는 곳 | 상태 |
+| --- | --- | --- | --- | --- |
+| 02 | `SseChunkParser` — OpenAI 호환 스트리밍(SSE) 한 줄 해석 | 6개 | `app/ai/openai_compatible.py` 의 `stream()` | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6) |
+| 03 | `classification_parser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `app/assistant/classify/service.py` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
+
+> Spring 연습장 step02 는 TODO 상태에서 6개 중 5개가 실패한다 ("무시할 줄" 테스트는 빈 구현도 통과). Python 판은 그 테스트에 "data 줄은 None 이 아니어야" 를 한 줄 더 넣어서 TODO 상태에서 6개 모두 실패한다.
+
+## Java 와 다르게 생각할 점
+
+| Java | Python |
+| --- | --- |
+| `Optional.empty()` | `None` |
+| `JsonNode.path("a").path(0)` (없으면 MissingNode) | `dict.get("a")`, `(x or [])` — 없으면 `None`, 인덱스는 비었는지 먼저 확인 |
+| `node.isString()` | `isinstance(v, str)` |
+| `JacksonException` | `json.JSONDecodeError` |
+| `switch` 식 | `match` 문 (`case "HIGH" \| "높음":`) |
+| `Enum.valueOf(name)` (없으면 IllegalArgumentException) | `Category("REFUND")` (없으면 ValueError) |

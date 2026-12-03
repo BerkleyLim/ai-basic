@@ -151,6 +151,14 @@ curl -N -X POST localhost:8090/assistant/tickets/1/draft/stream
 
 > 같은 요청이 부하 없을 때 13~29초였다 (step01b). 부하 때 첫 글자까지 65초 — 스트리밍이 없으면 상담원은 그 시간 내내 빈 화면을 본다.
 
+## 나중에 찾은 버그: 앞 공백이 사라진다 (2026-12-03 수정)
+
+Python 버전을 만들던 중 발견했다. Spring `SseEmitter` 는 `data:` 바로 뒤에 값을 붙인다 (공백 없음, `spring-webmvc 7.1.0` 바이트코드로 확인). 그런데 SSE 규칙상 **브라우저는 `data:` 뒤 공백 한 칸을 지운다** → 토큰 `" 김민수"` 가 `"김민수"` 가 되어 화면에서 단어가 붙는다.
+
+- 위의 curl 확인은 이벤트 **개수만** 셌기 때문에 못 잡았다. 스트리밍은 **받은 조각을 다시 이어 붙여 원문과 비교**해야 한다.
+- 수정: `SseText.encode(token)` — 줄마다 앞에 공백 한 칸 (브라우저가 그 한 칸만 지움) + `SseTextTest` (왕복 테스트).
+- Node(`data: ` + 줄)와 Python 은 처음부터 맞았다 → 세 언어를 같이 만들면 한 언어의 버그가 보인다.
+
 ## 실습 과제
 
 - [ ] 연습장(`spring/practice`) step02: SSE 한 줄 해석기 (`./gradlew test --tests "*step02*"` 초록 6개)

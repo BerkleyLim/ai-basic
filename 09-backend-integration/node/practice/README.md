@@ -1,0 +1,41 @@
+# Node 연습장 — 단계별 실습 (내가 직접 입력해서 만들기)
+
+> 완성본은 [`node/support-assistant/`](../support-assistant/) (실제로 붙여서 돌아가는 서비스).
+> 여기는 **step 마다 핵심 모듈을 `TODO` 로 비워 둔 연습장**이다. 테스트가 채점기다. Spring 연습장([`spring/practice`](../../spring/practice/README.md))과 같은 문제, 같은 테스트.
+
+## 쓰는 법
+
+```bash
+cd 09-backend-integration/node/practice
+npm install
+npx vitest run test/step02       # 해당 step 만 (처음엔 빨간불이 정상)
+npx vitest run                   # 전부
+npx vitest test/step02           # watch 모드: 저장할 때마다 다시 채점
+npm run typecheck                # tsc --noEmit (타입 오류도 확인)
+```
+
+1. `src/stepNN/` 의 `TODO` 를 채운다
+2. `test/stepNN/` 의 테스트를 **고치지 않고** 초록으로 만든다
+3. 막히면 `solutions/stepNN/` (타입 검사·테스트 대상이 아니다 — 비교해서 보기. 통째로 `src/` 에 복사해도 통과한다)
+4. 다 풀면 Claude Code 에서 `practice-reviewer` 에게 "node 연습장 step02 리뷰해줘"
+
+- 순수 TypeScript + vitest. Express·DB·LLM 없이 돈다.
+- `solutions/` 는 `tsconfig.json` 의 `include` 와 `vitest.config.ts` 의 `include` 에서 빠져 있다 (= Spring 연습장의 "컴파일 대상 아님").
+
+## 목록
+
+| step | 실습 | 테스트 | 완성본에서 쓰는 곳 | 상태 |
+| --- | --- | --- | --- | --- |
+| 02 | `SseChunkParser` — OpenAI 호환 스트리밍(SSE) 한 줄 해석 | 6개 | `src/ai/local/openAiCompatibleLlmClient.ts` 의 `stream()` | ✅ 정답 검증 (TODO 5/6 실패 → 정답 6/6) |
+| 03 | `ClassificationParser` — LLM 분류 JSON 검증 (코드 블록, 한국어 값, OTHER 대체, reason 필수) | 5개 | `src/assistant/classify/classificationService.ts` | ✅ 정답 검증 (TODO 5/5 실패 → 정답 5/5) |
+
+## Java 와 다르게 쓰는 것 (이 연습에서 만나는 TS 문법)
+
+| Java (Spring 연습장) | TypeScript (여기) |
+| --- | --- |
+| `Optional<Chunk>` / `Optional.empty()` | `Chunk \| null` / `return null` |
+| `enum Category { REFUND, ... }` | `const CATEGORIES = ['REFUND', ...] as const` + `type Category = (typeof CATEGORIES)[number]` |
+| Jackson `root.path("choices").path(0)` | 옵셔널 체이닝 `root.choices?.[0]` |
+| `node.isString()` | `typeof x === 'string'` |
+| `catch (JacksonException e)` | `try { JSON.parse(...) } catch { ... }` (`JSON.parse` 는 `SyntaxError`) |
+| `assertThatThrownBy(...).isInstanceOf(X.class)` | `expect(() => ...).toThrow(X)` |

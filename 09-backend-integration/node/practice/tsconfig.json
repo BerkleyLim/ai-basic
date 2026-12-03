@@ -1,0 +1,16 @@
+{
+  // solutions/ 는 넣지 않는다 (정답은 비교해서 보는 용도, 타입 검사·테스트 대상 아님)
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["src", "test"]
+}

@@ -84,8 +84,8 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
                     .retrieve()
                     .body(ChatResponse.class);
         } catch (ResourceAccessException e) {
-            // 연결 거부, 타임아웃 → 서버가 죽었거나 너무 느림
-            throw new LlmUnavailableException("LLM 서버 연결 실패: " + props.baseUrl(), e);
+            // 연결 거부(서버 다운) vs 생성 시간 초과(서버는 살아 있는데 느림) — 운영자가 볼 곳이 다르다
+            throw new LlmUnavailableException(unavailableMessage(e), e);
         } catch (RestClientResponseException e) {
             // 4xx/5xx → 예: 모델 이름 틀림(404), 서버 오류(500)
             throw new LlmServerException(e.getStatusCode().value(), e.getResponseBodyAsString(), e);
@@ -142,7 +142,7 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
         try {
             response = httpClient.send(http.build(), HttpResponse.BodyHandlers.ofLines());
         } catch (IOException e) {
-            throw new LlmUnavailableException("LLM 서버 연결 실패: " + props.baseUrl(), e);
+            throw new LlmUnavailableException(unavailableMessage(e), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new LlmUnavailableException("LLM 호출이 중단되었습니다.", e);
@@ -173,6 +173,22 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
         log.info("llm provider=local stream=true model={} in={} out={} finish={} ttftMs={} elapsedMs={}",
                 props.model(), tokens[0], tokens[1], finish[0], ttft, System.currentTimeMillis() - started);
         return new LlmResult(text.toString(), toFinishReason(finish[0]), props.model(), tokens[0], tokens[1]);
+    }
+
+    /**
+     * 장애 원인을 로그에서 바로 구분되게 (step04 실측에서 발견: 생성 타임아웃이 "연결 실패" 로 찍혀서
+     * 운영자가 서버 다운으로 오해할 수 있었다. 실제로는 Ollama 가 살아 있고 부하로 느렸다).
+     *   - 시간 초과 → 서버 부하·대기열·긴 프롬프트 확인 (07 runbook 03-slow)
+     *   - 연결 실패 → 서버 프로세스·네트워크 확인 (07 runbook 02-llm-down)
+     */
+    private String unavailableMessage(Exception e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.net.http.HttpTimeoutException) {
+                return "LLM 응답 시간 초과 (timeout=%ss, 서버는 살아 있음 → 부하·대기열 확인): %s"
+                        .formatted(props.timeout().toSeconds(), props.baseUrl());
+            }
+        }
+        return "LLM 서버 연결 실패 (서버 다운·네트워크 확인): " + props.baseUrl();
     }
 
     /**

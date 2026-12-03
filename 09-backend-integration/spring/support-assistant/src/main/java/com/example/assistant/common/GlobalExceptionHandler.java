@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
     /** LLM 서버 다운 / 타임아웃: 운영에서 가장 흔한 장애 → 503 */
     @ExceptionHandler(LlmUnavailableException.class)
     public ProblemDetail handleLlmUnavailable(LlmUnavailableException e) {
-        log.error("{} (ollama serve / vLLM 컨테이너 상태 확인)", e.getMessage(), e);
+        log.error("{}", e.getMessage(), e);   // 메시지에 원인 구분(시간 초과 vs 연결 실패)과 볼 곳이 들어 있다
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
     }
 
