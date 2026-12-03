@@ -1,0 +1,24 @@
+# 09 세 언어 앱을 한 Prometheus 로 수집한다 (docker-compose.yml 과 같이 쓴다)
+#   - 세 앱 모두 job 이름을 07 알림 규칙과 같은 support-ai 로 → 07 alerts.yml 을 그대로 쓴다
+#   - 어느 언어인지는 lang 라벨로 구분: sum by (lang) (rate(llm_requests_total[1m]))
+#   - Spring 은 Actuator 경로(/actuator/prometheus) → 타깃 라벨 __metrics_path__ 로 타깃마다 경로를 바꾼다
+global:
+  scrape_interval: 5s          # 실습용으로 짧게. 운영은 보통 15~30s
+  evaluation_interval: 5s
+
+rule_files:
+  - /etc/prometheus/alerts.yml # 07 의 알림 규칙 재사용 (지표 이름을 08 과 글자까지 맞춘 이유)
+
+scrape_configs:
+  - job_name: support-ai
+    static_configs:
+      - targets: ["spring:8090"]
+        labels:
+          lang: spring
+          __metrics_path__: /actuator/prometheus
+      - targets: ["node:8091"]
+        labels:
+          lang: node
+      - targets: ["python:8092"]
+        labels:
+          lang: python

@@ -1,0 +1,18 @@
+# step09 대안: 단일 스테이지 — 호스트에서 만든 bootJar 를 복사만 한다 (이미지 안에서 Gradle 을 돌리지 않음)
+#   PC 부하가 높아 Dockerfile(멀티 스테이지)의 Gradle 빌드가 너무 오래 걸릴 때, 또는 CI 가 이미 jar 를 만든 경우
+#     ./gradlew bootJar
+#     docker build -f Dockerfile.jar -t support-assistant-spring:step09 .
+# 실행 단계는 Dockerfile 의 2단계와 같다
+FROM eclipse-temurin:21.0.13.1_2-jre-alpine
+RUN addgroup -S app && adduser -S -G app app
+WORKDIR /app
+COPY --chown=app:app build/libs/support-assistant-0.0.1-SNAPSHOT.jar app.jar
+USER app
+ENV SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5433/ai_basic \
+    LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1 \
+    EMBEDDING_BASE_URL=http://host.docker.internal:11434/v1 \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+EXPOSE 8090
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=3 \
+  CMD wget -qO /dev/null http://127.0.0.1:8090/health/live || exit 1
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

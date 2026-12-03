@@ -30,6 +30,7 @@ python -m pytest                                           # 전부
 | 06 | `chunker` — Markdown 문서 → 조각. front matter, `## ` 섹션, 300자 넘으면 줄 단위 + 끝 50글자 겹치기, `[제목 > 섹션]` 머리말 (원본 `04-rag/chunker.py` 와 글자까지 같게, 샘플 4개 = 17조각) | 7개 | `app/rag/chunker.py` | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |
 | 07 | `rrf_merge` — 벡터·키워드 검색 결과를 **순위로** 합치기 (RRF: `Σ 1/(60+순위)`, 같은 조각은 합산, 상위 k, 동점은 먼저 들어온 순서) | 7개 | `app/rag/retriever.py` 의 `rrf_merge` | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |
 | 08 | `check_output` — 출력 가드레일 6규칙 (password_request·claimed_action·foreign_script·internal_leak + **invented_contact**·**placeholder**). 정규식은 주어지고 "규칙을 조립하는 코드"를 쓴다: 결과 순서, 정렬, 중복 제거, 허용 연락처·마스킹 태그 제외 | 9개 | `app/assistant/guardrails.py` 의 `check_output` | ✅ 정답 검증 (TODO 9/9 실패 → 정답 9/9) |
+| 09 | `outcome_of` + `ALL_OUTCOMES` — 초안 결과(또는 예외) → `llm_requests_total{outcome}` 라벨. 검색 실패·LLM 실패 3종·no_doc(needs_review 보다 먼저)·needs_review·ok, **404·400·처음 보는 예외는 세지 않음**, 라벨 0 초기화 목록 | 7개 | `app/ops/metrics.py` 의 `outcome_of`, `ALL_OUTCOMES` | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |
 
 > Spring 연습장 step02 는 TODO 상태에서 6개 중 5개가 실패한다 ("무시할 줄" 테스트는 빈 구현도 통과). Python 판은 그 테스트에 "data 줄은 None 이 아니어야" 를 한 줄 더 넣어서 TODO 상태에서 6개 모두 실패한다.
 

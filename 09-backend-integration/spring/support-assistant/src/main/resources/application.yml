@@ -82,3 +82,25 @@ rag:
   chunk:
     max-chars: 300                      # 04-rag/chunker.py 기본값과 같게
     overlap: 50
+
+# step09: 운영 — 헬스체크 · 지표 (Actuator)
+ops:
+  health:
+    timeout: ${OPS_HEALTH_TIMEOUT:3s}   # readiness 검사 하나당 (db·llm·embedding 은 병렬)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus      # 필요한 것만 연다 (env, beans, heapdump 등은 설정·비밀값이 보인다)
+  endpoint:
+    health:
+      show-details: always              # 연습용. 운영에서는 when-authorized (내부 주소·모델 이름이 보인다)
+      probes:
+        enabled: true                   # /actuator/health/liveness, /readiness (k8s 가 아니어도 켠다)
+      group:
+        liveness:
+          include: livenessState        # 프로세스만. 의존성을 넣으면 LLM 장애 때 재시작 루프
+        readiness:
+          include: readinessState,dependencies   # dependencies = HealthConfig 의 db·llm·embedding 검사
+  # 08 과 같은 이름을 쓰려고 공통 태그(application 등)는 붙이지 않는다. 앱 구분은 Prometheus 의 job/instance 라벨로

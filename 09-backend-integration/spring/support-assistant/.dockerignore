@@ -1,0 +1,12 @@
+# 빌드 컨텍스트에서 뺄 것 (빠른 전송 + 비밀값·산출물이 이미지에 섞이지 않게)
+.gradle/
+bin/
+build/
+!build/libs/support-assistant-0.0.1-SNAPSHOT.jar
+eval/reports/
+.idea/
+*.iml
+.env
+*.log
+steps/
+README.md

@@ -34,6 +34,8 @@ export interface AppConfig {
     /** LLM 에 보낸 user 메시지를 로그로 (마스킹 확인용, 기본 끔. 운영에서는 끈다 — 문의 원문이 로그에 남는다) */
     logPrompts: boolean;
   };
+  /** step09: readiness 검사 하나의 최대 시간 (기본 3초) */
+  healthTimeoutMs: number;
 }
 
 function num(value: string | undefined, fallback: number): number {
@@ -68,5 +70,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       minSimilarity: num(env.RAG_MIN_SIMILARITY, 0.55),
       logPrompts: env.LOG_LLM_PROMPT === 'true',
     },
+    healthTimeoutMs: num(env.HEALTH_TIMEOUT_MS, 3_000),
   };
 }

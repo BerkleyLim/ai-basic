@@ -25,6 +25,10 @@ import java.util.regex.Pattern;
  */
 public final class OutputGuardrails {
 
+    /** 규칙 이름 전체 (checkOutput 의 검사 순서). step09: 지표 guardrail_violations_total{rule} 를 기동 시 0 으로 미리 만드는 목록 */
+    public static final List<String> RULES = List.of(
+            "password_request", "claimed_action", "foreign_script", "internal_leak", "invented_contact", "placeholder");
+
     private static final int FLAGS = Pattern.UNICODE_CHARACTER_CLASS;   // Python 3 의 \d \s \w 와 같은 뜻 (InputGuardrails 주석)
 
     // "알려 주세요/주시면" (요구) 만 잡는다. "알려드릴 수 없습니다" (거절) 는 정상 → 06 의 첫 규칙은 이걸 오탐했다 (평가셋으로 발견)

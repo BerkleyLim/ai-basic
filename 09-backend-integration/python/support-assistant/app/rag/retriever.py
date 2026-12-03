@@ -126,7 +126,9 @@ class Retriever:
             raise SearchUnavailableError(f"{type(e).__name__}: {e}") from e
         hits = rrf_merge([vector_hits, keyword_hits], k, rrf_k)
         top = vector_hits[0].score if vector_hits else None
-        log.info("search roles=%s k=%d vector=%d keyword=%d result=%d topSimilarity=%s elapsedMs=%d query=%r",
+        # step09: 검색어(= 가린 문의 본문)는 INFO 에서 뺐다 — 운영 로그에 문의 본문이 쌓이지 않게. 필요하면 DEBUG
+        log.info("search roles=%s k=%d vector=%d keyword=%d result=%d topSimilarity=%s elapsedMs=%d",
                  roles, k, len(vector_hits), len(keyword_hits), len(hits),
-                 f"{top:.3f}" if top is not None else None, (time.perf_counter() - started) * 1000, query)
+                 f"{top:.3f}" if top is not None else None, (time.perf_counter() - started) * 1000)
+        log.debug("search query=%r", query)
         return SearchResult(hits, top)

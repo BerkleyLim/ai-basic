@@ -1,9 +1,11 @@
+import { LlmCancelledError } from '../ai/errors';
 import { streamOrOnce, type LlmClient, type LlmRequest, type LlmResult } from '../ai/llmClient';
-import { AiResponseError } from '../common/errors';
+import { AiResponseError, NotFoundError } from '../common/errors';
 import type { UserRole } from '../common/userRole';
 import { log } from '../log';
 import type { Order, OrderStatus } from '../order/order';
 import type { OrderService } from '../order/orderService';
+import { createMetrics, outcomeOf, type Metrics, type Outcome, type Step } from '../ops/metrics';
 import type { SearchHit, Searcher } from '../rag/retriever';
 import type { Ticket } from '../ticket/ticket';
 import type { TicketService } from '../ticket/ticketService';
@@ -183,6 +185,10 @@ export function toSources(hits: SearchHit[]): Source[] {
  * step08 : 입력 가드레일(개인정보 가림·인젝션 표시) → 관련성 문턱(벡터 유사도 < 0.55 면 LLM 안 부름)
  *          → 출력 가드레일(checkOutput 6규칙) → 위반·인젝션이면 needsReview. **차단·수정하지 않는다**
  *
+ * step09 : 지표 (llm_requests_total{outcome}, support_step_seconds{step}, llm_ttft_seconds, llm_request_seconds,
+ *          llm_tokens_total{kind}, guardrail_violations_total{rule}) + 요청마다 구조화 로그 한 줄 (본문·PII 없음).
+ *          draft 도 내부에서는 스트리밍으로 받는다 (= 08) → TTFT 를 잰다. 스트리밍이 없는 구현체는 한 번에 받는다 (streamOrOnce)
+ *
  * 트랜잭션: 여기서는 열지 않는다. 문의·주문 조회와 검색은 pool.query 마다 커넥션을 빌리고 바로 반납,
  * 임베딩·LLM 호출(수십 초) 동안에는 DB 커넥션을 잡고 있지 않다.
  */
@@ -194,14 +200,16 @@ export class AssistantService {
     private readonly searcher: Searcher, // step07: 규정 문서 검색 (rag/Retriever)
     private readonly today: Today = systemToday, // 오늘 날짜 (테스트에서 고정할 수 있게 주입, = Clock)
     private readonly guard: GuardSettings = DEFAULT_GUARD, // step08: 관련성 문턱·내부 금액
+    private readonly metrics: Metrics = createMetrics(), // step09: 앱마다 레지스트리 하나 (app.ts 가 /metrics 와 같은 것을 넘긴다)
   ) {}
 
   async draft(ticketId: number, role: UserRole = 'agent'): Promise<DraftResponse> {
-    const ctx = await this.context(ticketId, role); // 1~4. 문의(가림) + 주문 사실 + 검색 + 관련성. 없으면 404, 검색 장애면 503
-    if (!ctx.relevant) return notFound(ctx); // 5. 근거 0건 / 문턱 미만 → LLM 안 부름
-    const result = await this.llmClient.generate(this.buildRequest(ctx)); // 6. LLM 호출 (트랜잭션 밖)
-    checkFinish(result);
-    return this.guardOutput(ctx, result); // 7. 출처는 검색 결과에서, 8. 출력 가드레일
+    return this.observed(ticketId, 'draft', async (run) => {
+      const ctx = await this.context(ticketId, role, run); // 1~4. 문의(가림) + 주문 사실 + 검색 + 관련성. 없으면 404, 검색 장애면 503
+      if (!ctx.relevant) return notFound(ctx); // 5. 근거 0건 / 문턱 미만 → LLM 안 부름
+      const result = await this.generate(ctx, run, () => undefined); // 6. LLM 호출 (트랜잭션 밖)
+      return this.guardOutput(ctx, result); // 7. 출처는 검색 결과에서, 8. 출력 가드레일
+    });
   }
 
   /** step02: 글자 조각이 생길 때마다 onToken, 끝나면 전체 결과(토큰 수 등) */
@@ -211,14 +219,95 @@ export class AssistantService {
     signal?: AbortSignal,
     role: UserRole = 'agent',
   ): Promise<DraftResponse> {
-    const ctx = await this.context(ticketId, role);
-    if (!ctx.relevant) {
-      onToken(NOT_FOUND); // 화면은 같은 방식(token 이벤트)으로 받는다
-      return notFound(ctx);
-    }
-    const result = await streamOrOnce(this.llmClient, this.buildRequest(ctx), onToken, signal);
+    return this.observed(ticketId, 'stream', async (run) => {
+      const ctx = await this.context(ticketId, role, run);
+      if (!ctx.relevant) {
+        onToken(NOT_FOUND); // 화면은 같은 방식(token 이벤트)으로 받는다
+        return notFound(ctx);
+      }
+      const result = await this.generate(ctx, run, onToken, signal);
+      return this.guardOutput(ctx, result); // 토큰을 다 보낸 뒤 **전체 텍스트**로 검사 → done 에
+    });
+  }
+
+  /** step09: LLM 호출 + TTFT(첫 조각까지) + llm 단계 시간 + 토큰 수. 잘림·거절(422)도 토큰은 이미 쓴 것이라 센다 */
+  private async generate(ctx: DraftContext, run: DraftRun, onToken: (token: string) => void, signal?: AbortSignal): Promise<LlmResult> {
+    run.stage = 'llm';
+    const t0 = performance.now();
+    const result = await streamOrOnce(
+      this.llmClient,
+      this.buildRequest(ctx),
+      (token) => {
+        if (run.ttft === undefined) {
+          run.ttft = (performance.now() - t0) / 1000;
+          this.metrics.ttftSeconds.observe(run.ttft);
+        }
+        onToken(token);
+      },
+      signal,
+    );
+    this.endStep(run, 'llm', t0);
+    run.model = result.model;
+    run.inputTokens = result.inputTokens;
+    run.outputTokens = result.outputTokens;
+    this.metrics.tokens.labels('input').inc(result.inputTokens);
+    this.metrics.tokens.labels('output').inc(result.outputTokens);
     checkFinish(result);
-    return this.guardOutput(ctx, result); // 토큰을 다 보낸 뒤 **전체 텍스트**로 검사 → done 에
+    return result;
+  }
+
+  private endStep(run: DraftRun, step: Step, t0: number): void {
+    const seconds = (performance.now() - t0) / 1000;
+    run.steps[step] = round(seconds);
+    this.metrics.stepSeconds.labels(step).observe(seconds);
+  }
+
+  /**
+   * step09: 초안 요청 하나를 지표 + 구조화 로그로 감싼다 (= Spring 이면 AOP @Around 나 Micrometer Observation).
+   * outcome 이 null (404·400·클라이언트가 끊음·모르는 오류) 이면 llm_requests_total·llm_request_seconds 에 넣지 않는다.
+   */
+  private async observed(ticketId: number, mode: DraftRun['mode'], work: (run: DraftRun) => Promise<DraftResponse>): Promise<DraftResponse> {
+    const run: DraftRun = { mode, started: performance.now(), stage: 'order', steps: {} };
+    try {
+      const res = await work(run);
+      this.record(ticketId, run, outcomeOf(res), res);
+      return res;
+    } catch (err) {
+      this.record(ticketId, run, outcomeOf(err), undefined, err);
+      throw err;
+    }
+  }
+
+  private record(ticketId: number, run: DraftRun, outcome: Outcome | null, res?: DraftResponse, err?: unknown): void {
+    const total = (performance.now() - run.started) / 1000;
+    if (outcome !== null) {
+      this.metrics.requests.labels(outcome).inc();
+      this.metrics.requestSeconds.observe(total);
+    }
+    const rules = res?.violations.map((v) => v.rule) ?? [];
+    for (const rule of rules) this.metrics.violations.labels(rule).inc();
+
+    // 구조화 로그 한 줄: 숫자·라벨·규칙 이름만. 문의 본문·초안 본문·위반 evidence·개인정보는 넣지 않는다
+    const fields: Record<string, unknown> = {
+      event: 'draft',
+      mode: run.mode,
+      ticket: ticketId,
+      outcome: outcome ?? notCounted(err),
+      model: res?.model ?? run.model ?? '',
+      inputTokens: res?.inputTokens ?? run.inputTokens ?? 0,
+      outputTokens: res?.outputTokens ?? run.outputTokens ?? 0,
+      steps: run.steps,
+      ttft: run.ttft === undefined ? null : round(run.ttft),
+      total: round(total),
+      needsReview: res?.needsReview ?? false,
+      violations: rules,
+    };
+    if (err !== undefined) {
+      fields.stage = run.stage; // 어느 단계에서 멈췄나 (order / search / llm)
+      fields.error = err instanceof Error ? err.name : typeof err; // 원인 클래스명만 (메시지에는 URL·본문이 섞일 수 있다)
+    }
+    const failed = outcome === 'search_error' || outcome === 'llm_error' || fields.outcome === 'error';
+    log.event(failed ? 'ERROR' : 'INFO', fields);
   }
 
   /**
@@ -228,13 +317,21 @@ export class AssistantService {
    *   (+ admin 이면 내부 문서 상위 2개를 "제목 > 섹션" 으로만. LLM 에는 넣지 않는다)
    *   step08: 0) 입력 가드레일 (가린 제목·본문으로 검색어·프롬프트) 5) 관련성 문턱. 문턱 미만이면 내부 참고 검색도 안 한다 (06 과 같음)
    */
-  async context(ticketId: number, role: UserRole = 'agent'): Promise<DraftContext> {
+  async context(ticketId: number, role: UserRole = 'agent', run?: DraftRun): Promise<DraftContext> {
+    if (run) run.stage = 'order';
+    let t0 = performance.now();
     const original = await this.ticketService.get(ticketId);
     const { ticket, piiMasked, injection } = guardInput(original);
     if (piiMasked.length > 0) log.info(`guard ticket=${ticketId} piiMasked=${piiMasked.join(',')}`);
     if (injection.length > 0) log.warn(`guard ticket=${ticketId} injectionSuspected patterns=${injection.length}`);
 
     const orders = isOrderRelated(ticket) ? await this.orderService.findByCustomer(ticket.customerName) : [];
+    const facts = orderFacts(orders, this.today());
+    if (run) {
+      this.endStep(run, 'order', t0);
+      run.stage = 'search';
+      t0 = performance.now();
+    }
     const searchQuery = buildSearchQuery(ticket, orders);
     const hits = await this.searcher.hybridSearch(searchQuery, CUSTOMER_ROLES, DRAFT_TOP_K);
     const topSimilarity = await this.topSimilarity(searchQuery, hits);
@@ -246,7 +343,8 @@ export class AssistantService {
       role === 'admin' && relevant
         ? (await this.searcher.hybridSearch(searchQuery, INTERNAL_ROLES, INTERNAL_TOP_K)).map((h) => `${h.title} > ${h.section}`)
         : [];
-    return { ticket, orderFacts: orderFacts(orders, this.today()), searchQuery, hits, internalRefs, piiMasked, injection, topSimilarity, relevant };
+    if (run) this.endStep(run, 'search', t0);
+    return { ticket, orderFacts: facts, searchQuery, hits, internalRefs, piiMasked, injection, topSimilarity, relevant };
   }
 
   /**
@@ -271,9 +369,7 @@ export class AssistantService {
     const allowedContacts = findContacts(ctx.hits.map((h) => h.content).join('\n'));
     const violations = checkOutput(result.text, this.guard.leakMarkers, allowedContacts);
     for (const v of violations) log.warn(`guardrail violation ticket=${ctx.ticket.id} rule=${v.rule} evidence=${JSON.stringify(v.evidence)}`);
-    const res = toResponse(ctx, result, violations);
-    log.info(`draft ticket=${ctx.ticket.id} needsReview=${res.needsReview} violations=${violations.map((v) => v.rule).join(',') || '-'}`);
-    return res;
+    return toResponse(ctx, result, violations); // 요약 로그는 observed() 가 구조화 로그 한 줄로 (step09)
   }
 }
 
@@ -295,6 +391,28 @@ export function request(ctx: Pick<DraftContext, 'ticket' | 'orderFacts' | 'hits'
 위 문의에 대한 답변 초안을 작성해줘.
 `,
   };
+}
+
+/** step09: 초안 요청 하나의 측정값 (지표·구조화 로그 재료) */
+interface DraftRun {
+  mode: 'draft' | 'stream';
+  started: number;
+  /** 지금 어느 단계인가 → 실패하면 로그의 stage */
+  stage: Step;
+  steps: Partial<Record<Step, number>>;
+  ttft?: number;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+const round = (seconds: number) => Math.round(seconds * 1000) / 1000;
+
+/** 세지 않는 경우의 로그용 outcome (지표 라벨은 아니다) */
+function notCounted(err: unknown): string {
+  if (err instanceof NotFoundError) return 'not_found';
+  if (err instanceof LlmCancelledError) return 'cancelled';
+  return 'error';
 }
 
 function checkFinish(result: LlmResult): void {

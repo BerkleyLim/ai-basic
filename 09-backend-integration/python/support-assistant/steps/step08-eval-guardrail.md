@@ -273,4 +273,4 @@ qwen2.5:7b + bge-m3 (Ollama). PC 부하 매우 높음 (load average 약 110~400,
 
 ## 다음
 
-→ Step 09. 운영 (지표·헬스체크·Docker) — 이번에 남긴 `guardrail violation rule=…` 로그를 rule 별 카운터로, LLM·임베딩·DB 헬스체크, 컨테이너로 띄우기 — 📝
+→ [Step 09. 운영 (지표·헬스체크·구조화 로그·Docker)](step09-ops.md) — 이번에 남긴 `guardrail violation rule=…` 로그를 rule 별 카운터로, LLM·임베딩·DB 헬스체크(live ≠ ready), 컨테이너로 띄우기

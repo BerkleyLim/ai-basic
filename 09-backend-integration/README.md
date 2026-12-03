@@ -13,9 +13,11 @@
 ├── node/                           Node.js + TypeScript (NestJS 아님)
 │   ├── support-assistant/          완성본
 │   └── practice/                   연습장: TODO + 테스트 채점
-└── python/                         Python · FastAPI (01~08 은 주제별 예제, 여기는 같은 서비스를 step 별로)
-    ├── support-assistant/          완성본
-    └── practice/                   연습장: TODO + pytest 채점
+├── python/                         Python · FastAPI (01~08 은 주제별 예제, 여기는 같은 서비스를 step 별로)
+│   ├── support-assistant/          완성본
+│   └── practice/                   연습장: TODO + pytest 채점
+├── docker-compose.yml              step09: 세 앱 + Prometheus + Grafana 한 번에
+└── monitoring/prometheus.yml       세 앱을 job=support-ai 로 수집 (07 알림 그대로), 언어는 lang 라벨
 ```
 
 ```mermaid
@@ -41,10 +43,28 @@ flowchart LR
 | 06 | 문서 등록 (청킹, 임베딩, pgvector) | ✅ | ✅ | ✅ |
 | 07 | 문서 검색 기반 초안 + 출처 (권한 필터, 출처는 백엔드가) | ✅ | ✅ | ✅ |
 | 08 | 평가·가드레일 (06 평가셋을 API 로) | ✅ | ✅ | ✅ |
-| 09 | 운영 (지표·헬스체크·Docker) | 📝 | 📝 | 📝 |
+| 09 | 운영 (지표·헬스체크·구조화 로그·Docker) | ✅ | ✅ | ✅ |
 
 - 각 언어 폴더의 README 에 상세 진행 상황.
 - 공통 원칙 6가지 (내부 문서는 초안 근거에서 제외, 비밀번호 요구 금지, 업무 규칙은 코드로, 검색어에 주문 상태, 임베딩 장애 = 503, 지표 라벨 0 초기화) → [DESIGN.md](../08-integration/DESIGN.md#옮길-때-꼭-지킬-것-지금까지-실제로-난-사고)
+
+## 세 앱을 한 번에 띄우기 (step09)
+
+```bash
+docker compose up -d --wait                                   # 저장소 루트: DB (:5433)
+ollama serve                                                  # Mac: qwen2.5:7b, bge-m3
+(cd 09-backend-integration/spring/support-assistant && ./gradlew bootJar)   # Spring 이미지는 호스트 jar 를 복사
+docker compose -f 09-backend-integration/docker-compose.yml up -d --build
+```
+
+| 확인 | 주소 |
+| --- | --- |
+| 준비 상태 (DB·LLM·임베딩 실제 확인) | `localhost:8090/health/ready`, `:8091/health/ready`, `:8092/health/ready` |
+| 지표 | Spring `:8090/actuator/prometheus`, Node `:8091/metrics`, Python `:8092/metrics` |
+| Prometheus (07 알림 규칙 그대로) | http://localhost:9092 |
+| Grafana (07 대시보드 그대로) | http://localhost:3002 |
+
+실제로 돌려본 결과 (2026-12-03): 세 앱 모두 `UP` (`db: ok (chunks=17)`, `llm: ok (qwen2.5:7b)`, `embedding: ok (bge-m3)`), Prometheus 타깃 3개 `up`, 세 앱 모두 `llm_requests_total{outcome="search_error"}` 가 기동 직후 0 으로 존재, 07 알림 규칙 5개 로드. **Node 컨테이너를 멈추자 약 40초 뒤 `SupportAiDown{lang="node"}` 가 firing** (규칙 `for: 30s`) → 지표 이름을 08 과 글자까지 맞춘 덕에 07 알림을 고치지 않고 세 언어에 그대로 썼다.
 
 | 언어 | 바로 가기 |
 | --- | --- |
@@ -78,5 +98,12 @@ flowchart LR
 | **규칙이 못 잡는 것 / 잘못 잡는 것** | step08 (세 언어) | 못 잡음: 라틴 문자 섞임("잠gas 됩니다"), 미래형 약속("취소해드리도록 하겠습니다"), 번호 없는 "고객센터로 문의". 잘못 잡음: `password_request` 가 "알려주지 않으셔도"·"입력해 주셨는지" 에 걸림 (06 정규식 그대로라 세 언어 같이 고칠 것) |
 | **관련성 문턱 0.55 의 한계** | step08 (세 언어) | 주식 질문(0.33)은 걸렀지만 "다른 쇼핑몰은 배송 며칠?"(0.67)은 주제가 같아 통과 → 우리 규정으로 답함. 정상 문항 최저 0.577 이라 문턱을 올리기도 어렵다 |
 | 정규식 경계가 언어마다 다름 | Node·Spring step08 | JS `\b`·`\d` 는 ASCII 기준, Java 는 `UNICODE_CHARACTER_CLASS` 로 Python 에 맞춤 → "010…로" 처럼 번호 뒤에 조사가 붙으면 결과가 언어마다 다를 수 있다 (테스트로 고정, 문서에 표) |
+| **운영 지표 이름을 맞추니 알림을 그대로 재사용** | step09 (세 언어) | Spring 은 Micrometer 이름(`llm.requests`)이 `llm_requests_total` 로 바뀌는 걸 실제 출력으로 확인, 버킷은 `serviceLevelObjectives` 로 08 과 같게. 한 Prometheus·한 알림 규칙으로 세 앱 |
+| **헬스체크가 정상 서버를 DOWN 으로** 볼 뻔 | Python step09 | Ollama 는 모델을 `bge-m3:latest` 로 보여 준다 → 이름 비교에 `:latest` 허용 (세 언어) |
+| **운영 로그에 문의 본문이 찍히고 있었다** | Python·Spring step09 | 검색 로그의 `query=`(가린 본문), 가드레일 `evidence=`(초안 일부)가 INFO → DEBUG 로. 구조화 로그에는 본문·PII 없음 (테스트로 고정) |
+| Python 로그 형식이 안 먹던 원인 | Python step09 | MCP SDK 가 먼저 `logging.basicConfig` 를 불러서 앱 설정이 무시됨 → `force=True` |
+| alive ≠ ready | step09 (세 언어) | 임베딩 다운 때 ready 503·live 200 → 컨테이너는 재시작되지 않고 복구 후 그대로 정상. LLM 이 죽었다고 앱을 재시작하면 재시작 루프 |
+| Docker 빌드가 안 끝남 | Spring·Node step09 | `docker-credential-desktop` 이 PATH 에 없어 BuildKit 이 멈추거나 실패, 부하로 메타데이터 조회 500초+ → Spring 은 호스트 jar 복사(`Dockerfile.jar`), 멀티 스테이지는 부하 낮을 때 다시 |
+| 이미지 크기 | step09 | Python 287MB (08 의 479MB → 앱 전용 requirements), Node 356MB (베이스 312MB), Spring 535MB (jar 126MB) |
 | 같은 프롬프트 = 같은 입력 토큰 | 세 언어 | 문의 1 초안 입력 173 토큰, 분류 결과도 세 언어 동일 (REFUND/HIGH, ACCOUNT/NORMAL, ORDER/NORMAL) → 설계가 언어와 무관하게 옮겨졌다는 확인 |
 

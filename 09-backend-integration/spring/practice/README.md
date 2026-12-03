@@ -29,3 +29,4 @@ cd 09-backend-integration/spring/practice
 | 06 | `MarkdownChunker` — 문서 → 조각 (front matter, `## ` 섹션, 줄 단위 + overlap, 머리말). 04-rag/chunker.py 와 글자까지 같게 | 6개 | `rag/chunk/MarkdownChunker` | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6) |
 | 07 | `RrfFusion` — 하이브리드 검색의 RRF 합치기 (점수 대신 순위로, 같은 조각 합치기, 동점은 먼저 들어온 순서, 상위 k) | 6개 | `rag/search/RrfFusion` (`DocumentRetriever#hybridSearch`) | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6) |
 | 08 | `OutputGuardrails` — 출력 가드레일 6규칙 (비밀번호 요구, 하지 않은 일, 외국 문자, 내부 금액, 지어낸 연락처, 자리표시자) + 오탐 사례 | 7개 | `assistant/guardrail/OutputGuardrails` (`AssistantService` → `needsReview`) | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |
+| 09 | `DraftOutcomes` — 초안 결과/예외 → 지표 라벨 `llm_requests_total{outcome}` + `ALL_OUTCOMES`(기동 시 0 초기화 목록) + 0 줄. 404·400 은 세지 않음 | 7개 | `ops/DraftOutcomes` (`DraftMonitor` → `AssistantMetrics`) | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7) |

@@ -5,6 +5,8 @@
  *   npm install
  *   npm run dev          # http://localhost:8091
  *
+ * Docker (step09): docker build -t support-assistant-node:0.9 . → steps/step09-ops.md
+ *
  * 순서: 설정 → DB 풀 → 테이블 준비 + 샘플 문의·주문 → LLM·임베딩 클라이언트 → Express 앱 → listen
  * 문서(FAQ·규정)는 기동 때 넣지 않는다 → POST /documents/sample (임베딩 서버가 꺼져 있어도 앱은 뜬다)
  */
@@ -15,6 +17,8 @@ import { initClassificationSchema } from './assistant/classify/classificationRep
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
 import { log } from './log';
+import { HealthChecker } from './ops/health';
+import { createMetrics } from './ops/metrics';
 import { initOrderSchema, OrderRepository } from './order/orderRepository';
 import { initDocumentSchema } from './rag/documentRepository';
 import { loadSampleDocs } from './rag/sampleDocs';
@@ -45,13 +49,22 @@ const leakMarkers = internalOnlyAmounts(
   docs.filter((d) => d.accessRole !== 'admin').map((d) => d.body),
 );
 log.info(`guard minSimilarity=${config.guard.minSimilarity} leakMarkers=${[...leakMarkers].join(',')} logPrompts=${config.guard.logPrompts}`);
-const app = createApp(pool, llmClient, embeddingClient, undefined, { ...config.guard, leakMarkers });
+// step09: 지표 (Node 프로세스 기본 지표 포함) + readiness 헬스체크 대상
+const metrics = createMetrics({ defaultMetrics: true });
+const health = new HealthChecker({
+  pool,
+  llm: { baseUrl: config.ai.local.baseUrl, model: config.ai.local.model, apiKey: config.ai.local.apiKey },
+  embedding: { baseUrl: config.embedding.baseUrl, model: config.embedding.model, apiKey: config.embedding.apiKey },
+  timeoutMs: config.healthTimeoutMs,
+});
+const app = createApp(pool, llmClient, embeddingClient, undefined, { ...config.guard, leakMarkers }, { metrics, health });
 
 const server = app.listen(config.port, () => {
   log.info(
     `support-assistant (node) http://localhost:${config.port} ` +
       `mcp=POST /mcp llm=${config.ai.provider} model=${config.ai.local.model} baseUrl=${config.ai.local.baseUrl} timeoutMs=${config.ai.local.timeoutMs} ` +
-      `embedding=${config.embedding.model}(${config.embedding.dims}) embeddingBaseUrl=${config.embedding.baseUrl}`,
+      `embedding=${config.embedding.model}(${config.embedding.dims}) embeddingBaseUrl=${config.embedding.baseUrl} ` +
+      `ops=GET /health/live,/health/ready,/metrics`,
   );
 });
 

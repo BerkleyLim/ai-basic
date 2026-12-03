@@ -349,4 +349,4 @@ curl -s -X POST localhost:8090/assistant/tickets/<새 id>/draft | python3 -m jso
 
 ## 다음
 
-→ Step 09. 운영 — 지표(요청 수·지연·토큰·가드레일 규칙별 위반 수: 이번 step 의 `guardrail violation rule=…` 로그가 재료), 헬스체크(LLM·임베딩·DB), Docker 로 묶기, Redis 캐시
+→ [Step 09. 운영 — 지표 · 헬스체크 · 구조화 로그 · Docker](step09-ops.md) (요청 수·지연·토큰·가드레일 규칙별 위반 수를 08 과 같은 이름으로, liveness ≠ readiness, 장애 훈련 0 → 1)

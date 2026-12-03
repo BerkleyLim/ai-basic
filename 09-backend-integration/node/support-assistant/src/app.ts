@@ -10,6 +10,9 @@ import type { Today } from './assistant/clock';
 import { mcpRouter } from './assistant/mcp/mcpRouter';
 import { errorHandler } from './common/errorHandler';
 import { OrderRepository } from './order/orderRepository';
+import type { HealthChecker } from './ops/health';
+import { createMetrics, type Metrics } from './ops/metrics';
+import { opsRouter } from './ops/opsRouter';
 import { OrderService } from './order/orderService';
 import { documentRouter } from './rag/documentRouter';
 import { DocumentRepository } from './rag/documentRepository';
@@ -29,7 +32,11 @@ export function createApp(
   embeddingClient: EmbeddingClient,
   today?: Today,
   guard: GuardSettings = DEFAULT_GUARD, // step08: 관련성 문턱·내부 금액 (server.ts 가 기동 때 계산)
+  ops: { metrics?: Metrics; health?: HealthChecker } = {}, // step09: 지표 레지스트리·헬스체크 (테스트는 가짜 서버로)
 ): Express {
+  // step09: 지표는 앱마다 레지스트리 하나. AssistantService 가 기록하고 GET /metrics 가 읽는다
+  const metrics = ops.metrics ?? createMetrics();
+
   // step00: 기존 서비스 / step04: 기존 주문 시스템 (조회 전용)
   const ticketService = new TicketService(new TicketRepository(pool));
   const orderService = new OrderService(new OrderRepository(pool));
@@ -38,7 +45,7 @@ export function createApp(
   const retriever = new Retriever(pool, embeddingClient);
 
   // step01~04, 07: AI 기능 (ticket·order·rag 를 쓰지만, 그쪽은 이쪽을 모른다)
-  const assistantService = new AssistantService(ticketService, orderService, llmClient, retriever, today, guard);
+  const assistantService = new AssistantService(ticketService, orderService, llmClient, retriever, today, guard, metrics);
   const classificationService = new ClassificationService(pool, ticketService, llmClient, new ClassificationRepository(pool));
 
   // step06: 문서 등록 (rag 는 ticket·assistant 를 모른다. 임베딩만 안다)
@@ -46,6 +53,7 @@ export function createApp(
 
   const app = express();
   app.use(express.json());
+  app.use(opsRouter(metrics, ops.health)); // step09: /health/live, /health/ready, /health, /metrics
   app.use('/tickets', ticketRouter(ticketService));
   app.use('/assistant', assistantRouter(assistantService, classificationService));
   app.use('/mcp', mcpRouter(ticketService, orderService)); // step05: 같은 서비스를 MCP 툴로도

@@ -39,6 +39,11 @@ dependencies {
 	implementation 'com.anthropic:anthropic-java:3.14.0'
 	// step05: 이 앱의 조회 기능을 MCP 서버로 노출 (Streamable HTTP /mcp). Spring AI 2.1.0 = Spring Boot 4.2.0 기준 빌드
 	implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc:2.1.0'
+	// step09: 운영 — 헬스체크(liveness/readiness 그룹)와 지표. 버전은 Boot BOM 이 정한다
+	//   actuator: /actuator/health(/liveness, /readiness), /actuator/prometheus 엔드포인트 + Micrometer(지표 API, SLF4J 같은 "파사드")
+	//   micrometer-registry-prometheus: Micrometer 지표를 Prometheus 텍스트 형식으로 내보내는 "드라이버" (JDBC 드라이버 자리)
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'io.micrometer:micrometer-registry-prometheus'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
 	annotationProcessor 'org.projectlombok:lombok'

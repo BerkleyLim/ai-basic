@@ -32,6 +32,7 @@ npm run typecheck                # tsc --noEmit (타입 오류도 확인)
 | 06 | `chunker` — 문서 → 조각. front matter, `## ` 섹션, 긴 섹션은 줄 단위 + overlap, `[문서 > 섹션]` 머리말. **04-rag/chunker.py 와 글자까지 같게** (샘플 4개 = 17조각, `test/step06/sample_docs/`) | 6개 | `src/rag/chunker.ts` (문서 등록 `POST /documents`) | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6, 2026-12-03) |
 | 07 | `rrfFuse` — 하이브리드 검색의 RRF 합치기. 점수 대신 **순위**로 `Σ 1/(60+순위)`, 두 목록 모두에 있으면 위로, 동점이면 먼저 들어온 순서, 상위 k | 6개 | `src/rag/retriever.ts` 의 `rrfFuse` (초안 근거 검색 `hybridSearch`) | ✅ 정답 검증 (TODO 6/6 실패 → 정답 6/6, 2026-12-03) |
 | 08 | `checkOutput` — 출력 가드레일 6규칙 (비밀번호 요구, 한 일 보고, 외국 문자, 내부 금액, **근거에 없는 연락처**, **자리표시자**) + `findContacts`. 06 정규식은 주어지고, 새 2규칙의 정규식은 직접 | 8개 | `src/assistant/guard/guardrails.ts` (초안 응답의 `violations`·`needsReview`) | ✅ 정답 검증 (TODO 8/8 실패 → 정답 8/8, 2026-12-03) |
+| 09 | `outcomeOf` + `ALL_OUTCOMES` — 초안 결과·예외 → 지표 라벨 (`ok`·`no_doc`·`needs_review`·`search_error`·`llm_error`, **404·400 은 세지 않음**). 라벨 0 초기화용 목록 | 7개 | `src/ops/metrics.ts` (`llm_requests_total{outcome}`, `GET /metrics`) | ✅ 정답 검증 (TODO 7/7 실패 → 정답 7/7, 2026-12-03) |
 
 ## Java 와 다르게 쓰는 것 (이 연습에서 만나는 TS 문법)
 

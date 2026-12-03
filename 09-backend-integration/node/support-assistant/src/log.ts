@@ -13,4 +13,13 @@ export const log = {
     console.error(line('ERROR', message));
     if (err instanceof Error && err.stack) console.error(err.stack);
   },
+  /**
+   * step09: 구조화 로그 한 줄 (JSON). 사람이 읽는 줄과 섞여도 `grep '"event":"draft"'` 나 jq 로 골라낼 수 있다.
+   * 로그 수집기(Loki, ELK)는 필드로 검색·집계한다 (예: outcome="search_error" 인 줄의 stage 분포).
+   */
+  event: (level: 'INFO' | 'ERROR', fields: Record<string, unknown>) => {
+    const text = JSON.stringify({ ts: new Date().toISOString(), level, ...fields });
+    if (level === 'ERROR') console.error(text);
+    else console.log(text);
+  },
 };

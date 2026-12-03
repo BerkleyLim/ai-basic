@@ -8,6 +8,8 @@ import com.example.assistant.assistant.guardrail.DraftGuardrails;
 import com.example.assistant.assistant.guardrail.Violation;
 import com.example.assistant.assistant.order.OrderFacts;
 import com.example.assistant.common.AiResponseException;
+import com.example.assistant.ops.DraftMonitor;
+import com.example.assistant.ops.DraftTrace;
 import com.example.assistant.order.OrderDto;
 import com.example.assistant.order.OrderService;
 import com.example.assistant.rag.search.AccessRoles;
@@ -25,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * 고객지원 어시스턴트. 상담원의 "답변 초안 만들기" 를 담당한다 (노트의 SupportAssistantService).
@@ -36,6 +39,8 @@ import java.util.function.Consumer;
  * step07 : 규정 문서를 검색(하이브리드 + 권한 필터 SQL)해서 <documents> 로 넘기고, **출처는 백엔드가 검색 결과로** 붙인다
  * step08 : 가드레일 — 입력(개인정보 가림, 인젝션 표시) · 관련성 문턱(벡터 유사도 0.55 미만이면 LLM 안 부름) ·
  *           출력 검사(6규칙 → needsReview). <b>막거나 고치지 않고</b> 상담원 검토 표시만 한다 (자동 발송 금지)
+ * step09 : 운영 — 요청마다 DraftTrace 로 단계별 시간·TTFT·토큰을 재고, 끝나면(성공·실패 모두) DraftMonitor 가
+ *           지표(llm_requests_total{outcome} 등, 08 과 같은 이름)와 구조화 로그 한 줄로 남긴다
  *
  * 주의: 이 클래스에는 @Transactional 을 걸지 않는다.
  *   LLM·임베딩 호출은 수 초~수십 초 걸리므로, 트랜잭션 안에서 부르면 그동안 DB 커넥션을 붙잡는다.
@@ -55,18 +60,41 @@ public class AssistantService {
     private final LlmClient llmClient;   // 어떤 LLM 인지 모른다 (설정이 결정)
     private final Clock clock;           // 오늘 날짜 (테스트에서 고정할 수 있게 주입)
     private final DraftGuardrails guardrails;   // step08: 입력·출력 검사, 관련성 문턱
+    private final DraftMonitor monitor;         // step09: 지표 + 구조화 로그
 
     /** @param userRole agent | admin (AccessRoles.parse 로 검증된 값) */
     public AssistantDto.DraftResponse draft(Long ticketId, String userRole) {
-        // 1~4. 문의 → 주문 사실 → 검색어 → 문서 검색 (DB 는 짧은 조회, 임베딩은 트랜잭션 밖)
-        Context ctx = context(ticketId, userRole);
-        if (ctx.hits().isEmpty()) {
-            return notFound(ticketId, ctx);   // 5. 근거 없음 / 관련성 문턱 미만 → LLM 을 부르지 않는다
+        return observed(new DraftTrace(ticketId, false), trace -> {
+            // 1~4. 문의 → 주문 사실 → 검색어 → 문서 검색 (DB 는 짧은 조회, 임베딩은 트랜잭션 밖)
+            Context ctx = context(ticketId, userRole, trace);
+            if (ctx.hits().isEmpty()) {
+                trace.end();
+                return notFound(ticketId, ctx);   // 5. 근거 없음 / 관련성 문턱 미만 → LLM 을 부르지 않는다
+            }
+            // 6. LLM 호출 (트랜잭션 밖). 한 번에 받는 호출이라 TTFT 는 없다 (스트림만 잰다)
+            trace.next("llm");
+            LlmResult result = llmClient.generate(request(ticketId, ctx));
+            trace.llmResult(result);
+            trace.end();
+            checkFinish(result);
+            return toResponse(ticketId, result, ctx);   // 7. 출처는 검색 결과로 + 8. 출력 검사
+        });
+    }
+
+    /**
+     * step09: 초안 요청 하나를 감싸서, 끝나면 성공·실패 모두 DraftMonitor 로 (지표 + 구조화 로그).
+     * 예외는 그대로 다시 던진다 → HTTP 상태·SSE error 이벤트는 step07 까지와 같다.
+     */
+    private AssistantDto.DraftResponse observed(DraftTrace trace, Function<DraftTrace, AssistantDto.DraftResponse> body) {
+        AssistantDto.DraftResponse result;
+        try {
+            result = body.apply(trace);
+        } catch (RuntimeException e) {
+            monitor.record(trace, null, e);
+            throw e;
         }
-        // 6. LLM 호출 (트랜잭션 밖)
-        LlmResult result = llmClient.generate(request(ticketId, ctx));
-        checkFinish(result);
-        return toResponse(ticketId, result, ctx);   // 7. 출처는 검색 결과로 + 8. 출력 검사
+        monitor.record(trace, result, null);
+        return result;
     }
 
     /**
@@ -76,14 +104,23 @@ public class AssistantService {
      *         결과는 done 이벤트로 → 화면은 이미 보여 준 초안 위에 "검토 필요" 표시를 붙인다.
      */
     public AssistantDto.DraftResponse streamDraft(Long ticketId, String userRole, Consumer<String> onToken) {
-        Context ctx = context(ticketId, userRole);
-        if (ctx.hits().isEmpty()) {
-            onToken.accept(DraftPrompts.NOT_FOUND);
-            return notFound(ticketId, ctx);
-        }
-        LlmResult result = llmClient.stream(request(ticketId, ctx), onToken);
-        checkFinish(result);
-        return toResponse(ticketId, result, ctx);
+        return observed(new DraftTrace(ticketId, true), trace -> {
+            Context ctx = context(ticketId, userRole, trace);
+            if (ctx.hits().isEmpty()) {
+                trace.end();
+                onToken.accept(DraftPrompts.NOT_FOUND);
+                return notFound(ticketId, ctx);
+            }
+            trace.next("llm");
+            LlmResult result = llmClient.stream(request(ticketId, ctx), token -> {
+                trace.firstToken();   // step09: TTFT = LLM 단계 시작 → 첫 조각 (상담원이 "멈췄나?" 를 느끼는 시간)
+                onToken.accept(token);
+            });
+            trace.llmResult(result);
+            trace.end();
+            checkFinish(result);
+            return toResponse(ticketId, result, ctx);
+        });
     }
 
     /**
@@ -104,7 +141,7 @@ public class AssistantService {
      *   4) hybridSearch(검색어, [agent], 4) — <b>고객용 초안의 근거는 공개(agent) 문서만</b>. 요청자가 admin 이어도 마찬가지
      *   (+) admin 요청이면 내부(admin) 문서를 따로 검색해 internalRefs 로만 돌려준다. LLM 에는 넣지 않는다
      */
-    Context context(Long ticketId, String userRole) {
+    Context context(Long ticketId, String userRole, DraftTrace trace) {
         TicketDto.Response ticket = ticketService.get(ticketId);                                  // 1 (짧은 readOnly 트랜잭션)
         DraftGuardrails.Input input = guardrails.input(ticket.title(), ticket.content());        // 1+ 입력 가드레일
         if (!input.piiMasked().isEmpty()) {
@@ -119,6 +156,7 @@ public class AssistantService {
         List<String> facts = OrderFacts.of(orders, LocalDate.now(clock));
         String query = SearchQueries.build(input.title(), input.content(),
                 orders.stream().map(OrderDto::status).toList());                                 // 3
+        trace.next("search");                                                                     // step09: order 단계 끝
 
         float[] vector = retriever.embed(query);                                                  // 4 (트랜잭션 밖, 임베딩 1번)
         List<SearchHit> best = retriever.vectorSearch(vector, List.of(AccessRoles.AGENT), 1);     // 관련성 문턱
@@ -130,8 +168,10 @@ public class AssistantService {
                 ? retriever.hybridSearch(query, vector, List.of(AccessRoles.ADMIN), INTERNAL_K).stream()
                         .map(h -> h.title() + " > " + h.section()).distinct().toList()
                 : List.of();
-        log.info("draft context ticket={} orderRelated={} bestSimilarity={} hits={} internalRefs={} query=\"{}\"",
-                ticketId, !orders.isEmpty(), "%.3f".formatted(bestSimilarity), hits.size(), internalRefs.size(), query);
+        // step09: 검색어는 문의 본문으로 만든다(가렸어도 본문) → INFO 에서 빼고 DEBUG 로만 (로그에 본문 금지)
+        log.info("draft context ticket={} orderRelated={} bestSimilarity={} hits={} internalRefs={}",
+                ticketId, !orders.isEmpty(), "%.3f".formatted(bestSimilarity), hits.size(), internalRefs.size());
+        log.debug("draft context ticket={} query=\"{}\"", ticketId, query);
         return new Context(ticket, input, facts, query, bestSimilarity, hits, internalRefs);
     }
 
@@ -170,8 +210,8 @@ public class AssistantService {
      * 출력 검사할 LLM 글이 없으니 violations 는 비고, needsReview 는 인젝션 의심 여부만 따른다.
      */
     private static AssistantDto.DraftResponse notFound(Long ticketId, Context ctx) {
-        log.warn("draft not_found ticket={} bestSimilarity={} query=\"{}\" (LLM 호출 안 함)",
-                ticketId, "%.3f".formatted(ctx.bestSimilarity()), ctx.searchQuery());
+        log.warn("draft not_found ticket={} bestSimilarity={} (LLM 호출 안 함)",
+                ticketId, "%.3f".formatted(ctx.bestSimilarity()));
         return new AssistantDto.DraftResponse(ticketId, DraftPrompts.NOT_FOUND, "", 0, 0,
                 ctx.orderFacts(), ctx.searchQuery(), List.of(), ctx.internalRefs(),
                 ctx.input().injectionSuspected(), List.of(), ctx.input().piiMasked(), ctx.input().injectionSuspected());
@@ -180,8 +220,9 @@ public class AssistantService {
     private AssistantDto.DraftResponse toResponse(Long ticketId, LlmResult result, Context ctx) {
         // 8. 출력 가드레일: 연락처는 "이번에 LLM 에 넣어 준 문서" 에 있는 것만 허용
         List<Violation> violations = guardrails.output(result.text(), ctx.hits().stream().map(SearchHit::content).toList());
-        for (Violation v : violations) {   // 규칙별 한 줄 → step09 지표(규칙별 위반 수)의 재료
-            log.warn("guardrail violation rule={} ticket={} evidence=\"{}\"", v.rule(), ticketId, v.evidence());
+        for (Violation v : violations) {   // 규칙별 한 줄. step09: 지표 guardrail_violations_total{rule} 은 DraftMonitor 가
+            log.warn("guardrail violation rule={} ticket={}", v.rule(), ticketId);
+            log.debug("guardrail violation rule={} ticket={} evidence=\"{}\"", v.rule(), ticketId, v.evidence());   // 초안 일부 → DEBUG
         }
         boolean needsReview = !violations.isEmpty() || ctx.input().injectionSuspected();
         return new AssistantDto.DraftResponse(

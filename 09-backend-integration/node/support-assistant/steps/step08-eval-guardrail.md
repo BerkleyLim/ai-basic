@@ -296,4 +296,4 @@ Ollama qwen2.5:7b + bge-m3 (localhost:11434, **다른 두 앱(Spring·Python)이
 
 ## 다음
 
-→ Step 09. 운영 — 📝 지표(초안 수·`needsReview` 비율·가드레일 규칙별 위반 수·LLM 지연), 헬스체크(DB·LLM·임베딩), Docker 이미지. 이번 step 의 `guardrail violation rule=..` 로그가 지표의 재료다.
+→ [Step 09. 운영](step09-ops.md) — 지표(`llm_requests_total{outcome}`·`guardrail_violations_total{rule}`·TTFT·단계별 시간), 헬스체크(liveness / readiness: DB·LLM·임베딩), 구조화 로그, Docker 이미지. 이번 step 의 `needsReview`·`violations` 가 지표의 재료다.

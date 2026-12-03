@@ -8,6 +8,9 @@ LLM 구현체 선택 = Spring 의 @ConditionalOnProperty(ai.provider). 지금은
 
 from functools import lru_cache
 
+import psycopg
+from fastapi import Depends, Request
+
 from app.ai.embedding_client import EmbeddingClient
 from app.ai.llm_client import LlmClient
 from app.ai.openai_compatible import OpenAiCompatibleLlmClient
@@ -22,6 +25,8 @@ from app.assistant.guardrails import internal_only_amounts
 from app.rag.chunker import load_markdown
 from app.rag.service import DOCS_DIR, DocumentService
 from app.ticket.service import TicketService
+from app.ops.health import COUNT_CHUNKS_SQL, HealthChecker
+from app.ops.metrics import SupportMetrics
 
 
 @lru_cache
@@ -44,10 +49,16 @@ def get_order_service() -> OrderService:
     return OrderService(get_database())
 
 
-def get_assistant_service() -> AssistantService:
+def get_metrics(request: Request) -> SupportMetrics:
+    """step09: 앱마다 하나인 지표 묶음 (main.py 의 app.state.metrics). 전역 REGISTRY 대신 → 테스트끼리 안 섞인다."""
+    return request.app.state.metrics
+
+
+def get_assistant_service(metrics: SupportMetrics = Depends(get_metrics)) -> AssistantService:
     # 오늘 날짜는 기본값 date.today (Spring 의 Clock.systemDefaultZone() Bean 자리)
     return AssistantService(get_ticket_service(), get_order_service(), get_llm_client(), get_retriever(),
-                            leak_markers=get_leak_markers(), min_similarity=get_settings().min_similarity)
+                            leak_markers=get_leak_markers(), min_similarity=get_settings().min_similarity,
+                            metrics=metrics)
 
 
 def get_classification_service() -> ClassificationService:
@@ -80,3 +91,16 @@ def get_leak_markers() -> frozenset[str]:
     docs = [load_markdown(p) for p in sorted(DOCS_DIR.glob("*.md"))]
     return frozenset(internal_only_amounts([d.body for d in docs if d.access_role == "admin"],
                                            [d.body for d in docs if d.access_role != "admin"]))
+
+
+# ---- step09: 운영 ----
+
+def _count_chunks() -> int:
+    # 헬스체크 전용: 연결 타임아웃 짧게 (요청용 5초보다). DB 가 죽었으면 3초 안에 down
+    with psycopg.connect(get_settings().database_url, autocommit=True, connect_timeout=3) as conn:
+        return conn.execute(COUNT_CHUNKS_SQL).fetchone()[0]
+
+
+@lru_cache
+def get_health_checker() -> HealthChecker:
+    return HealthChecker(get_settings(), _count_chunks)

@@ -19,7 +19,7 @@
 | 06 | FAQ·규정 문서 등록 (청킹 → 임베딩 **트랜잭션 밖** → pgvector, 재등록 = 교체) | [step06](support-assistant/steps/step06-document-ingest.md) | [step06](practice/README.md) 청커 (7개) | ✅ |
 | 07 | 문서 검색 기반 초안 + 출처 (하이브리드 검색 RRF, **권한 필터는 SQL**, **출처는 백엔드**, 0건이면 LLM 안 부름) | [step07](support-assistant/steps/step07-rag-draft.md) | [step07](practice/README.md) RRF 합치기 (7개) | ✅ |
 | 08 | 평가·가드레일 (입력 마스킹·인젝션 표시, **관련성 문턱**, 출력 6규칙 → `needsReview`, 평가셋 12문항 HTTP 실행기 `python -m eval.run_eval`) | [step08](support-assistant/steps/step08-eval-guardrail.md) | [step08](practice/README.md) 출력 가드레일 (9개) | ✅ |
-| 09 | 운영 (지표·헬스체크·Docker) | | | 📝 |
+| 09 | 운영 (Prometheus 지표 `/metrics` — 이름·라벨·버킷 08 과 같게, **라벨 0 초기화**, 헬스체크 **live ≠ ready** (LLM·임베딩·DB 실제 확인), 초안마다 JSON 로그 한 줄, Dockerfile 멀티 스테이지·non-root) | [step09](support-assistant/steps/step09-ops.md) | [step09](practice/README.md) 결과 → 지표 라벨 (7개) | ✅ |
 
 ## 실행
 
@@ -35,6 +35,11 @@ uvicorn app.main:app --port 8092             # Spring 8090, Node 8091, Python 80
 
 python -m pytest                             # 단위 테스트 (DB·LLM 없이)
 python -m eval.run_eval                      # step08 평가셋 (앱이 떠 있어야 함, LLM 사용 — 기본 pytest 에는 안 들어감)
+curl localhost:8092/health/ready             # step09: LLM·임베딩·DB 확인 (하나라도 down 이면 503). /health/live 는 의존성 안 봄
+curl localhost:8092/metrics                  # step09: Prometheus 지표
+
+docker build -t support-assistant-py:step09 .          # step09: 이 폴더가 빌드 컨텍스트 (앱 전용 requirements.txt)
+docker run --rm -p 8092:8092 support-assistant-py:step09   # DB·Ollama 는 호스트 것 (host.docker.internal)
 cd ../practice && python -m pytest           # 연습장 채점 (처음엔 빨간불이 정상)
 ```
 
@@ -44,6 +49,7 @@ cd ../practice && python -m pytest           # 연습장 채점 (처음엔 빨�
 - step07 권한: 요청 헤더 `X-User-Role: agent|admin` (없으면 agent). **인증이 없는 연습용 자리표시자** — 운영은 인증 토큰의 권한으로.
 - step06 임베딩: `EMBEDDING_BASE_URL`(http://localhost:11434/v1), `EMBEDDING_MODEL`(bge-m3), `EMBEDDING_DIMS`(1024 — 테이블 `vector(1024)` 와 같아야 함), `EMBEDDING_TIMEOUT`(120초). 샘플 문서는 기동 때 자동 등록하지 않는다 → `POST /documents/sample`.
 - `.env` 는 읽지 않는다 (자체 LLM 은 키가 필요 없다).
+- step09: `requirements.txt` (이 폴더) 는 **Docker 이미지 전용** — 루트 `requirements.lock.txt` 에서 이 앱이 쓰는 36개만 뽑은 것 (`python -m scripts.gen_requirements > requirements.txt`). 개발 환경은 그대로 conda + 루트 파일.
 
 ## 구조
 
@@ -58,15 +64,17 @@ support-assistant/
 │   ├── ai/                 LlmClient, OpenAiCompatibleLlmClient(httpx), SseChunkParser, EmbeddingClient (06)
 │   ├── assistant/          AI 기능 (step01~): 초안, 스트리밍, classify/ (03), order/facts (04), mcp/tools (05), prompts (07),
 │   │                       guardrails (08: mask_pii·detect_injection·check_output, 순수 함수)
+│   ├── ops/                step09: metrics (SupportMetrics·outcome_of·요청별 JSON 로그), health (live/ready), router (/metrics, /health*)
 │   └── rag/                step06~: chunker(순수 함수), 문서·조각 테이블(pgvector), DocumentService, /documents
 │                           step07: retriever (vector·keyword·RRF, 권한 필터 SQL), /documents/search
 ├── docs/                   샘플 규정 문서 4개 (04-rag/sample_docs 복사본, front matter 포함)
 ├── eval/                   step08: 평가셋 eval_set.jsonl (12문항) + 실행기 run_eval.py (HTTP 블랙박스), reports/ (커밋 안 함)
-├── scripts/                확인용 스크립트 (step06: 질문 → top3 거리)
+├── scripts/                확인용 스크립트 (step06: 질문 → top3 거리, step09: gen_requirements — 이미지용 requirements.txt)
+├── Dockerfile, .dockerignore, requirements.txt   step09 (이미지 전용)
 ├── tests/                  pytest (파서, LLM 클라이언트 MockTransport, API 계층 가짜 주입)
 └── steps/                  step 문서
 practice/
-├── step02/ ~ step08/       TODO 파일 (05 는 연습장 없음)
+├── step02/ ~ step09/       TODO 파일 (05 는 연습장 없음)
 ├── tests/                  채점기 (고치지 않는다)
 └── solutions/              정답 (pytest 수집 대상 아님)
 ```
@@ -104,6 +112,12 @@ practice/
 | `@Tag("eval")` JUnit / 별도 main (step08 평가) | `python -m eval.run_eval` (`eval/` 는 `testpaths` 밖) | 기본 테스트에 LLM 평가를 넣지 않는다 |
 | record 의 `withXxx` 복사 | Pydantic `model_copy(update={...})` (step08: 가린 문의) | 원본 객체는 그대로 |
 | enum | `StrEnum` | |
+| Actuator + `micrometer-registry-prometheus` → `/actuator/prometheus` (step09) | `prometheus_client` + `GET /metrics` 직접 | 이름 규칙 변환 없음: 08 이름을 그대로 적는다 |
+| `MeterRegistry` Bean (하나) | `SupportMetrics` (`CollectorRegistry()` 를 앱마다, `app.state.metrics`) | 전역 `REGISTRY` 를 쓰면 테스트끼리 카운터가 섞인다 |
+| Actuator health groups `/actuator/health/liveness`·`/readiness` | `GET /health/live`·`/health/ready` (`/health` = ready) | ready 는 `asyncio.gather` 로 병렬, 타임아웃 3초 |
+| `HealthIndicator` | `HealthChecker` (httpx `AsyncClient` + DB 는 `asyncio.to_thread`) | |
+| logback JSON encoder / `StructuredArguments` | 로거 `app.ops.draft` 에 `json.dumps` 한 줄 | 패키지 추가 없이 |
+| bootJar + JRE 이미지 | `pip install --prefix` 단계 → slim 실행 단계 | 이미지 287MB |
 
 ## Spring 과 다른 점 (일부러 / 어쩔 수 없이)
 

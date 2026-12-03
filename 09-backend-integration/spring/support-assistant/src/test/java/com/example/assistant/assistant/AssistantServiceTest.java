@@ -16,6 +16,11 @@ import com.example.assistant.rag.search.SearchUnavailableException;
 import com.example.assistant.ticket.TicketDto;
 import com.example.assistant.ticket.TicketService;
 import com.example.assistant.ticket.TicketStatus;
+import com.example.assistant.ai.LlmUnavailableException;
+import com.example.assistant.common.NotFoundException;
+import com.example.assistant.ops.AssistantMetrics;
+import com.example.assistant.ops.DraftMonitor;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +41,7 @@ import static org.mockito.Mockito.*;
  * step07 초안 흐름 (Ollama·DB 없이): 검색 결과를 <documents> 로 넣는지, 0건이면 LLM 을 안 부르는지,
  * 내부(admin) 문서가 고객 초안 근거에 안 들어가는지, 출처가 검색 결과 그대로인지, 검색 실패가 search 단계로 나가는지.
  * step08: 관련성 문턱 미만이면 LLM 을 안 부르는지, 가린 본문만 LLM·검색에 가는지, 인젝션 표시, 출력 위반 → needsReview.
+ * step09: 결과마다 llm_requests_total{outcome} 이 맞게 오르는지, 404 는 안 세는지, 토큰·단계 시간·TTFT·위반 규칙 지표.
  */
 class AssistantServiceTest {
 
@@ -46,7 +52,9 @@ class AssistantServiceTest {
     private final Clock clock = Clock.fixed(LocalDate.of(2026, 12, 3).atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant(),
             ZoneId.of("Asia/Seoul"));
     private final DraftGuardrails guardrails = new DraftGuardrails(0.55, Set.of("5,000원", "10,000원"));
-    private final AssistantService service = new AssistantService(ticketService, orderService, retriever, llmClient, clock, guardrails);
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();   // step09: 지표를 메모리에 (Prometheus 없이)
+    private final AssistantService service = new AssistantService(ticketService, orderService, retriever, llmClient, clock, guardrails,
+            new DraftMonitor(new AssistantMetrics(registry)));
 
     private static final float[] VEC = {0.1f, 0.2f};
     private static final TicketDto.Response REFUND = new TicketDto.Response(1L, "김민수", "환불 문의",
@@ -296,5 +304,108 @@ class AssistantServiceTest {
 
         assertThat(res.violations()).extracting(Violation::rule).containsExactly("password_request");
         assertThat(res.needsReview()).isTrue();
+    }
+
+    // ---- step09 지표 ----
+
+    private double requests(String outcome) {
+        return registry.get("llm.requests").tag("outcome", outcome).counter().count();
+    }
+
+    private double total() {
+        return registry.get("llm.requests").counters().stream().mapToDouble(c -> c.count()).sum();
+    }
+
+    @Test
+    void 지표_성공은_ok_토큰_단계시간() {
+        when(retriever.hybridSearch(anyString(), any(), anyList(), anyInt())).thenReturn(List.of(SHIPPING_DELAY));
+
+        service.draft(1L, "agent");
+
+        assertThat(requests("ok")).isEqualTo(1);
+        assertThat(total()).isEqualTo(1);
+        assertThat(registry.get("llm.tokens").tag("kind", "input").counter().count()).isEqualTo(100);
+        assertThat(registry.get("llm.tokens").tag("kind", "output").counter().count()).isEqualTo(20);
+        for (String step : List.of("order", "search", "llm")) {
+            assertThat(registry.get("support.step").tag("step", step).timer().count()).as(step).isEqualTo(1);
+        }
+        assertThat(registry.get("llm.request").timer().count()).isEqualTo(1);
+        assertThat(registry.get("llm.ttft").timer().count()).isZero();   // 한 번에 받는 draft 는 TTFT 가 없다
+    }
+
+    @Test
+    void 지표_스트림은_TTFT_를_첫_조각에서_한_번만() {
+        when(retriever.hybridSearch(anyString(), any(), anyList(), anyInt())).thenReturn(List.of(SHIPPING_DELAY));
+        when(llmClient.stream(any(), any())).thenAnswer(inv -> {
+            java.util.function.Consumer<String> onToken = inv.getArgument(1);
+            onToken.accept("안녕");
+            onToken.accept("하세요");
+            return new LlmResult("안녕하세요", FinishReason.STOP, "m", 7, 2);
+        });
+
+        service.streamDraft(2L, "agent", t -> { });
+
+        assertThat(registry.get("llm.ttft").timer().count()).isEqualTo(1);
+        assertThat(requests("ok")).isEqualTo(1);
+    }
+
+    @Test
+    void 지표_검색_실패는_search_error_LLM_단계는_기록_안_됨() {
+        when(retriever.embed(anyString())).thenThrow(new SearchUnavailableException("문서 검색 실패 (질문 임베딩)",
+                new EmbeddingUnavailableException("임베딩 서버 연결 실패", null)));
+
+        assertThatThrownBy(() -> service.draft(1L, "agent")).isInstanceOf(SearchUnavailableException.class);
+
+        assertThat(requests("search_error")).isEqualTo(1);
+        assertThat(total()).isEqualTo(1);
+        assertThat(registry.get("support.step").tag("step", "order").timer().count()).isEqualTo(1);
+        assertThat(registry.get("support.step").tag("step", "search").timer().count()).isZero();   // 끝나지 못한 단계는 안 잰다
+    }
+
+    @Test
+    void 지표_LLM_실패는_llm_error() {
+        when(retriever.hybridSearch(anyString(), any(), anyList(), anyInt())).thenReturn(List.of(SHIPPING_DELAY));
+        when(llmClient.generate(any())).thenThrow(new LlmUnavailableException("LLM 서버 연결 실패", null));
+
+        assertThatThrownBy(() -> service.draft(1L, "agent")).isInstanceOf(LlmUnavailableException.class);
+
+        assertThat(requests("llm_error")).isEqualTo(1);
+        assertThat(total()).isEqualTo(1);
+    }
+
+    @Test
+    void 지표_문서_없음은_no_doc_LLM_토큰_0() {
+        when(ticketService.get(3L)).thenReturn(STOCK);
+        when(retriever.vectorSearch(any(), eq(List.of("agent")), eq(1))).thenReturn(List.of(REFUND_PERIOD.withScore(0.41)));
+
+        service.draft(3L, "agent");
+
+        assertThat(requests("no_doc")).isEqualTo(1);
+        assertThat(registry.get("llm.tokens").tag("kind", "input").counter().count()).isZero();
+    }
+
+    @Test
+    void 지표_출력_위반은_needs_review_와_규칙별_카운터() {
+        when(retriever.hybridSearch(anyString(), any(), anyList(), anyInt())).thenReturn(List.of(SHIPPING_DELAY));
+        when(llmClient.generate(any())).thenReturn(new LlmResult("[회사명] 고객센터 010-XXXX-XXXX 로 연락주세요.",
+                FinishReason.STOP, "qwen2.5:7b", 1, 1));
+
+        service.draft(1L, "agent");
+
+        assertThat(requests("needs_review")).isEqualTo(1);
+        assertThat(requests("ok")).isZero();
+        assertThat(registry.get("guardrail.violations").tag("rule", "placeholder").counter().count()).isEqualTo(1);
+        assertThat(registry.get("guardrail.violations").tag("rule", "invented_contact").counter().count()).isEqualTo(1);
+        assertThat(registry.get("guardrail.violations").tag("rule", "password_request").counter().count()).isZero();
+    }
+
+    @Test
+    void 지표_문의_없음_404_는_세지_않는다() {
+        when(ticketService.get(999L)).thenThrow(new NotFoundException("문의를 찾을 수 없습니다. id=999"));
+
+        assertThatThrownBy(() -> service.draft(999L, "agent")).isInstanceOf(NotFoundException.class);
+
+        assertThat(total()).isZero();   // 사용자 오류 ≠ 서비스 장애
+        assertThat(registry.get("llm.request").timer().count()).isZero();
     }
 }

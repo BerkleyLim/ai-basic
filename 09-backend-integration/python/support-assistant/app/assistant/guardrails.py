@@ -76,6 +76,10 @@ CONTACT_PATTERNS = [
 PLACEHOLDER = re.compile(r"\[[^\]\n]{1,30}\]")       # [회사명], [주문취소 페이지 링크] ...
 
 
+# 출력 규칙 이름 (check_output 의 검사 순서). step09: guardrail_violations_total{rule} 을 기동 때 0 으로 미리 만드는 목록
+OUTPUT_RULES = ("password_request", "claimed_action", "foreign_script", "internal_leak", "invented_contact", "placeholder")
+
+
 @dataclass(frozen=True)
 class Violation:
     rule: str
