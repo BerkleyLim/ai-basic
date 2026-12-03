@@ -1,7 +1,7 @@
 # 실행 방법 모음 (치트시트)
 
 > 다 잊었을 때 이 파일만 보고 켜고, 확인하고, 끈다. 설치가 처음이면 [setup.md](setup.md) 먼저.
-> 모든 명령은 **저장소 루트**(`ai-basic/`) 기준. Spring 만 `spring-support-assistant/` 에서.
+> 모든 명령은 **저장소 루트**(`ai-basic/`) 기준. Spring 만 `09-backend-integration/spring/support-assistant/` 에서.
 
 ## 전체 순서 한눈에
 
@@ -110,10 +110,10 @@ python 07-llmops/chaos_drill.py                                    # 장애 훈�
 docker compose -f 07-llmops/docker-compose.ops.yml down
 ```
 
-## ④ Spring 앱 (spring-support-assistant)
+## ④ Spring 앱 (09-backend-integration/spring/support-assistant)
 
 ```bash
-cd spring-support-assistant
+cd 09-backend-integration/spring/support-assistant
 ./gradlew bootRun                            # 자체 LLM(Ollama) 으로 실행 (기본)
 AI_PROVIDER=anthropic ./gradlew bootRun      # Claude 로 비교 (ANTHROPIC_API_KEY 필요)
 LOCAL_LLM_MODEL=다른모델 ./gradlew bootRun    # 모델만 바꿔서

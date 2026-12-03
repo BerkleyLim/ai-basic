@@ -1,10 +1,10 @@
 # Step 03. 문의 자동 분류 (구조화 출력 → DB 저장)
 
 > 목표: 문의가 들어오면 **카테고리 · 긴급도 · 근거**를 LLM 이 JSON 으로 정하고, 백엔드가 검증해서 DB 에 저장한다. 상담원 화면의 배지·필터·우선순위의 재료.
-> 선행: [step02](step02-sse-streaming.md), Python [`01-llm-api/03_structured.py`](../../01-llm-api/03_structured.py), 설계서 [08 DESIGN.md](../../08-integration/DESIGN.md)
-> 실습: [`spring-practice` step03](../../spring-practice/README.md) (분류 JSON 검증기, 테스트 5개)
+> 선행: [step02](step02-sse-streaming.md), Python [`01-llm-api/03_structured.py`](../../../../01-llm-api/03_structured.py), 설계서 [08 DESIGN.md](../../../../08-integration/DESIGN.md)
+> 실습: [연습장(`spring/practice`) step03](../../practice/README.md) (분류 JSON 검증기, 테스트 5개)
 
-> 📌 노트 인용 — [보충 설명](../../docs/notes/rag-support-assistant.md#보충-설명)
+> 📌 노트 인용 — [보충 설명](../../../../docs/notes/rag-support-assistant.md#보충-설명)
 >
 > 상담원이 수정한 내용은 나중에 **평가셋**으로 쓸 수 있다.
 >
@@ -104,7 +104,7 @@ tx.execute(status -> repository.save(...));                       // 짧은 쓰�
 ## 실행 & 확인
 
 ```bash
-cd spring-support-assistant && ./gradlew bootRun
+cd 09-backend-integration/spring/support-assistant && ./gradlew bootRun
 curl -s -X POST localhost:8090/assistant/tickets/1/classify | python3 -m json.tool --no-ensure-ascii
 curl -s localhost:8090/assistant/tickets/1/classification          # 저장된 결과 (LLM 안 부름)
 ./gradlew test --tests "*ClassificationParserTest"
@@ -126,7 +126,7 @@ docker exec ai-basic-postgres psql -U ai -d ai_basic -c "SELECT ticket_id, categ
 
 ## 실습 과제
 
-- [ ] `spring-practice` step03: 분류 JSON 검증기 (`./gradlew test --tests "*step03*"` 초록 5개)
+- [ ] 연습장(`spring/practice`) step03: 분류 JSON 검증기 (`./gradlew test --tests "*step03*"` 초록 5개)
 - [ ] 문의 10개로 분류 평가셋 만들기 → 카테고리 정확도, 긴급도 일치율
 - [ ] `response_format` 없이(스키마 null) 같은 요청 → 몇 번이나 코드 블록·설명 문장이 섞이나
 - [ ] (프론트) 문의 목록에 카테고리·긴급도 배지, HIGH 우선 정렬

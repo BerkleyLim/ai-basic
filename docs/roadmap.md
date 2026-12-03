@@ -49,7 +49,7 @@ flowchart LR
         PY["00~07<br/>주제별 독립"] --> IN["08 통합<br/>서비스 한 벌"]
     end
     subgraph B["2. 실무 언어로 옮기기"]
-        SP["Java · Spring Boot<br/>spring-support-assistant"]
+        SP["Java · Spring Boot<br/>09/spring"]
         ND["Node.js + TypeScript<br/>node-support-assistant (예정)"]
     end
     subgraph F["3. 화면에서 쓰기"]
@@ -66,7 +66,7 @@ flowchart LR
 
 | 연동 대상 | 붙이는 것 | 문서 |
 | --- | --- | --- |
-| Spring Boot | LLM 호출, 스트리밍, 툴, MCP 서버, RAG, 평가, 운영 | [spring-support-assistant](../spring-support-assistant/README.md) |
+| Spring Boot | LLM 호출, 스트리밍, 툴, MCP 서버, RAG, 평가, 운영 | [09 · Spring 완성본](../09-backend-integration/spring/support-assistant/README.md) |
 | Node.js (TypeScript) | 같은 내용을 Node.js + TypeScript 로 (NestJS 아님) | [integration-java-node.md](integration-java-node.md), `node-support-assistant/` (예정) |
 | 프론트엔드 | 스트리밍 표시, 출처 표시, 초안 편집, 에러 UX | [integration-frontend.md](integration-frontend.md) |
 | AI 클라이언트 | 우리 서비스 기능을 MCP 로 노출 | Spring step05 |
@@ -191,7 +191,7 @@ Python 으로 익힌 내용을 실무 언어로 옮기는 방법. 단계마다 �
 - 트랜잭션 밖에서 LLM 호출, 타임아웃 분리 같은 실무 주의점
 - → [integration-java-node.md](integration-java-node.md)
 
-### Spring Boot 실습 프로젝트 (`spring-support-assistant/`)
+### 09. 백엔드 연동 — Spring Boot (`09-backend-integration/spring/`)
 Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별로 바로 옮겨도 되고, 08 통합 후 한꺼번에 옮겨도 된다).
 
 | Python 단계 | Spring step |
@@ -203,7 +203,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 06 평가 / 가드레일 | 08 품질 평가, 인젝션 방어 |
 | 07 LLMOps | 09 비용 로그, 캐시, Docker |
 
-→ [spring-support-assistant/README.md](../spring-support-assistant/README.md)
+→ [09 Spring 완성본 README](../09-backend-integration/spring/support-assistant/README.md)
 
 ### Node.js 실습 프로젝트 (`node-support-assistant/`, 예정)
 같은 기능을 **Node.js + TypeScript** 로 (NestJS 를 쓰지 않는다). `fetch` 로 OpenAI 호환 API 호출, MCP TypeScript SDK 로 MCP 서버/클라이언트, pgvector 는 `pg`. 08 통합 설계를 그대로 옮기는 것이 목표.
@@ -219,7 +219,9 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 00 개념 | 문서 작성 |
 | 01 LLM API | 예제 + 실습 작성. `05_local_llm.py` (Ollama) 실행 확인 ✅, Claude 예제는 API 키 필요 |
 | Spring step01b | 자체 LLM(Ollama qwen2.5:7b) 으로 초안 API 실행 확인 ✅ |
-| Spring step02 | SSE 스트리밍(가상 스레드, TTFT 로그) ✅ + `spring-practice` step02 (테스트 채점) ✅ (2026-12-02) |
+| Spring step02 | SSE 스트리밍(가상 스레드, TTFT 로그) ✅ + 연습장 step02 (테스트 채점) ✅ (2026-12-02) |
+| Spring step03 | 문의 자동 분류 (JSON 스키마 구조화 출력, 검증, 옆 테이블) ✅ + 연습장 step03 ✅ (2026-12-03) |
+| 09 구조 | Spring 을 `09-backend-integration/spring/` 아래로 (완성본 `support-assistant/`, 연습장 `practice/`), Node 는 `09-backend-integration/node/` (2026-12-03) |
 | 02 Tool Calling / MCP | 툴 루프·MCP 클라이언트·LangChain 비교 (Ollama) ✅, MCP 서버 독립 프로젝트(stdio/HTTP) ✅, Claude Code · Codex 연결 확인 ✅ |
 | 03 임베딩 / 벡터DB | bge-m3(Ollama) + pgvector 예제·실습 ✅, 의미 검색 top3 10/10 vs 키워드 1/10, 권한 필터 SQL ✅ (2026-12-02) |
 | 04 RAG | 청킹·등록·하이브리드 검색(RRF)·권한 필터·답변+출처·`/assistant/ask` ✅, 2025→2026 변화 정리 ✅ (2026-12-02) |
@@ -258,6 +260,6 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | NoDocRateHigh 임계값 | 📝 | 요청 적을 때 비율 알림이 흔들림 → 최소 요청 수 조건 추가 |
 | 문서 작성 규칙 | 📝 | 고객 안내 문서에 상담원 지침을 섞지 않기 (08 관찰 4), 단체 주문 등 문서 공백 채우기 |
 | Docker Desktop 종료 2회 | ❓ 확인 필요 | 2026-12-02 19:3x, 19:54 정상 종료 요청(POST /shutdown). 이 세션·90-extra 세션 아님 → 사용자 확인 |
-| 다음 진행 | 📝 | Spring step03 (구조화 출력·자동 분류) → 04~09 를 DESIGN.md 대로 (완성본 + spring-practice) → Node.js + TypeScript |
+| 다음 진행 | 📝 | Spring step04~09 (DESIGN.md 대로, 완성본 + 연습장) → Node.js + TypeScript (`09-backend-integration/node/`) |
 | 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, 92 html 브라우저 확인, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

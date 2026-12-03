@@ -1,11 +1,11 @@
-# spring-support-assistant
+# Spring 완성본 — support-assistant (09 백엔드 연동 · Spring)
 
 **기존 Spring Boot 서비스에 AI 기능을 단계별로 붙여보는 연습 프로젝트.**
 
 "고객 문의 관리" 라는 평범한 백엔드 서비스(step00)에서 시작해서,
 LLM → 스트리밍 → 구조화 출력 → Tool Calling → MCP → RAG → 평가 → 운영 순서로 하나씩 붙인다.
 
-설계 기반: [고객지원 앱에 AI 문서 검색 붙이기](../docs/notes/rag-support-assistant.md)
+설계 기반: [고객지원 앱에 AI 문서 검색 붙이기](../../../docs/notes/rag-support-assistant.md)
 
 ## 실습 시나리오 (노트 인용)
 
@@ -13,10 +13,10 @@ LLM → 스트리밍 → 구조화 출력 → Tool Calling → MCP → RAG → �
 
 > 상담원이 문의 화면에서 **"답변 초안 만들기"** 를 누르면, 백엔드가 문의 내용과 관련 FAQ 를 가져와
 > **"초안과 참고 문서"** 를 돌려주는 기능으로 붙이는 게 좋음
-> — [노트: 멀티 스키마 구성](../docs/notes/rag-support-assistant.md#멀티-스키마-구성)
+> — [노트: 멀티 스키마 구성](../../../docs/notes/rag-support-assistant.md#멀티-스키마-구성)
 
 > 백엔드에 **SupportAssistantService** 를 두고, **"문서 검색 → LLM 호출 → 답변과 출처 반환"** 을 묶는다.
-> — [노트: 결론](../docs/notes/rag-support-assistant.md#결론)
+> — [노트: 결론](../../../docs/notes/rag-support-assistant.md#결론)
 
 step01 에서는 "문서 검색" 없이 LLM 호출만 하고, step06~07 에서 노트의 완성형(문서 검색 + 출처)에 도달한다.
 
@@ -24,7 +24,7 @@ step01 에서는 "문서 검색" 없이 LLM 호출만 하고, step06~07 에서 �
 
 ### 최종 목표 아키텍처 (step09 완료 시)
 
-노트의 [전체 아키텍처](../docs/notes/rag-support-assistant.md#전체-아키텍처)를 이 프로젝트의 클래스 이름으로 옮겼다. 초록색은 완료, 회색은 예정.
+노트의 [전체 아키텍처](../../../docs/notes/rag-support-assistant.md#전체-아키텍처)를 이 프로젝트의 클래스 이름으로 옮겼다. 초록색은 완료, 회색은 예정.
 
 ```mermaid
 flowchart LR
@@ -113,26 +113,26 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 
 ## Steps
 
-> 완성본은 여기, 단계별 연습(TODO + 테스트 채점)은 [`spring-practice/`](../spring-practice/README.md). step 03 이후는 [08 통합 설계서](../08-integration/DESIGN.md) 기준으로 붙인다 (Python 01~08 에서 찾은 사고·교훈 반영).
+> 완성본은 여기, 단계별 연습(TODO + 테스트 채점)은 [`spring/practice/`](../practice/README.md). step 03 이후는 [08 통합 설계서](../../../08-integration/DESIGN.md) 기준으로 붙인다 (Python 01~08 에서 찾은 사고·교훈 반영).
 
 | Step | 붙이는 기능 | 핵심 개념 | 노트 근거 | 상태 |
 | --- | --- | --- | --- | --- |
 | [00](steps/step00-base-service.md) | 기존 서비스: 문의 CRUD | Spring Boot + JPA + PostgreSQL (AI 없음) | `support.ticket`, 멀티 스키마 | ✅ |
 | [01](steps/step01-llm-draft.md) | 상담원 "답변 초안 만들기" | LLM API 호출, 트랜잭션 분리, 에러 처리 | "답변 초안 만들기" 버튼 | ✅ |
 | [01b](steps/step01b-llm-provider.md) | **LLM 교체 구조** (자체 LLM 기본 ↔ Claude) | `LlmClient` 인터페이스, Ollama(OpenAI 호환) 어댑터, `ai.provider` 설정 | (보충) 공공기관 환경 | ✅ |
-| [02](steps/step02-sse-streaming.md) | 초안 스트리밍 | SSE (`SseEmitter`), 가상 스레드, TTFT 로그 · 실습: [spring-practice step02](../spring-practice/README.md) | 상담원 화면 UX | ✅ |
-| [03](steps/step03-classification.md) | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력(JSON 스키마) → 검증 → 옆 테이블 저장, `TransactionTemplate` · 실습: spring-practice step03 | (보충) 평가셋 | ✅ |
+| [02](steps/step02-sse-streaming.md) | 초안 스트리밍 | SSE (`SseEmitter`), 가상 스레드, TTFT 로그 · 실습: [연습장 step02](../practice/README.md) | 상담원 화면 UX | ✅ |
+| [03](steps/step03-classification.md) | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력(JSON 스키마) → 검증 → 옆 테이블 저장, `TransactionTemplate` · 실습: [연습장 step03](../practice/README.md) | (보충) 평가셋 | ✅ |
 | 04 | 주문 조회 툴로 정확한 초안 | Tool Calling 루프 | "문의 조회"를 툴로 | 📝 |
 | 05 | 이 앱의 기능을 MCP 서버로 노출 | MCP (Claude Code / Desktop 에서 문의 조회) | "문의 조회 / 문서 검색"을 툴로 | 📝 |
 | 06 | FAQ 문서 등록 | 청킹, 임베딩, pgvector (`rag` 스키마) | "문서 등록은 별도", `rag.chunks` | 📝 |
 | 07 | 문서 검색 기반 초안 + 출처 | RAG, 권한 필터, 출처는 백엔드가 | 결론 · 아키텍처 1~3번 | 📝 |
 | 08 | 초안 품질 평가, 인젝션 방어 | 평가셋, 가드레일 | "자동 발송이 아니라 초안", 프롬프트 예시 | 📝 |
-| 09 | 운영 | 토큰/비용 로그, Redis 캐시, Docker | 연결 풀 하나 · 캐시 ([DB 노트](../docs/notes/ai-project-db.md)) | 📝 |
+| 09 | 운영 | 토큰/비용 로그, Redis 캐시, Docker | 연결 풀 하나 · 캐시 ([DB 노트](../../../docs/notes/ai-project-db.md)) | 📝 |
 
 ## 프론트 트랙 (상담원 화면)
 
 최종 목표는 **실제 서비스의 백엔드 + 프론트에 AI 기능을 붙이는 것**이다. 그래서 백엔드 step 과 같이 상담원 화면도 키워간다.
-위치: `support-frontend/` (React + Vite + TypeScript, step02 에서 생성 예정) · 가이드: [프론트엔드 연동](../docs/integration-frontend.md)
+위치: `support-frontend/` (React + Vite + TypeScript, step02 에서 생성 예정) · 가이드: [프론트엔드 연동](../../../docs/integration-frontend.md)
 
 | 백엔드 step | 화면에 추가 | 상태 |
 | --- | --- | --- |
@@ -155,13 +155,13 @@ docker compose up -d --wait
 #    ANTHROPIC_API_KEY=sk-ant-...
 
 # 3. 앱 실행 (이 폴더에서)
-cd spring-support-assistant
+cd 09-backend-integration/spring/support-assistant
 ./gradlew bootRun
 ```
 
 - 앱: http://localhost:8090
 - DB: `localhost:5433` (user/pw `ai`/`ai`, DB `ai_basic`) — 로컬 PostgreSQL(5432) 과 충돌 피하려고 5433
-- IntelliJ 로 열 때는 `spring-support-assistant` 폴더를 프로젝트로 열고, JDK 21 선택
+- IntelliJ 로 열 때는 `09-backend-integration/spring/support-assistant` 폴더를 프로젝트로 열고, JDK 21 선택
 
 ## 구조
 

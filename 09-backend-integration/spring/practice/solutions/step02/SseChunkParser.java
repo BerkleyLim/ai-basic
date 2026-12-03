@@ -18,7 +18,7 @@ import java.util.Optional;
  * </pre>
  * 빈 줄, "data:" 가 아닌 줄(주석 ": ping" 등)은 무시한다.
  *
- * [정답] spring-practice step02 — 완성본 spring-support-assistant 의 SseChunkParser 와 같은 코드 (생성자만 단순화).
+ * [정답] spring/practice step02 — 완성본 spring/support-assistant 의 SseChunkParser 와 같은 코드 (생성자만 단순화).
  * Spring Boot 4 는 Jackson 3 (패키지 tools.jackson.*) 를 쓴다. 예전 예제의 com.fasterxml.jackson.databind 가 아니다.
  */
 public class SseChunkParser {

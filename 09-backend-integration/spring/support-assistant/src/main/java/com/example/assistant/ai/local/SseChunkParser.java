@@ -18,7 +18,7 @@ import java.util.Optional;
  * </pre>
  * 빈 줄, "data:" 가 아닌 줄(주석 ": ping" 등)은 무시한다.
  *
- * 네트워크 없이 문자열만 다루는 순수 함수라 단위 테스트하기 쉽다 (spring-practice step02 의 실습 대상).
+ * 네트워크 없이 문자열만 다루는 순수 함수라 단위 테스트하기 쉽다 (spring/practice step02 의 실습 대상).
  * Spring Boot 4 는 Jackson 3 (패키지 tools.jackson.*) 를 쓴다. 예전 예제의 com.fasterxml.jackson.databind 가 아니다.
  */
 public class SseChunkParser {

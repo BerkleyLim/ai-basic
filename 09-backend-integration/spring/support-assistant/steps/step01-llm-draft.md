@@ -1,10 +1,10 @@
 # Step 01. LLM 으로 답변 초안 만들기
 
 > 목표: 기존 서비스에 **첫 AI 기능**을 붙인다. 상담원이 "답변 초안 만들기" 를 누르면 LLM 이 초안을 써준다.
-> 선행: Python [01-llm-api](../../01-llm-api/README.md) 의 `01_basic.py`
+> 선행: Python [01-llm-api](../../../../01-llm-api/README.md) 의 `01_basic.py`
 > 아직 문서 검색(RAG) 없이 **문의 내용만** 보고 작성한다 → step07 에서 RAG 로 확장.
 
-> 📌 노트 인용 — [멀티 스키마 구성](../../docs/notes/rag-support-assistant.md#멀티-스키마-구성), [보충: 왜 초안인가](../../docs/notes/rag-support-assistant.md#왜-자동-발송이-아니라-초안인가)
+> 📌 노트 인용 — [멀티 스키마 구성](../../../../docs/notes/rag-support-assistant.md#멀티-스키마-구성), [보충: 왜 초안인가](../../../../docs/notes/rag-support-assistant.md#왜-자동-발송이-아니라-초안인가)
 >
 > 상담원이 문의 화면에서 **"답변 초안 만들기"** 를 누르면, 백엔드가 문의 내용과 관련 FAQ 를 가져와 **"초안과 참고 문서"** 를 돌려주는 기능으로 붙이는 게 좋음
 >
@@ -16,7 +16,7 @@
 
 ### 전체 중 이번 step 의 위치
 
-노트의 [전체 아키텍처](../../docs/notes/rag-support-assistant.md#전체-아키텍처) 중 **초록색**만 만든다. 회색은 이후 step.
+노트의 [전체 아키텍처](../../../../docs/notes/rag-support-assistant.md#전체-아키텍처) 중 **초록색**만 만든다. 회색은 이후 step.
 
 ```mermaid
 flowchart LR

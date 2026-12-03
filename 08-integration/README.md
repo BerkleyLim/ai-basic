@@ -16,7 +16,7 @@ flowchart LR
         S1["01~07<br/>주제별 독립"] --> S8["08 통합<br/>서비스 한 벌"]
     end
     subgraph PROD["실무 언어로 옮기기"]
-        J["Java<br/>spring-support-assistant"]
+        J["Java<br/>09/spring"]
         N["Node.js + TypeScript<br/>node-support-assistant (예정)"]
     end
     S8 -- "DESIGN.md" --> J
@@ -118,4 +118,4 @@ Docker 없이 로컬로: `uvicorn main:app --app-dir 08-integration/service --po
 
 ## 다음
 
-→ Java: [spring-support-assistant](../spring-support-assistant/README.md) 에 [DESIGN.md](DESIGN.md) 대로 옮기기 · Node.js(TypeScript): `node-support-assistant/` (예정) · [연동 가이드](../docs/integration-java-node.md)
+→ Java: [09 · Spring 완성본](../09-backend-integration/spring/support-assistant/README.md) 에 [DESIGN.md](DESIGN.md) 대로 옮기기 · Node.js(TypeScript): `node-support-assistant/` (예정) · [연동 가이드](../docs/integration-java-node.md)

@@ -3,7 +3,7 @@
 > 목표: AI 를 붙일 "평범한 백엔드 서비스" 를 준비한다.
 > 실무에서 AI 는 빈 프로젝트가 아니라 **이미 돌아가는 서비스**에 붙는다. 그 상황을 재현.
 
-> 📌 노트 인용 — [멀티 스키마 구성](../../docs/notes/rag-support-assistant.md#멀티-스키마-구성)
+> 📌 노트 인용 — [멀티 스키마 구성](../../../../docs/notes/rag-support-assistant.md#멀티-스키마-구성)
 >
 > 앱과 DB 연결 하나로 `support.ticket`, `rag.chunks` 를 각각 조회 가능
 >
@@ -106,7 +106,7 @@ classDiagram
 
 - 앱 데이터는 `support`, 나중에 붙일 문서/벡터는 `rag` 스키마.
 - **DB 는 하나, 연결 풀도 하나**인데 용도별로 나뉘어 있어서 관리가 쉽다.
-- 노트의 "멀티 스키마 구성" 그대로 ([설계 노트](../../docs/notes/rag-support-assistant.md#멀티-스키마-구성)).
+- 노트의 "멀티 스키마 구성" 그대로 ([설계 노트](../../../../docs/notes/rag-support-assistant.md#멀티-스키마-구성)).
 - 스키마는 `infra/init.sql` 에서 컨테이너 최초 실행 시 생성.
 
 ### 2. `open-in-view: false`
@@ -132,7 +132,7 @@ spring.config.import: optional:file:../.env[.properties]
 
 ```bash
 docker compose up -d --wait            # 저장소 루트에서
-cd spring-support-assistant && ./gradlew bootRun
+cd 09-backend-integration/spring/support-assistant && ./gradlew bootRun
 
 curl localhost:8090/tickets
 curl -X POST localhost:8090/tickets -H 'Content-Type: application/json' \

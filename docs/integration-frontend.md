@@ -138,4 +138,4 @@ streamDraft(1, (t) => setDraft((prev) => prev + t), controller.signal);
 ## 이 저장소에서의 진행
 
 Spring 프로젝트에 `support-frontend/` (React + Vite + TypeScript) 상담원 화면을 만들어 step 마다 같이 확장한다.
-→ [spring-support-assistant/README.md 의 프론트 트랙](../spring-support-assistant/README.md#프론트-트랙-상담원-화면)
+→ [09 Spring 완성본 README 의 프론트 트랙](../09-backend-integration/spring/support-assistant/README.md#프론트-트랙-상담원-화면)

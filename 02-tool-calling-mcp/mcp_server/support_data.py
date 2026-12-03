@@ -3,7 +3,7 @@
 Spring 으로 치면 Repository + Service. 툴 루프(01), MCP 서버가 같은 함수를 쓴다.
 → "툴" 은 결국 평범한 조회 함수다. LLM 이 할 일은 "어떤 함수를 어떤 인자로" 고르는 것뿐.
 
-문의 1~3 은 spring-support-assistant 의 샘플 데이터와 같다. 주문은 가짜 데이터.
+문의 1~3 은 09-backend-integration/spring/support-assistant 의 샘플 데이터와 같다. 주문은 가짜 데이터.
 """
 
 TICKETS = {

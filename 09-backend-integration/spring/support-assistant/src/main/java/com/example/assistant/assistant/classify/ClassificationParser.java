@@ -18,7 +18,7 @@ import java.util.Map;
  *   - 목록에 없는 카테고리                          → OTHER (분류 실패로 막지 않는다)
  *   - JSON 자체가 깨짐, reason 없음                 → AiResponseException (422)
  *
- * 네트워크·LLM 없이 문자열만 다루는 순수 함수 → 단위 테스트 (spring-practice step03 의 실습 대상).
+ * 네트워크·LLM 없이 문자열만 다루는 순수 함수 → 단위 테스트 (spring/practice step03 의 실습 대상).
  */
 public class ClassificationParser {
 

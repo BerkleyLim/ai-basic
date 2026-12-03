@@ -1,7 +1,7 @@
 # Ollama 가이드 — 내 PC 에서 LLM 서버 띄우기
 
 > 목표: Ollama 가 **무엇이고, 어떻게 돌아가고, 운영자는 어디를 봐야 하는지** 안다.
-> 관련: [자체 LLM 문서](self-hosted-llm.md), Python [`01-llm-api/05_local_llm.py`](../01-llm-api/05_local_llm.py), Spring [step01b](../spring-support-assistant/steps/step01b-llm-provider.md)
+> 관련: [자체 LLM 문서](self-hosted-llm.md), Python [`01-llm-api/05_local_llm.py`](../01-llm-api/05_local_llm.py), Spring [step01b](../09-backend-integration/spring/support-assistant/steps/step01b-llm-provider.md)
 
 > **이 PC 설치 기록**: Ollama 0.40.19 + `qwen2.5:7b` (2026-12-01). 전체 설치 현황은 [setup.md](setup.md#내-pc-설치-현황-설치-기록), 그날 기록은 [TIL 2026-12-01](til/2026-12-01.md).
 

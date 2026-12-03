@@ -15,7 +15,7 @@ import java.util.Locale;
  * 할 일: TODO 를 채워서 ClassificationParserTest 를 전부 초록으로.
  *   ./gradlew test --tests "*step03*"
  * 막히면: solutions/step03/ClassificationParser.java,
- *        완성본: spring-support-assistant/.../assistant/classify/ClassificationParser.java
+ *        완성본: spring/support-assistant/.../assistant/classify/ClassificationParser.java
  */
 public class ClassificationParser {
 

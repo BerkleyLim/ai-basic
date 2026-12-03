@@ -6,8 +6,8 @@
 **/__pycache__
 **/*.pyc
 **/node_modules
-spring-support-assistant/build
-spring-support-assistant/.gradle
+**/build
+**/.gradle
 90-extra
 91-foundations
 92-python-in-browser

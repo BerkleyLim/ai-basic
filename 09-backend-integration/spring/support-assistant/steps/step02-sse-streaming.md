@@ -1,10 +1,10 @@
 # Step 02. 초안 스트리밍 (SSE)
 
 > 목표: "답변 초안 만들기" 를 누르면 **글자가 생기는 대로** 화면에 흘러나오게 한다. 자체 LLM 은 느려서(한 건 수십 초) 이게 체감 품질을 좌우한다.
-> 선행: [step01b](step01b-llm-provider.md), Python [`01-llm-api/02_stream.py`](../../01-llm-api/02_stream.py), [07 LLMOps 의 TTFT](../../07-llmops/README.md#성능-지표-꼭-외울-것), 설계서 [08 DESIGN.md](../../08-integration/DESIGN.md)
-> 실습: [`spring-practice` step02](../../spring-practice/README.md) (SSE 한 줄 해석기, 테스트 6개)
+> 선행: [step01b](step01b-llm-provider.md), Python [`01-llm-api/02_stream.py`](../../../../01-llm-api/02_stream.py), [07 LLMOps 의 TTFT](../../../../07-llmops/README.md#성능-지표-꼭-외울-것), 설계서 [08 DESIGN.md](../../../../08-integration/DESIGN.md)
+> 실습: [연습장(`spring/practice`) step02](../../practice/README.md) (SSE 한 줄 해석기, 테스트 6개)
 
-> 📌 노트 인용 — [전체 아키텍처](../../docs/notes/rag-support-assistant.md#전체-아키텍처) 3번
+> 📌 노트 인용 — [전체 아키텍처](../../../../docs/notes/rag-support-assistant.md#전체-아키텍처) 3번
 >
 > **초안을 보여줄 때**: 상담원이 화면에서 초안과 출처를 검토하고 수정 뒤 발송.
 >
@@ -131,7 +131,7 @@ Spring Boot 4 는 Jackson 3 → `tools.jackson.databind.JsonMapper`, `JsonNode.i
 ```bash
 docker compose up -d --wait                         # 루트: DB
 brew services start ollama
-cd spring-support-assistant && ./gradlew bootRun
+cd 09-backend-integration/spring/support-assistant && ./gradlew bootRun
 
 # 스트리밍 (-N: curl 버퍼링 끄기 → 조각이 오는 대로 보임)
 curl -N -X POST localhost:8090/assistant/tickets/1/draft/stream
@@ -153,10 +153,10 @@ curl -N -X POST localhost:8090/assistant/tickets/1/draft/stream
 
 ## 실습 과제
 
-- [ ] `spring-practice` step02: SSE 한 줄 해석기 (`./gradlew test --tests "*step02*"` 초록 6개)
+- [ ] 연습장(`spring/practice`) step02: SSE 한 줄 해석기 (`./gradlew test --tests "*step02*"` 초록 6개)
 - [ ] 스트리밍 중 curl 을 Ctrl+C → 앱 로그에 `client disconnected` 가 남는지, LLM 생성은 계속되는지 (운영상 낭비 → 취소 전파는 어떻게?)
 - [ ] `ai.provider=anthropic` 으로 바꾸면 default 메서드 덕분에 같은 엔드포인트가 "한 조각" 으로 동작하는지
-- [ ] (프론트) `fetch` + `ReadableStream` 으로 받아 화면에 이어 붙이기 → [프론트 연동](../../docs/integration-frontend.md)
+- [ ] (프론트) `fetch` + `ReadableStream` 으로 받아 화면에 이어 붙이기 → [프론트 연동](../../../../docs/integration-frontend.md)
 
 ## 다음
 

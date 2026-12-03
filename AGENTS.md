@@ -23,8 +23,8 @@
 | --- | --- |
 | `00-concepts` ~ `07-llmops` | Python 학습 단계 (개념 → 예제 → `practice/` 실습) |
 | `90-extra` | 번외: ML/DL 기본기 |
-| `spring-support-assistant/` | Spring Boot **완성본**. `steps/stepNN-*.md` 단위로 기능 추가 (step03 이후는 `08-integration/DESIGN.md` 기준) |
-| `spring-practice/` | Spring **연습장**: stepNN 별 `TODO` 클래스 + JUnit 채점 테스트, 정답은 `solutions/` (컴파일 대상 아님). Python 의 `practice/` 와 같은 역할 |
+| `08-integration` | Python 통합 서비스 한 벌 + 언어 무관 설계서 `DESIGN.md` |
+| `09-backend-integration/` | 08 설계를 언어별로 옮기는 단계. `spring/support-assistant/` (Spring **완성본**, `steps/stepNN-*.md`), `spring/practice/` (Spring **연습장**: stepNN `TODO` + JUnit 채점, 정답 `solutions/`), `node/` (Node.js + TypeScript), `python/` (FastAPI) — 세 언어 같은 step 번호, 각각 완성본 + 연습장 |
 | `docs/` | 설정, 로드맵, 연동 가이드, `notes/` (손글씨 노트 옮긴 설계 노트) |
 | `infra/`, `docker-compose.yml` | PostgreSQL + pgvector (:5433), Redis (:6379) |
 
@@ -40,7 +40,7 @@ python 01-llm-api/01_basic.py
 docker compose up -d --wait
 
 # Spring (포트 8090 — 8080 은 사용자 PC 의 Jenkins)
-cd spring-support-assistant && ./gradlew compileJava && ./gradlew bootRun
+cd 09-backend-integration/spring/support-assistant && ./gradlew compileJava && ./gradlew bootRun
 ```
 
 - 의존성: pip 패키지는 `requirements.txt` 에, conda 패키지(Python 버전, numpy 등)는 `environment.yml` 에. 추가 전 `pip install -r requirements.txt --dry-run` 으로 충돌 확인 → `conda env update -f environment.yml --prune` → `requirements.lock.txt` 재생성. 절차: [docs/python-packages.md](docs/python-packages.md)

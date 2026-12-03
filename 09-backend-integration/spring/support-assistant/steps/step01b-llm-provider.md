@@ -1,9 +1,9 @@
 # Step 01b. LLM 교체 구조 — 자체 LLM(Ollama) 기본, Claude 는 비교용
 
 > 목표: 같은 "답변 초안" 기능이 **외부 API 없이 사내 LLM 으로** 돌아가게 한다. 설정 한 줄로 LLM 을 바꿀 수 있게.
-> 선행: [step01](step01-llm-draft.md), Python [`01-llm-api/05_local_llm.py`](../../01-llm-api/05_local_llm.py), [자체 LLM 문서](../../docs/self-hosted-llm.md), [Ollama 가이드](../../docs/ollama.md)
+> 선행: [step01](step01-llm-draft.md), Python [`01-llm-api/05_local_llm.py`](../../../../01-llm-api/05_local_llm.py), [자체 LLM 문서](../../../../docs/self-hosted-llm.md), [Ollama 가이드](../../../../docs/ollama.md)
 
-> 📌 노트 인용 — [결론](../../docs/notes/rag-support-assistant.md#결론)
+> 📌 노트 인용 — [결론](../../../../docs/notes/rag-support-assistant.md#결론)
 >
 > 백엔드에 **SupportAssistantService** 를 두고, **"문서 검색 → LLM 호출 → 답변과 출처 반환"** 을 묶는다.
 >
@@ -165,7 +165,7 @@ ollama list                         # 받은 모델 확인
 
 # 2. DB + 앱
 docker compose up -d --wait         # 저장소 루트
-cd spring-support-assistant && ./gradlew bootRun
+cd 09-backend-integration/spring/support-assistant && ./gradlew bootRun
 
 # 3. 초안 요청 (API 키 없이 로컬 모델로)
 curl -s -X POST localhost:8090/assistant/tickets/1/draft | python3 -m json.tool

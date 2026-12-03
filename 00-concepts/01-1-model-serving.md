@@ -48,7 +48,7 @@ flowchart LR
 | 실행 위치 | `ollama ps` → `100% GPU`, 메모리 4.6GB |
 | 서버를 내렸을 때 앱 응답 | 0.05초 만에 503 |
 
-더 보기: [Ollama 가이드](../docs/ollama.md) · [자체 LLM 문서](../docs/self-hosted-llm.md) · [Spring step01b](../spring-support-assistant/steps/step01b-llm-provider.md) · [TIL 2026-12-01](../docs/til/2026-12-01.md)
+더 보기: [Ollama 가이드](../docs/ollama.md) · [자체 LLM 문서](../docs/self-hosted-llm.md) · [Spring step01b](../09-backend-integration/spring/support-assistant/steps/step01b-llm-provider.md) · [TIL 2026-12-01](../docs/til/2026-12-01.md)
 
 ---
 

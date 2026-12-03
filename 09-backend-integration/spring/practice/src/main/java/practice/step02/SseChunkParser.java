@@ -17,7 +17,7 @@ import java.util.Optional;
  * 할 일: TODO 를 채워서 SseChunkParserTest 를 전부 초록으로.
  *   ./gradlew test --tests "*step02*"
  * 막히면: ../../../../solutions/step02/SseChunkParser.java,
- *        완성본이 실제로 쓰는 곳: spring-support-assistant/.../ai/local/OpenAiCompatibleLlmClient#stream
+ *        완성본이 실제로 쓰는 곳: spring/support-assistant/.../ai/local/OpenAiCompatibleLlmClient#stream
  *
  * 주의: Spring Boot 4 는 Jackson 3 → 패키지가 tools.jackson.* (예전 예제의 com.fasterxml.jackson.databind 아님)
  */
