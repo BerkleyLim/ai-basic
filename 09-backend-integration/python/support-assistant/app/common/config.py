@@ -19,6 +19,11 @@ class Settings:
     llm_model: str
     llm_max_tokens: int
     llm_timeout: float        # 생성 대기 (초). 연결 타임아웃은 5초 별도
+    # step06: 임베딩 서버 (OpenAI 호환 POST {base_url}/embeddings). 기본값이 있어서 기존 테스트의 Settings(...) 는 그대로
+    embedding_base_url: str = "http://localhost:11434/v1"
+    embedding_model: str = "bge-m3"
+    embedding_dims: int = 1024        # 테이블 vector(1024) 와 같아야 한다. 다르면 임베딩 직후 예외
+    embedding_timeout: float = 120.0  # 응답 대기 (초). 연결 타임아웃은 5초 별도
 
 
 @lru_cache  # 한 번만 만든다 = 싱글톤 Bean
@@ -30,4 +35,8 @@ def get_settings() -> Settings:
         llm_model=os.getenv("LOCAL_LLM_MODEL", "qwen2.5:7b"),
         llm_max_tokens=int(os.getenv("LOCAL_LLM_MAX_TOKENS", "2048")),
         llm_timeout=float(os.getenv("LOCAL_LLM_TIMEOUT", "120")),
+        embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "http://localhost:11434/v1"),
+        embedding_model=os.getenv("EMBEDDING_MODEL", "bge-m3"),
+        embedding_dims=int(os.getenv("EMBEDDING_DIMS", "1024")),
+        embedding_timeout=float(os.getenv("EMBEDDING_TIMEOUT", "120")),
     )

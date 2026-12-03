@@ -1,5 +1,6 @@
 import express, { type Express } from 'express';
 import type pg from 'pg';
+import type { EmbeddingClient } from './ai/embeddingClient';
 import type { LlmClient } from './ai/llmClient';
 import { assistantRouter } from './assistant/assistantRouter';
 import { AssistantService } from './assistant/assistantService';
@@ -10,15 +11,18 @@ import { mcpRouter } from './assistant/mcp/mcpRouter';
 import { errorHandler } from './common/errorHandler';
 import { OrderRepository } from './order/orderRepository';
 import { OrderService } from './order/orderService';
+import { documentRouter } from './rag/documentRouter';
+import { DocumentRepository } from './rag/documentRepository';
+import { DocumentService } from './rag/documentService';
 import { ticketRouter } from './ticket/ticketRouter';
 import { TicketRepository } from './ticket/ticketRepository';
 import { TicketService } from './ticket/ticketService';
 
 /**
  * 객체 조립 (= Spring 컨테이너가 해 주던 생성자 주입을 손으로).
- * pool, llmClient, today 를 밖에서 받으니 테스트에서는 가짜를 넣을 수 있다.
+ * pool, llmClient, embeddingClient, today 를 밖에서 받으니 테스트에서는 가짜를 넣을 수 있다.
  */
-export function createApp(pool: pg.Pool, llmClient: LlmClient, today?: Today): Express {
+export function createApp(pool: pg.Pool, llmClient: LlmClient, embeddingClient: EmbeddingClient, today?: Today): Express {
   // step00: 기존 서비스 / step04: 기존 주문 시스템 (조회 전용)
   const ticketService = new TicketService(new TicketRepository(pool));
   const orderService = new OrderService(new OrderRepository(pool));
@@ -27,11 +31,15 @@ export function createApp(pool: pg.Pool, llmClient: LlmClient, today?: Today): E
   const assistantService = new AssistantService(ticketService, orderService, llmClient, today);
   const classificationService = new ClassificationService(pool, ticketService, llmClient, new ClassificationRepository(pool));
 
+  // step06: 문서 등록 (rag 는 ticket·assistant 를 모른다. 임베딩만 안다)
+  const documentService = new DocumentService(pool, embeddingClient, new DocumentRepository(pool));
+
   const app = express();
   app.use(express.json());
   app.use('/tickets', ticketRouter(ticketService));
   app.use('/assistant', assistantRouter(assistantService, classificationService));
   app.use('/mcp', mcpRouter(ticketService, orderService)); // step05: 같은 서비스를 MCP 툴로도
+  app.use('/documents', documentRouter(documentService));
   app.use(errorHandler); // 라우터 뒤에 (= @RestControllerAdvice)
   return app;
 }

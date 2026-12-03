@@ -18,6 +18,15 @@ export interface AppConfig {
       timeoutMs: number;
     };
   };
+  /** step06: 임베딩 서버 (문서 등록·검색 공통). LLM 과 따로 설정 → 임베딩만 다른 서버로 뺄 수 있다 */
+  embedding: {
+    baseUrl: string;
+    apiKey: string;
+    model: string;
+    /** 벡터 차원. document_chunk.embedding vector(1024) 와 같아야 한다 */
+    dims: number;
+    timeoutMs: number;
+  };
 }
 
 function num(value: string | undefined, fallback: number): number {
@@ -39,6 +48,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
         maxTokens: num(env.LOCAL_LLM_MAX_TOKENS, 2048),
         timeoutMs: num(env.LOCAL_LLM_TIMEOUT_MS, 120_000),
       },
+    },
+    embedding: {
+      // 개발: Ollama 의 bge-m3 (ollama pull bge-m3) · 운영: vLLM/TEI 임베딩 서버
+      baseUrl: env.EMBEDDING_BASE_URL ?? 'http://localhost:11434/v1',
+      apiKey: env.EMBEDDING_API_KEY ?? '',
+      model: env.EMBEDDING_MODEL ?? 'bge-m3',
+      dims: num(env.EMBEDDING_DIMS, 1024),
+      timeoutMs: num(env.EMBEDDING_TIMEOUT_MS, 120_000),
     },
   };
 }

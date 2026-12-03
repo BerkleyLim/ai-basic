@@ -140,4 +140,4 @@ asyncio.run(m())"
 
 ## 다음
 
-→ Step 06. FAQ·규정 문서 등록 (청킹, 임베딩, pgvector)
+→ [Step 06. FAQ·규정 문서 등록 (청킹, 임베딩, pgvector)](step06-document-ingest.md)

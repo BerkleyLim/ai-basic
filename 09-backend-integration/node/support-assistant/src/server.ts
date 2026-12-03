@@ -5,15 +5,17 @@
  *   npm install
  *   npm run dev          # http://localhost:8091
  *
- * 순서: 설정 → DB 풀 → 테이블 준비 + 샘플 문의·주문 → LLM 클라이언트 → Express 앱 → listen
+ * 순서: 설정 → DB 풀 → 테이블 준비 + 샘플 문의·주문 → LLM·임베딩 클라이언트 → Express 앱 → listen
+ * 문서(FAQ·규정)는 기동 때 넣지 않는다 → POST /documents/sample (임베딩 서버가 꺼져 있어도 앱은 뜬다)
  */
-import { createLlmClient } from './ai';
+import { createEmbeddingClient, createLlmClient } from './ai';
 import { createApp } from './app';
 import { initClassificationSchema } from './assistant/classify/classificationRepository';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
 import { log } from './log';
 import { initOrderSchema, OrderRepository } from './order/orderRepository';
+import { initDocumentSchema } from './rag/documentRepository';
 import { seedOrders } from './order/orderSeed';
 import { initTicketSchema, TicketRepository } from './ticket/ticketRepository';
 import { seedTickets } from './ticket/ticketSeed';
@@ -29,14 +31,18 @@ await initClassificationSchema(pool);
 // step04: 기존 주문 시스템 흉내 (조회 전용 샘플, = OrderDataInitializer)
 await initOrderSchema(pool);
 await seedOrders(new OrderRepository(pool));
+// step06: 문서·조각 테이블 (pgvector). 테이블만 만들고 문서는 넣지 않는다
+await initDocumentSchema(pool);
 
 const llmClient = createLlmClient(config.ai);
-const app = createApp(pool, llmClient);
+const embeddingClient = createEmbeddingClient(config.embedding);
+const app = createApp(pool, llmClient, embeddingClient);
 
 const server = app.listen(config.port, () => {
   log.info(
     `support-assistant (node) http://localhost:${config.port} ` +
-      `mcp=POST /mcp llm=${config.ai.provider} model=${config.ai.local.model} baseUrl=${config.ai.local.baseUrl} timeoutMs=${config.ai.local.timeoutMs}`,
+      `mcp=POST /mcp llm=${config.ai.provider} model=${config.ai.local.model} baseUrl=${config.ai.local.baseUrl} timeoutMs=${config.ai.local.timeoutMs} ` +
+      `embedding=${config.embedding.model}(${config.embedding.dims}) embeddingBaseUrl=${config.embedding.baseUrl}`,
   );
 });
 

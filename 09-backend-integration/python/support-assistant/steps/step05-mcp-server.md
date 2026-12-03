@@ -190,4 +190,4 @@ python -m pytest tests/test_mcp_tools.py
 
 ## 다음
 
-→ Step 06. FAQ·규정 문서 등록 (청킹, 임베딩, pgvector) — 📝
+→ [Step 06](step06-document-ingest.md). FAQ·규정 문서 등록 (청킹, 임베딩, pgvector)

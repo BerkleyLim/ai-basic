@@ -82,7 +82,14 @@ describe('OpenAiCompatibleLlmClient', () => {
   });
 
   it('서버 다운(연결 거부) → LlmUnavailableError (503)', async () => {
-    await expect(client('http://127.0.0.1:1/v1').generate({ system: 's', userMessage: 'u' })).rejects.toBeInstanceOf(LlmUnavailableError);
+    // 포트 1 은 쓰지 않는다: fetch 표준의 "막힌 포트" 라 연결을 시도하지도 않고 'bad port' 로 실패한다 (step06 에서 발견).
+    // 빈 포트를 하나 얻어서 닫은 뒤 그 포트로 → 진짜 연결 거부
+    const probe = createServer();
+    const port = await new Promise<number>((resolve) => probe.listen(0, '127.0.0.1', () => resolve((probe.address() as AddressInfo).port)));
+    await new Promise((r) => probe.close(r));
+    const err = await client(`http://127.0.0.1:${port}/v1`).generate({ system: 's', userMessage: 'u' }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(LlmUnavailableError);
+    expect((err as Error).message).toContain('ECONNREFUSED');
   });
 
   it('응답이 안 오면 timeoutMs 뒤 LlmUnavailableError (503)', async () => {

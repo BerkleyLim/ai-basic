@@ -3,6 +3,7 @@
 배우는 것: FastAPI 앱 조립 (라우터 = @RestController, 예외 핸들러 = @RestControllerAdvice,
            lifespan = ApplicationRunner, Depends = 생성자 주입)
 step05: 같은 앱·같은 포트에 MCP 서버 (Streamable HTTP, POST /mcp) 를 붙인다
+step06: 문서 등록 (/documents) — 청킹 → 임베딩 → pgvector
 실행 (이 폴더 = 09-backend-integration/python/support-assistant 에서):
     conda activate ai-basic
     uvicorn app.main:app --port 8092
@@ -18,8 +19,10 @@ from app.assistant.classify import repository as classification_repository
 from app.assistant.mcp.tools import mcp_server
 from app.assistant.router import router as assistant_router
 from app.common.errors import register_exception_handlers
-from app.dependencies import get_database, get_llm_client
+from app.dependencies import get_database, get_embedding_client, get_llm_client
 from app.order import repository as order_repository
+from app.rag import repository as document_repository
+from app.rag.router import router as document_router
 from app.ticket import repository as ticket_repository
 from app.ticket.router import router as ticket_router
 
@@ -34,12 +37,14 @@ async def lifespan(_: FastAPI):
         ticket_repository.init_schema(conn)          # step00 (기존 서비스)
         classification_repository.init_schema(conn) # step03 (옆 테이블)
         order_repository.init_schema(conn)          # step04 (기존 주문 시스템 흉내, 샘플 3건)
+        document_repository.init_schema(conn)       # step06 (pgvector 확장 + 문서·조각 테이블. 샘플 문서는 안 넣는다)
     # step05: MCP 세션 관리자 시작. 원래는 streamable_http_app() 이 만든 Starlette 앱의 lifespan 이 하는 일인데,
     # 우리는 그 앱의 **라우트만** 가져와 붙였으므로(아래) 여기서 직접 켠다. 안 켜면 /mcp 요청이 "Task group is not initialized" 로 실패
     async with mcp_server.session_manager.run():
         yield
-    # 종료: LLM HTTP 클라이언트 연결 정리
+    # 종료: LLM·임베딩 HTTP 클라이언트 연결 정리
     get_llm_client().close()
+    get_embedding_client().close()
 
 
 # step05: MCP Streamable HTTP 앱을 만든다 (Route("/mcp") 하나 + 세션 관리자).
@@ -52,6 +57,7 @@ app = FastAPI(title="support-assistant (Python)", lifespan=lifespan)
 register_exception_handlers(app)
 app.include_router(ticket_router)      # step00: 기존 서비스
 app.include_router(assistant_router)   # step01~: AI 기능 (옆에 붙임)
+app.include_router(document_router)    # step06: 문서 등록 (RAG 의 "넣기")
 # step05: POST/GET/DELETE /mcp. app.mount("/mcp", ...) 가 아니라 라우트를 그대로 옮긴다:
 #   mount 는 "/mcp/" 아래만 맞아서 "POST /mcp" 가 307 리다이렉트(→ /mcp/)가 된다 (실측).
 #   Python MCP SDK 는 같은 출처의 307 은 따라가지만, 요청마다 한 번 더 왕복하고 리다이렉트를 안 따라가는 클라이언트는 실패한다.

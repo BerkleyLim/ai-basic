@@ -44,7 +44,7 @@ flowchart LR
 
     subgraph DB["PostgreSQL (:5433) — DB 하나, 연결 풀 하나"]
         T[("support.ticket")]
-        R[("rag.documents<br/>rag.chunks + pgvector")]
+        R[("support.document<br/>support.document_chunk + pgvector")]
     end
 
     LLM["LLM<br/>(Anthropic 또는 자체 LLM)"]
@@ -65,8 +65,8 @@ flowchart LR
 
     classDef done fill:#d4edda,stroke:#28a745,color:#000
     classDef todo fill:#eeeeee,stroke:#999999,color:#666,stroke-dasharray: 4 3
-    class TC,TS,AC,AS,T,LLM done
-    class OT,MCP,ING,RET,R,EMB,RD todo
+    class TC,TS,AC,AS,T,LLM,OT,MCP,ING,R,EMB done
+    class RET,RD todo
 ```
 
 ### 노트 → 코드 대응
@@ -77,7 +77,7 @@ flowchart LR
 | SupportAssistantService | `assistant/AssistantService` |
 | Controller / Service / Repository 역할 분리 | `AssistantController` / `AssistantService` / (step07) `ChunkRepository` |
 | `support.ticket` | `ticket/Ticket` 엔티티 |
-| `rag.documents`, `rag.chunks` | step06 에서 추가 |
+| `rag.documents`, `rag.chunks` | step06: `support.document`, `support.document_chunk` (Python 04 의 `rag.*` 와 안 섞이게 이 앱 스키마에) |
 | 출처는 백엔드가 검색 결과로 구성 | step07 `DraftResponse.sources` |
 | 오브젝트 스토리지 (원본 PDF) | 생략 (연습에서는 Markdown 텍스트만 등록) |
 
@@ -124,7 +124,7 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 | [03](steps/step03-classification.md) | 문의 자동 분류 (카테고리, 긴급도) | 구조화 출력(JSON 스키마) → 검증 → 옆 테이블 저장, `TransactionTemplate` · 실습: [연습장 step03](../practice/README.md) | (보충) 평가셋 | ✅ |
 | [04](steps/step04-order-facts.md) | 주문 조회를 붙인 정확한 초안 | **워크플로**(Tool Calling 대신, 05 실측 근거) + **업무 규칙은 코드**(`OrderFacts`, `Clock`) · 실습: [연습장 step04](../practice/README.md) | "문의 조회"를 툴로 → 워크플로로 변경 | ✅ |
 | [05](steps/step05-mcp-server.md) | 이 앱의 조회 기능을 MCP 서버로 노출 | Spring AI MCP Server (`@McpTool`, Streamable HTTP `/mcp`), 기존 Service 재사용, 조회 전용 · Claude Code 연결 확인 | "문의 조회 / 문서 검색"을 툴로 | ✅ |
-| 06 | FAQ 문서 등록 | 청킹, 임베딩, pgvector (`rag` 스키마) | "문서 등록은 별도", `rag.chunks` | 📝 |
+| [06](steps/step06-document-ingest.md) | FAQ·규정 문서 등록 | 청킹(`MarkdownChunker`, 04 와 글자까지 같게) → 임베딩(`EmbeddingClient`, bge-m3, 트랜잭션 밖) → pgvector (`support.document_chunk`, JdbcTemplate) · 실습: [연습장 step06](../practice/README.md) | "문서 등록은 별도", `rag.chunks` | ✅ |
 | 07 | 문서 검색 기반 초안 + 출처 | RAG, 권한 필터, 출처는 백엔드가 | 결론 · 아키텍처 1~3번 | 📝 |
 | 08 | 초안 품질 평가, 인젝션 방어 | 평가셋, 가드레일 | "자동 발송이 아니라 초안", 프롬프트 예시 | 📝 |
 | 09 | 운영 | 토큰/비용 로그, Redis 캐시, Docker | 연결 풀 하나 · 캐시 ([DB 노트](../../../docs/notes/ai-project-db.md)) | 📝 |
@@ -170,6 +170,7 @@ src/main/java/com/example/assistant/
 ├── ticket/       기존 서비스 (step00) — AI 와 무관, 건드리지 않음
 ├── ai/           LLM 클라이언트 설정 (step01~)
 ├── assistant/    AI 기능 (step01~) — 기존 서비스 "옆에" 붙인다
+├── rag/          문서 등록 (step06~): chunk/ 청커, embedding/ 임베딩 클라이언트, document/ 등록 API·저장
 └── common/       예외 처리
 ```
 

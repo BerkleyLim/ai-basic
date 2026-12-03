@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { LlmServerError, LlmUnavailableError } from '../ai/errors';
+import { EmbeddingServerError, EmbeddingUnavailableError, LlmServerError, LlmUnavailableError } from '../ai/errors';
 import { log } from '../log';
 import { AiResponseError, BadRequestError, NotFoundError } from './errors';
 
@@ -47,6 +47,20 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof LlmServerError) {
     log.error(`LLM 서버 오류 status=${err.statusCode} body=${err.message}`);
     return problem(502, 'AI 서비스 오류입니다.');
+  }
+
+  /**
+   * step06: 임베딩 서버 장애 → 503 + 어느 단계인지 (DESIGN "의존성 장애는 503 + 어느 단계인지").
+   * 상담원 화면·운영자는 stage 로 "LLM 이 아니라 임베딩이 문제" 를 바로 안다.
+   */
+  if (err instanceof EmbeddingUnavailableError) {
+    log.error(`${err.message} (ollama serve / 임베딩 서버 상태, ollama pull bge-m3 확인)`);
+    return problem(503, '임베딩 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.', { stage: 'embedding' });
+  }
+  /** 임베딩 서버 에러 응답 (모델 없음 404 등) 또는 차원 불일치 → 502 */
+  if (err instanceof EmbeddingServerError) {
+    log.error(`임베딩 서버 오류 status=${err.statusCode} body=${err.message}`);
+    return problem(502, '임베딩 서비스 오류입니다.', { stage: 'embedding' });
   }
 
   log.error(`처리하지 못한 오류 ${req.method} ${req.originalUrl}`, err);

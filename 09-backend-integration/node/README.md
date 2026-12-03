@@ -19,7 +19,8 @@
 | [03](support-assistant/steps/step03-classification.md) | 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) | `as const` 유니온 = enum, `withTransaction` = `TransactionTemplate` | step03 `ClassificationParser` (5개) | ✅ |
 | [04](support-assistant/steps/step04-order-facts.md) | 주문 조회 워크플로 + 업무 규칙은 코드 (`orderFacts`) | DATE 를 문자열로 (pg 기본값이면 하루 밀림 실측), 오늘 날짜 = 함수 주입, `Record<Status, …>` 완전성 검사 | step04 `orderFacts` (5개) | ✅ |
 | [05](support-assistant/steps/step05-mcp-server.md) | 조회 기능을 MCP 서버로 (`POST /mcp`, 툴 4개, 조회 전용) | `@modelcontextprotocol/sdk` 1.32.2 `registerTool` + zod 스키마, stateless Streamable HTTP, Host 헤더 검사 | | ✅ |
-| 06~09 | 문서 등록, RAG, 평가, 운영 | | | 📝 |
+| [06](support-assistant/steps/step06-document-ingest.md) | FAQ·규정 문서 등록 (청킹 → 임베딩 bge-m3 → pgvector, `POST /documents`, `/documents/sample`) | `EmbeddingClient` + undici 타임아웃, vector = `'[...]'` 문자열 `$1::vector` (의존성 추가 없음), 임베딩은 트랜잭션 밖, 503 + `stage` | step06 `chunker` (6개) | ✅ |
+| 07~09 | RAG 초안 + 출처, 평가, 운영 | | | 📝 |
 
 ## 실행
 
@@ -27,6 +28,7 @@
 # 0. 저장소 루트: DB (PostgreSQL :5433) + 자체 LLM (Ollama :11434, qwen2.5:7b)
 docker compose up -d --wait
 ollama pull qwen2.5:7b
+ollama pull bge-m3              # step06 임베딩
 
 # 1. 완성본
 cd 09-backend-integration/node/support-assistant
@@ -42,7 +44,7 @@ npx vitest run test/step02      # 처음엔 빨간불이 정상
 ```
 
 - Node **20.19 이상** (vitest 4 요구). 확인한 버전: Node 20.20.1, npm 10.8.2.
-- 환경 변수 (모두 선택, 기본값 있음): `PORT=8091`, `DATABASE_URL=postgres://ai:ai@localhost:5433/ai_basic`, `LOCAL_LLM_BASE_URL=http://localhost:11434/v1`, `LOCAL_LLM_MODEL=qwen2.5:7b`, `LOCAL_LLM_TIMEOUT_MS=120000`, `LOCAL_LLM_API_KEY` (vLLM `--api-key` 일 때만)
+- 환경 변수 (모두 선택, 기본값 있음): `PORT=8091`, `DATABASE_URL=postgres://ai:ai@localhost:5433/ai_basic`, `LOCAL_LLM_BASE_URL=http://localhost:11434/v1`, `LOCAL_LLM_MODEL=qwen2.5:7b`, `LOCAL_LLM_TIMEOUT_MS=120000`, `LOCAL_LLM_API_KEY` (vLLM `--api-key` 일 때만), step06: `EMBEDDING_BASE_URL=http://localhost:11434/v1`, `EMBEDDING_MODEL=bge-m3`, `EMBEDDING_DIMS=1024`, `EMBEDDING_TIMEOUT_MS=120000`, `EMBEDDING_API_KEY`
 - `.env` 는 읽지 않는다. 운영(vLLM)으로 바꿀 때는 `LOCAL_LLM_BASE_URL=http://<gpu-server>:8000/v1` 만 바꾼다.
 - DB 는 Spring 과 같은 `ai_basic` 이지만 **스키마를 `support_node` 로 분리** → 두 앱을 동시에 띄워도 데이터가 섞이지 않는다. 시작할 때 테이블이 없으면 만들고 샘플 문의 3건·주문 3건을 넣는다.
 
@@ -72,6 +74,14 @@ npx vitest run test/step02      # 처음엔 빨간불이 정상
 | `Clock` Bean | `type Today = () => string` 생성자 주입 | 테스트에서 `() => '2026-12-03'` |
 | `@McpTool` + 자동 스캔 | `server.registerTool(name, { inputSchema: zod }, fn)` | 손으로 등록 → [step05](support-assistant/steps/step05-mcp-server.md) |
 | `spring.ai.mcp.server.protocol: STREAMABLE` | `app.use('/mcp', mcpRouter(...))` + `StreamableHTTPServerTransport` | 엔드포인트가 코드에 보인다 |
+| `Chunker` (step06) | `rag/chunker.ts` 순수 함수 `chunkDocument` | `chunker.py` 와 글자까지 같게 (17조각 fixture 비교) → [step06](support-assistant/steps/step06-document-ingest.md) |
+| `src/main/resources/docs/` + `ResourcePatternResolver` | `support-assistant/docs/` + `readdir` (`rag/sampleDocs.ts`) | 샘플 문서 복사본, 파일 이름순 |
+| `EmbeddingClient` / `OpenAiCompatibleEmbeddingClient` (`RestClient`) | `ai/embeddingClient.ts` / `ai/local/openAiCompatibleEmbeddingClient.ts` (undici `Agent`) | `POST /v1/embeddings`, 응답 차원 ≠ dims 면 즉시 예외 |
+| `EmbeddingUnavailableException` → 503 | `EmbeddingUnavailableError` → 503 + `stage: "embedding"` (`errorHandler`) | 차원 불일치·4xx → `EmbeddingServerError` 502 |
+| `schema.sql` (+ ddl-auto 와 충돌 없게) | `initDocumentSchema()` (`CREATE ... IF NOT EXISTS`) | extension, 테이블 2개, hnsw + gin |
+| `JdbcTemplate.update("... ?::vector", "[0.1,...]")` | `client.query('... $5::vector', [toPgVector(v)])` | 둘 다 문자열 캐스팅, 의존성 추가 없음 |
+| `@Transactional` 짧은 쓰기 (임베딩은 밖) | `withTransaction(pool, client => repository.replace(...))` | 같은 `source_uri` 삭제 → insert = 재등록은 교체 |
+| `DocumentController` | `rag/documentRouter.ts` (`/documents`) | |
 
 ## 구조 (완성본)
 
@@ -82,14 +92,17 @@ support-assistant/src/
 ├── common/               에러 클래스, 에러 미들웨어, 경로 변수 검사
 ├── ticket/               기존 서비스 (step00) — AI 를 모른다
 ├── order/                기존 주문 시스템 흉내 (step04, 조회 전용, support_node.customer_order) — AI 를 모른다
-├── ai/                   LlmClient 인터페이스, 에러, local/ (OpenAI 호환 클라이언트, SSE 파서)
-└── assistant/            AI 기능 (step01~) — ticket 옆에 붙인다. clock.ts = 오늘 날짜 (step04)
-    ├── classify/         step03 분류 (옆 테이블 support_node.ticket_classification)
-    ├── order/            step04 orderFacts (업무 규칙, 순수 함수)
-    └── mcp/              step05 MCP 툴 4개 + POST /mcp 라우터
+├── ai/                   LlmClient·EmbeddingClient(step06) 인터페이스, 에러, local/ (OpenAI 호환 클라이언트, SSE 파서)
+├── assistant/            AI 기능 (step01~) — ticket 옆에 붙인다. clock.ts = 오늘 날짜 (step04)
+│   ├── classify/         step03 분류 (옆 테이블 support_node.ticket_classification)
+│   ├── order/            step04 orderFacts (업무 규칙, 순수 함수)
+│   └── mcp/              step05 MCP 툴 4개 + POST /mcp 라우터
+└── rag/                  step06 문서 등록: chunker(순수 함수), documentService, documentRepository (support_node.document·document_chunk, pgvector)
+support-assistant/docs/                  step06 샘플 문서 4개 (04-rag/sample_docs 복사본)
+support-assistant/scripts/peekSearch.ts  step06 확인용 top3 (검색 API 는 step07)
 ```
 
-의존 방향은 Spring 과 같다: `assistant → ticket`, `assistant → order`, `assistant → ai`. **`ticket`·`order` 는 `assistant` 를 모른다.**
+의존 방향은 Spring 과 같다: `assistant → ticket`, `assistant → order`, `assistant → ai`, `rag → ai`. **`ticket`·`order` 는 `assistant` 를 모른다.**
 
 ## Spring 과 다른 점 (의도한 것)
 
@@ -100,4 +113,5 @@ support-assistant/src/
 - 분류 저장은 `INSERT ... ON CONFLICT DO UPDATE` 한 문장 (Spring 은 조회 후 save).
 - 스트리밍 `done` 이벤트에 `orderFacts` 도 보낸다 (step04, Spring 은 model·토큰 수만).
 - `/mcp` 는 Host 헤더가 localhost 일 때만 받는다 (step05, DNS rebinding 방어. SDK 기본값과 같음).
+- 문서 등록 응답 `POST /documents/sample` 은 문서마다 `sourceUri` 까지 담은 목록 (`GET /documents` 와 같은 모양). 재등록하면 문서 id 가 바뀐다 (삭제 후 insert).
 - 배송완료인데 배송완료일이 비어 있으면 Spring 은 NPE, Node 는 "담당자 확인 필요" 문장 (`string | null` 이라 컴파일러가 확인을 강제).

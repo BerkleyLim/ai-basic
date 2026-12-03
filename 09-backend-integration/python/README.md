@@ -16,13 +16,14 @@
 | 03 | 문의 자동 분류 (JSON 스키마 → 검증 → 옆 테이블) | [step03](support-assistant/steps/step03-classification.md) | [step03](practice/README.md) 분류 JSON 검증기 (5개) | ✅ |
 | 04 | 주문 조회를 붙인 정확한 초안 (워크플로, **업무 규칙은 코드**) | [step04](support-assistant/steps/step04-order-facts.md) | [step04](practice/README.md) 주문 사실 업무 규칙 (5개) | ✅ |
 | 05 | 이 앱의 조회 기능을 MCP 서버로 (같은 앱·포트, Streamable HTTP `/mcp`) | [step05](support-assistant/steps/step05-mcp-server.md) | | ✅ |
-| 06~09 | 문서 등록, RAG, 평가, 운영 | | | 📝 |
+| 06 | FAQ·규정 문서 등록 (청킹 → 임베딩 **트랜잭션 밖** → pgvector, 재등록 = 교체) | [step06](support-assistant/steps/step06-document-ingest.md) | [step06](practice/README.md) 청커 (7개) | ✅ |
+| 07~09 | 문서 검색 기반 초안 + 출처, 평가, 운영 | | | 📝 |
 
 ## 실행
 
 ```bash
 docker compose up -d --wait                  # 저장소 루트: PostgreSQL :5433
-brew services start ollama                   # 자체 LLM (qwen2.5:7b)
+brew services start ollama                   # 자체 LLM (qwen2.5:7b) + 임베딩 (bge-m3, step06~)
 conda activate ai-basic                      # venv 아님 (fastapi, uvicorn, psycopg, httpx, pytest, mcp 포함)
 
 cd 09-backend-integration/python/support-assistant
@@ -36,6 +37,7 @@ cd ../practice && python -m pytest           # 연습장 채점 (처음엔 빨�
 
 - DB: Spring 과 같은 `ai_basic` DB, 스키마만 **`support_py`** (Spring `support` 와 섞이지 않게). 앱 시작 때 테이블 생성 + 샘플 문의 3건 + 샘플 주문 3건 (step04).
 - 환경변수 (기본값은 Spring 과 같음): `LOCAL_LLM_BASE_URL`(http://localhost:11434/v1), `LOCAL_LLM_MODEL`(qwen2.5:7b), `LOCAL_LLM_TIMEOUT`(120초), `LOCAL_LLM_MAX_TOKENS`(2048), `LOCAL_LLM_API_KEY`(vLLM `--api-key` 일 때만), `DATABASE_URL`.
+- step06 임베딩: `EMBEDDING_BASE_URL`(http://localhost:11434/v1), `EMBEDDING_MODEL`(bge-m3), `EMBEDDING_DIMS`(1024 — 테이블 `vector(1024)` 와 같아야 함), `EMBEDDING_TIMEOUT`(120초). 샘플 문서는 기동 때 자동 등록하지 않는다 → `POST /documents/sample`.
 - `.env` 는 읽지 않는다 (자체 LLM 은 키가 필요 없다).
 
 ## 구조
@@ -48,12 +50,15 @@ support-assistant/
 │   ├── common/             config(환경변수), db(연결), errors(예외 → ProblemDetail)
 │   ├── ticket/             기존 서비스 (step00) — AI 를 모른다
 │   ├── order/              기존 주문 시스템 흉내 (step04, 조회 전용)
-│   ├── ai/                 LlmClient, OpenAiCompatibleLlmClient(httpx), SseChunkParser
-│   └── assistant/          AI 기능 (step01~): 초안, 스트리밍, classify/ (03), order/facts (04), mcp/tools (05)
+│   ├── ai/                 LlmClient, OpenAiCompatibleLlmClient(httpx), SseChunkParser, EmbeddingClient (06)
+│   ├── assistant/          AI 기능 (step01~): 초안, 스트리밍, classify/ (03), order/facts (04), mcp/tools (05)
+│   └── rag/                step06~: chunker(순수 함수), 문서·조각 테이블(pgvector), DocumentService, /documents
+├── docs/                   샘플 규정 문서 4개 (04-rag/sample_docs 복사본, front matter 포함)
+├── scripts/                확인용 스크립트 (step06: 질문 → top3 거리)
 ├── tests/                  pytest (파서, LLM 클라이언트 MockTransport, API 계층 가짜 주입)
 └── steps/                  step 문서
 practice/
-├── step02/ ~ step04/       TODO 파일
+├── step02/ ~ step06/       TODO 파일 (05 는 연습장 없음)
 ├── tests/                  채점기 (고치지 않는다)
 └── solutions/              정답 (pytest 수집 대상 아님)
 ```
@@ -82,6 +87,8 @@ practice/
 | `Clock` Bean (step04) | `today: Callable[[], date] = date.today` 주입 | 테스트는 `lambda: date(2026, 12, 3)` |
 | Spring AI `@McpTool` + 자동 설정 (step05) | `mcp` SDK `@mcp_server.tool()` + 라우트·세션 관리자를 직접 붙임 | 없는 데이터: Spring 은 예외 메시지 그대로, Python 은 `ToolError` 로 감싸야 보인다 |
 | `Optional<Chunk>` | `Chunk \| None` | |
+| `JdbcTemplate` + `?::vector` (step06) | psycopg `%s::vector` + `'[...]'` 문자열 | pgvector 어댑터 패키지 없이 |
+| `TransactionTemplate` 로 임베딩을 트랜잭션 밖에 (step06) | 임베딩 → `with conn.transaction():` 순서 | |
 | enum | `StrEnum` | |
 
 ## Spring 과 다른 점 (일부러 / 어쩔 수 없이)

@@ -1,5 +1,7 @@
 import type { AppConfig } from '../config';
+import type { EmbeddingClient } from './embeddingClient';
 import type { LlmClient } from './llmClient';
+import { OpenAiCompatibleEmbeddingClient } from './local/openAiCompatibleEmbeddingClient';
 import { OpenAiCompatibleLlmClient } from './local/openAiCompatibleLlmClient';
 
 /**
@@ -13,4 +15,9 @@ export function createLlmClient(config: AppConfig['ai']): LlmClient {
     default:
       throw new Error(`지원하지 않는 AI_PROVIDER: ${config.provider} (local 만 지원)`);
   }
+}
+
+/** step06: 임베딩 클라이언트. 지금은 OpenAI 호환(/v1/embeddings) 하나 — Ollama·vLLM·TEI 모두 이 규격 */
+export function createEmbeddingClient(config: AppConfig['embedding']): EmbeddingClient {
+  return new OpenAiCompatibleEmbeddingClient(config);
 }

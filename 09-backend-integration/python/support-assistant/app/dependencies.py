@@ -8,13 +8,16 @@ LLM 구현체 선택 = Spring 의 @ConditionalOnProperty(ai.provider). 지금은
 
 from functools import lru_cache
 
+from app.ai.embedding_client import EmbeddingClient
 from app.ai.llm_client import LlmClient
 from app.ai.openai_compatible import OpenAiCompatibleLlmClient
+from app.ai.openai_compatible_embedding import OpenAiCompatibleEmbeddingClient
 from app.assistant.classify.service import ClassificationService
 from app.assistant.service import AssistantService
 from app.common.config import get_settings
 from app.common.db import Database
 from app.order.service import OrderService
+from app.rag.service import DocumentService
 from app.ticket.service import TicketService
 
 
@@ -45,3 +48,14 @@ def get_assistant_service() -> AssistantService:
 
 def get_classification_service() -> ClassificationService:
     return ClassificationService(get_ticket_service(), get_llm_client(), get_database())
+
+
+# ---- step06: 문서 등록 ----
+
+@lru_cache
+def get_embedding_client() -> EmbeddingClient:
+    return OpenAiCompatibleEmbeddingClient(get_settings())
+
+
+def get_document_service() -> DocumentService:
+    return DocumentService(get_database(), get_embedding_client())
