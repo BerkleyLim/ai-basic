@@ -35,3 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### step08 평가 실행 결과 (실측 대표 결과는 steps/step08 문서에 표로) ###
+eval/reports/

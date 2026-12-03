@@ -350,4 +350,4 @@ curl -s -X POST localhost:8090/assistant/tickets/1/draft
 
 ## 다음
 
-→ Step 08. 초안 품질 평가 · 가드레일 (평가셋으로 v1/v2 프롬프트 비교, 유사도 하한, 출력 검사: 지어낸 연락처·내부 금액·자리표시자 → `needsReview`, 인젝션 방어)
+→ [Step 08. 초안 품질 평가 · 가드레일](step08-eval-guardrail.md) (유사도 하한, 출력 검사: 지어낸 연락처·내부 금액·자리표시자·외국 문자 → `needsReview`, 인젝션 표시, 평가셋을 API 로 여러 번)

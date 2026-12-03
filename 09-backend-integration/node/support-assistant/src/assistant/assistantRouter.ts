@@ -5,7 +5,7 @@ import { parseId } from '../common/params';
 import { userRole } from '../common/userRole';
 import { log } from '../log';
 import { SearchUnavailableError } from '../rag/retriever';
-import type { AssistantService } from './assistantService';
+import { toDone, type AssistantService } from './assistantService';
 import type { ClassificationService } from './classify/classificationService';
 import { openSse, sendEvent } from './sse';
 
@@ -24,7 +24,8 @@ export function assistantRouter(assistantService: AssistantService, classificati
   /**
    * step02: 같은 기능을 스트리밍(SSE)으로. 글자가 생기는 대로 화면에 흘린다.
    *   event: token  data: 글자 조각        (여러 번)
-   *   event: done   data: {"model":..., "inputTokens":..., "outputTokens":..., "orderFacts":[...], "sources":[...], "searchQuery":..., "internalRefs":[...]}
+   *   event: done   data: {"model":..., "inputTokens":..., "outputTokens":..., "orderFacts":[...], "sources":[...], "searchQuery":..., "internalRefs":[...],
+   *                          "needsReview":..., "violations":[...], "piiMasked":[...], "injectionSuspected":...}   (= DraftResponse - ticketId - draft)
    *   event: error  data: {"message": "...", "stage"?: "search"} (이미 200 으로 응답을 시작했으므로 HTTP 상태 대신 이벤트로 알린다)
    *
    * Spring 은 가상 스레드 하나가 이 요청을 끝까지 맡는다. Node 는 스레드 하나(이벤트 루프)가
@@ -45,15 +46,8 @@ export function assistantRouter(assistantService: AssistantService, classificati
       const result = await assistantService.streamDraft(ticketId, (token) => sendEvent(res, 'token', token), cancel.signal, role);
       // step04: orderFacts 도 같이 (Spring 판 done 에는 없다 — 스트리밍 화면에서도 근거를 보여 주려고 Node 에서 추가)
       // step07: 출처는 본문이 다 나온 뒤 done 에 (백엔드가 검색 결과로 붙인 것)
-      sendEvent(res, 'done', {
-        model: result.model,
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        orderFacts: result.orderFacts,
-        sources: result.sources,
-        searchQuery: result.searchQuery,
-        internalRefs: result.internalRefs,
-      });
+      // step08: 가드레일 결과도 done 에 — 토큰을 다 보낸 뒤 전체 텍스트로 검사했다 (이미 보낸 글자는 못 고친다 → 검토 표시)
+      sendEvent(res, 'done', toDone(result));
     } catch (err) {
       if (err instanceof LlmCancelledError || cancel.signal.aborted) {
         log.info(`stream client disconnected ticket=${ticketId} (LLM 호출 취소)`);

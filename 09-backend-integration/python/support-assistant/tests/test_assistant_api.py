@@ -17,7 +17,7 @@ from app.common.errors import NotFoundError
 from app.dependencies import get_assistant_service, get_ticket_service
 from app.main import app
 from app.order.models import OrderResponse, OrderStatus
-from app.rag.retriever import Hit
+from app.rag.retriever import Hit, SearchResult
 from app.ticket.models import TicketResponse
 
 
@@ -62,6 +62,10 @@ class OneDocRetriever:
     def hybrid_search(self, query: str, roles: list[str], k: int = 4) -> list[Hit]:
         return [Hit(1, 1, "환불 및 반품 규정", "1. 환불 신청 기간", "docs/refund_policy.md", "[환불 및 반품 규정 > 1. 환불 신청 기간]\n7일", 0.03)]
 
+    def search(self, query: str, roles: list[str], k: int = 4) -> SearchResult:
+        # step08: 고객용 검색은 search() (+ 벡터 유사도 최고값). 0.8 = 관련성 문턱(0.55) 통과
+        return SearchResult(self.hybrid_search(query, roles, k), 0.8)
+
 
 SOURCE = {"title": "환불 및 반품 규정", "section": "1. 환불 신청 기간", "sourceUri": "docs/refund_policy.md"}
 
@@ -89,7 +93,8 @@ def test_초안_200():
                         "orderFacts": [FACT_1001],   # step04: "환불 문의" → 주문 관련 → 코드가 계산한 사실
                         "sources": [SOURCE],         # step07: 검색 결과 그대로 (백엔드가 붙임)
                         "searchQuery": "환불 문의 못 받았어요 배송 지연 출고 지연 취소",   # 문의 + DELAYED 힌트
-                        "internalRefs": []}          # 헤더 없음 = agent
+                        "internalRefs": [],          # 헤더 없음 = agent
+                        "needsReview": False, "violations": [], "piiMasked": [], "injectionSuspected": False}   # step08
 
 
 def test_없는_문의_404_ProblemDetail():
@@ -117,7 +122,8 @@ def test_스트리밍_token_done_이벤트():
     assert r.text.startswith("event: token\ndata: 안녕하세요,\ndata:  고객님\n\n")
     # step07: done = DraftResponse 에서 ticketId·draft 를 뺀 것 (세 언어 같은 모양)
     done = json.loads(r.text.split("event: done\ndata: ", 1)[1].split("\n\n", 1)[0])
-    assert list(done) == ["model", "inputTokens", "outputTokens", "orderFacts", "sources", "searchQuery", "internalRefs"]
+    assert list(done) == ["model", "inputTokens", "outputTokens", "orderFacts", "sources", "searchQuery", "internalRefs",
+                          "needsReview", "violations", "piiMasked", "injectionSuspected"]   # step08: 가드레일 4개
     assert done["model"] == "fake" and done["inputTokens"] == 3 and done["outputTokens"] == 4
     assert done["sources"] == [{"title": "환불 및 반품 규정", "section": "1. 환불 신청 기간", "sourceUri": "docs/refund_policy.md"}]
     assert done["internalRefs"] == []

@@ -36,7 +36,7 @@ def classification(ticket_id: int, service: ClassificationService = Depends(get_
 @router.post("/tickets/{ticket_id}/draft")
 def draft(ticket_id: int, role: str = Depends(user_role),
           service: AssistantService = Depends(get_assistant_service)) -> DraftResponse:
-    """step01: "답변 초안 만들기" (한 번에). step07: 문서 검색 근거 + sources.
+    """step01: "답변 초안 만들기" (한 번에). step07: 문서 검색 근거 + sources. step08: 가드레일 → needsReview.
     X-User-Role: admin 이면 internalRefs (상담원 전용 내부 참고) — 연습용 헤더, 운영은 인증 토큰의 권한"""
     return service.draft(ticket_id, role)
 
@@ -48,6 +48,8 @@ def stream_draft(ticket_id: int, role: str = Depends(user_role),
         event: token  data: 글자 조각        (여러 번)
         event: done   data: {"model", "inputTokens", "outputTokens", "orderFacts", "sources", "searchQuery", "internalRefs"}
                             (= DraftResponse 에서 ticketId·draft 를 뺀 것, 세 언어 같은 모양. step07 에서 맞춤)
+                            step08: + "needsReview", "violations", "piiMasked", "injectionSuspected"
+                            (가드레일은 토큰을 다 보낸 뒤 전체 텍스트로 검사 → 결과는 done 에서야 알 수 있다)
         event: error  data: {"message": "..."} (이미 200 으로 응답을 시작했으므로 HTTP 상태 대신 이벤트로)
                             검색 실패면 {"message": ..., "stage": "search"}
 

@@ -24,6 +24,8 @@ class Settings:
     embedding_model: str = "bge-m3"
     embedding_dims: int = 1024        # 테이블 vector(1024) 와 같아야 한다. 다르면 임베딩 직후 예외
     embedding_timeout: float = 120.0  # 응답 대기 (초). 연결 타임아웃은 5초 별도
+    # step08: 관련성 문턱 (06 MIN_SIMILARITY). 고객용 검색의 벡터 유사도 최고값이 이보다 낮으면 LLM 을 부르지 않는다
+    min_similarity: float = 0.55
 
 
 @lru_cache  # 한 번만 만든다 = 싱글톤 Bean
@@ -39,4 +41,5 @@ def get_settings() -> Settings:
         embedding_model=os.getenv("EMBEDDING_MODEL", "bge-m3"),
         embedding_dims=int(os.getenv("EMBEDDING_DIMS", "1024")),
         embedding_timeout=float(os.getenv("EMBEDDING_TIMEOUT", "120")),
+        min_similarity=float(os.getenv("RELEVANCE_MIN_SIMILARITY", "0.55")),
     )

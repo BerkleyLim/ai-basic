@@ -229,7 +229,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 06 평가 / 가드레일 | 평가셋 10문항 v1→v2→v3 (6→8→10), 가드레일 6종, 간접 인젝션, LLM 채점기 ✅ (2026-12-02) |
 | 07 LLMOps | 지표·대시보드·알림 5개, k6, 장애 훈련(알림 버그 발견·수정), Runbook 5 + 장애 보고서, 모델 교체 평가(gemma3 반려) ✅ (2026-12-02) |
 | 08 통합 | 서비스 한 벌 + Docker(앱·DB·모니터링), 검색어 개선, 통합 버그 4개 수정, 설계서(DESIGN.md) ✅ (2026-12-02) |
-| 09 백엔드 연동 | Spring · Node.js(TypeScript) · Python(FastAPI) step00~07 ✅ (2026-12-03), step08~09 📝 |
+| 09 백엔드 연동 | Spring · Node.js(TypeScript) · Python(FastAPI) step00~08 ✅ (2026-12-03), step09 📝 |
 
 학습 기록: [docs/til/](til/README.md) (날짜별, TIL = Today I Learned). 최근: [2026-12-03](til/2026-12-03.md)
 
@@ -260,10 +260,10 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | NoDocRateHigh 임계값 | 📝 | 요청 적을 때 비율 알림이 흔들림 → 최소 요청 수 조건 추가 |
 | 문서 작성 규칙 | 📝 | 고객 안내 문서에 상담원 지침을 섞지 않기 (08 관찰 4), 단체 주문 등 문서 공백 채우기 |
 | Docker Desktop 종료 2회 | ❓ 확인 필요 | 2026-12-02 19:3x, 19:54 정상 종료 요청(POST /shutdown). 이 세션·90-extra 세션 아님 → 사용자 확인 |
-| 09 Node · Python | ✅ step00~07 (2026-12-03) | Node(Express·zod·vitest, 8091) · Python(FastAPI·pytest, 8092), 각각 완성본 + 연습장. 세 언어 결과 동일 |
+| 09 Node · Python | ✅ step00~08 (2026-12-03) | Node(Express·zod·vitest, 8091) · Python(FastAPI·pytest, 8092), 각각 완성본 + 연습장. 세 언어 결과 동일 |
 | Spring step04~05 | ✅ (2026-12-03) | 04 주문 사실(업무 규칙은 코드) 실측 ✅, 05 Spring 앱을 MCP 서버로(Spring AI, `protocol: STREAMABLE` 명시) → Claude Code 연결 ✅ |
-| 다음 진행 | 📝 | 세 언어 step08~09 (평가·가드레일, 운영). step08: 출력 언어 검사(중국어 섞임), 주문 사실 뒤집기 평가를 **여러 번 돌려 비율로**, 지어낸 연락처·자리표시자 검사 |
-| Spring 잔여 | 📝 | 검색 0건 `model` 을 `""` 로 (Node·Python 과 맞춤), `SseEmitter` 180초 고정 → 생성 타임아웃과 맞추기 |
+| 다음 진행 | 📝 | 세 언어 step09 운영 (지표: 요청 결과·단계별 시간·TTFT·토큰·가드레일 위반, 라벨 0 으로 미리 생성 / 헬스체크: LLM·임베딩·DB 실제 확인 / Docker) |
+| 가드레일 보강 | 📝 | `prompt_leak` 규칙, 라틴 문자 섞임, `password_request` 오탐 2종(06 과 세 언어 같이), 미래형 약속. 문구 채점 한계 → LLM 채점기(06 `judge.py`) 붙이기 |
 | 한국어 키워드 검색 | 📝 | `'simple'` 은 조사를 못 떼서 문장 질문은 키워드 0건. 형태소 분석(예: 사전 기반 확장) 검토 | step08 에서 "LLM 이 코드 사실을 뒤집음"·지어낸 연락처를 잡는다 |
 | 90/91/92 번외 후속 | 📝 | ~~06 VLM 평가셋 확대·반복 측정~~ ✅ 12-03 (36장×3회, 결과 재현·조용한 오류 0), 06 512px 36장 비교, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, ~~92 html 브라우저 확인~~ ✅ 12-03, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

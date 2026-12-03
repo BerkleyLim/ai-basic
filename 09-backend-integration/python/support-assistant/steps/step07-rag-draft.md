@@ -314,4 +314,4 @@ qwen2.5:7b + bge-m3 (Ollama). PC 부하 매우 높음 (load average 약 230~320,
 
 ## 다음
 
-→ Step 08. 평가셋 + 출력 가드레일 (자리표시자·지어낸 연락처·사실 뒤집기 검사, 내부 금액 유출 검사) — 📝
+→ [Step 08. 평가·가드레일](step08-eval-guardrail.md) (입력 마스킹·인젝션 표시, 관련성 문턱, 출력 가드레일 6규칙 → `needsReview`, 평가셋 12문항을 API 로)

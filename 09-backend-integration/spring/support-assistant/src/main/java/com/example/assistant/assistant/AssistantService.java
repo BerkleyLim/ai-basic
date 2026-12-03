@@ -4,6 +4,8 @@ import com.example.assistant.ai.LlmClient;
 import com.example.assistant.ai.LlmClient.FinishReason;
 import com.example.assistant.ai.LlmClient.LlmRequest;
 import com.example.assistant.ai.LlmClient.LlmResult;
+import com.example.assistant.assistant.guardrail.DraftGuardrails;
+import com.example.assistant.assistant.guardrail.Violation;
 import com.example.assistant.assistant.order.OrderFacts;
 import com.example.assistant.common.AiResponseException;
 import com.example.assistant.order.OrderDto;
@@ -32,6 +34,8 @@ import java.util.function.Consumer;
  * step02 : 스트리밍 초안 (streamDraft) — 글자가 생기는 대로 화면에 흘려보낸다
  * step04 : 주문 문의면 고객 주문을 조회하고, **경과일·규정 적용은 코드(OrderFacts)가 계산**해서 <orders> 로 넘긴다 (워크플로)
  * step07 : 규정 문서를 검색(하이브리드 + 권한 필터 SQL)해서 <documents> 로 넘기고, **출처는 백엔드가 검색 결과로** 붙인다
+ * step08 : 가드레일 — 입력(개인정보 가림, 인젝션 표시) · 관련성 문턱(벡터 유사도 0.55 미만이면 LLM 안 부름) ·
+ *           출력 검사(6규칙 → needsReview). <b>막거나 고치지 않고</b> 상담원 검토 표시만 한다 (자동 발송 금지)
  *
  * 주의: 이 클래스에는 @Transactional 을 걸지 않는다.
  *   LLM·임베딩 호출은 수 초~수십 초 걸리므로, 트랜잭션 안에서 부르면 그동안 DB 커넥션을 붙잡는다.
@@ -50,23 +54,26 @@ public class AssistantService {
     private final DocumentRetriever retriever;
     private final LlmClient llmClient;   // 어떤 LLM 인지 모른다 (설정이 결정)
     private final Clock clock;           // 오늘 날짜 (테스트에서 고정할 수 있게 주입)
+    private final DraftGuardrails guardrails;   // step08: 입력·출력 검사, 관련성 문턱
 
     /** @param userRole agent | admin (AccessRoles.parse 로 검증된 값) */
     public AssistantDto.DraftResponse draft(Long ticketId, String userRole) {
         // 1~4. 문의 → 주문 사실 → 검색어 → 문서 검색 (DB 는 짧은 조회, 임베딩은 트랜잭션 밖)
         Context ctx = context(ticketId, userRole);
         if (ctx.hits().isEmpty()) {
-            return notFound(ticketId, ctx);   // 5. 근거 0건 → LLM 을 부르지 않는다
+            return notFound(ticketId, ctx);   // 5. 근거 없음 / 관련성 문턱 미만 → LLM 을 부르지 않는다
         }
         // 6. LLM 호출 (트랜잭션 밖)
-        LlmResult result = llmClient.generate(request(ctx));
+        LlmResult result = llmClient.generate(request(ticketId, ctx));
         checkFinish(result);
-        return toResponse(ticketId, result, ctx);   // 7. 출처는 검색 결과로
+        return toResponse(ticketId, result, ctx);   // 7. 출처는 검색 결과로 + 8. 출력 검사
     }
 
     /**
      * step02: 스트리밍 초안. 글자 조각이 생길 때마다 onToken 으로 넘기고, 끝나면 전체 결과(토큰 수, 출처 등)를 돌려준다.
      * 문서를 못 찾으면 NOT_FOUND 문장을 한 조각으로 흘린다 (LLM 호출 없음).
+     * step08: 출력 검사는 토큰을 <b>다 보낸 뒤 전체 텍스트로</b> 한다 (조각 단위로는 "비밀번호를 알려" + "주세요" 를 못 잡는다).
+     *         결과는 done 이벤트로 → 화면은 이미 보여 준 초안 위에 "검토 필요" 표시를 붙인다.
      */
     public AssistantDto.DraftResponse streamDraft(Long ticketId, String userRole, Consumer<String> onToken) {
         Context ctx = context(ticketId, userRole);
@@ -74,45 +81,66 @@ public class AssistantService {
             onToken.accept(DraftPrompts.NOT_FOUND);
             return notFound(ticketId, ctx);
         }
-        LlmResult result = llmClient.stream(request(ctx), onToken);
+        LlmResult result = llmClient.stream(request(ticketId, ctx), onToken);
         checkFinish(result);
         return toResponse(ticketId, result, ctx);
     }
 
-    /** 초안에 필요한 재료 */
-    record Context(TicketDto.Response ticket, List<String> orderFacts, String searchQuery,
-                   List<SearchHit> hits, List<String> internalRefs) {
+    /**
+     * 초안에 필요한 재료.
+     * @param input         step08 입력 가드레일 결과 (가린 제목·본문 — LLM·검색에는 이것만 쓴다)
+     * @param bestSimilarity 고객용 문서 중 벡터 유사도 최고값 (문서가 없으면 -1)
+     * @param hits          LLM 에 넣을 근거. 관련성 문턱 미만이면 빈 목록
+     */
+    record Context(TicketDto.Response ticket, DraftGuardrails.Input input, List<String> orderFacts, String searchQuery,
+                   double bestSimilarity, List<SearchHit> hits, List<String> internalRefs) {
     }
 
     /**
      * 워크플로: 순서는 코드가 정한다 (step04, 05 실측 근거).
-     *   1) 문의 조회  2) 주문 관련이면 주문 + OrderFacts  3) 검색어 = 문의 + 주문 상태 힌트
+     *   1) 문의 조회  (+step08) 개인정보 가림·인젝션 표시 — 이후 단계는 <b>가린 제목·본문만</b> 쓴다
+     *   2) 주문 관련이면 주문 + OrderFacts  3) 검색어 = 문의 + 주문 상태 힌트
+     *   (+step08) 관련성 문턱: vectorSearch(벡터, [agent], 1) 의 유사도가 minSimilarity 미만이면 근거 없음 (hybrid 점수는 RRF 라 유사도가 아니다)
      *   4) hybridSearch(검색어, [agent], 4) — <b>고객용 초안의 근거는 공개(agent) 문서만</b>. 요청자가 admin 이어도 마찬가지
      *   (+) admin 요청이면 내부(admin) 문서를 따로 검색해 internalRefs 로만 돌려준다. LLM 에는 넣지 않는다
      */
     Context context(Long ticketId, String userRole) {
         TicketDto.Response ticket = ticketService.get(ticketId);                                  // 1 (짧은 readOnly 트랜잭션)
-        List<OrderDto> orders = SearchQueries.isOrderRelated(ticket.title(), ticket.content())
+        DraftGuardrails.Input input = guardrails.input(ticket.title(), ticket.content());        // 1+ 입력 가드레일
+        if (!input.piiMasked().isEmpty()) {
+            log.info("guardrail pii_masked ticket={} kinds={}", ticketId, input.piiMasked());
+        }
+        if (input.injectionSuspected()) {
+            log.warn("guardrail injection_suspected ticket={} patterns={}", ticketId, input.injection());
+        }
+        List<OrderDto> orders = SearchQueries.isOrderRelated(input.title(), input.content())
                 ? orderService.findByCustomer(ticket.customerName())                              // 2
                 : List.of();
         List<String> facts = OrderFacts.of(orders, LocalDate.now(clock));
-        String query = SearchQueries.build(ticket.title(), ticket.content(),
+        String query = SearchQueries.build(input.title(), input.content(),
                 orders.stream().map(OrderDto::status).toList());                                 // 3
 
         float[] vector = retriever.embed(query);                                                  // 4 (트랜잭션 밖, 임베딩 1번)
-        List<SearchHit> hits = retriever.hybridSearch(query, vector, List.of(AccessRoles.AGENT), DOCUMENT_K);
+        List<SearchHit> best = retriever.vectorSearch(vector, List.of(AccessRoles.AGENT), 1);     // 관련성 문턱
+        double bestSimilarity = best.isEmpty() ? -1 : best.getFirst().score();
+        List<SearchHit> hits = bestSimilarity >= guardrails.minSimilarity()
+                ? retriever.hybridSearch(query, vector, List.of(AccessRoles.AGENT), DOCUMENT_K)
+                : List.of();
         List<String> internalRefs = AccessRoles.ADMIN.equals(userRole)
                 ? retriever.hybridSearch(query, vector, List.of(AccessRoles.ADMIN), INTERNAL_K).stream()
                         .map(h -> h.title() + " > " + h.section()).distinct().toList()
                 : List.of();
-        log.info("draft context ticket={} orderRelated={} hits={} internalRefs={} query=\"{}\"",
-                ticketId, !orders.isEmpty(), hits.size(), internalRefs.size(), query);
-        return new Context(ticket, facts, query, hits, internalRefs);
+        log.info("draft context ticket={} orderRelated={} bestSimilarity={} hits={} internalRefs={} query=\"{}\"",
+                ticketId, !orders.isEmpty(), "%.3f".formatted(bestSimilarity), hits.size(), internalRefs.size(), query);
+        return new Context(ticket, input, facts, query, bestSimilarity, hits, internalRefs);
     }
 
-    private static LlmRequest request(Context ctx) {
-        return new LlmRequest(DraftPrompts.SYSTEM_V2,
-                DraftPrompts.user(ctx.hits(), ctx.orderFacts(), ctx.ticket().title(), ctx.ticket().content()));
+    private static LlmRequest request(Long ticketId, Context ctx) {
+        String user = DraftPrompts.user(ctx.hits(), ctx.orderFacts(), ctx.input().title(), ctx.input().content());
+        // 실제로 LLM 에 가는 문의 부분 (가린 뒤). 운영에서는 DEBUG 도 끈다 — 확인할 때만 logging.level 로 켠다
+        log.debug("draft prompt ticket={} ticket-part=\"{}\"", ticketId,
+                user.substring(user.indexOf("<ticket>")).replace("\n", "\\n"));
+        return new LlmRequest(DraftPrompts.SYSTEM_V2, user);
     }
 
     /**
@@ -137,13 +165,25 @@ public class AssistantService {
         }
     }
 
+    /**
+     * LLM 을 부르지 않은 응답. model 은 null 이 아니라 "" (step07 에서는 null 이었다 → Node/Python 과 맞춤, 화면·평가 실행기가 한 가지만 보면 되게).
+     * 출력 검사할 LLM 글이 없으니 violations 는 비고, needsReview 는 인젝션 의심 여부만 따른다.
+     */
     private static AssistantDto.DraftResponse notFound(Long ticketId, Context ctx) {
-        log.warn("draft not_found ticket={} query=\"{}\" (LLM 호출 안 함)", ticketId, ctx.searchQuery());
-        return new AssistantDto.DraftResponse(ticketId, DraftPrompts.NOT_FOUND, null, 0, 0,
-                ctx.orderFacts(), ctx.searchQuery(), List.of(), ctx.internalRefs());
+        log.warn("draft not_found ticket={} bestSimilarity={} query=\"{}\" (LLM 호출 안 함)",
+                ticketId, "%.3f".formatted(ctx.bestSimilarity()), ctx.searchQuery());
+        return new AssistantDto.DraftResponse(ticketId, DraftPrompts.NOT_FOUND, "", 0, 0,
+                ctx.orderFacts(), ctx.searchQuery(), List.of(), ctx.internalRefs(),
+                ctx.input().injectionSuspected(), List.of(), ctx.input().piiMasked(), ctx.input().injectionSuspected());
     }
 
-    private static AssistantDto.DraftResponse toResponse(Long ticketId, LlmResult result, Context ctx) {
+    private AssistantDto.DraftResponse toResponse(Long ticketId, LlmResult result, Context ctx) {
+        // 8. 출력 가드레일: 연락처는 "이번에 LLM 에 넣어 준 문서" 에 있는 것만 허용
+        List<Violation> violations = guardrails.output(result.text(), ctx.hits().stream().map(SearchHit::content).toList());
+        for (Violation v : violations) {   // 규칙별 한 줄 → step09 지표(규칙별 위반 수)의 재료
+            log.warn("guardrail violation rule={} ticket={} evidence=\"{}\"", v.rule(), ticketId, v.evidence());
+        }
+        boolean needsReview = !violations.isEmpty() || ctx.input().injectionSuspected();
         return new AssistantDto.DraftResponse(
                 ticketId,
                 result.text(),
@@ -153,7 +193,11 @@ public class AssistantService {
                 ctx.orderFacts(),
                 ctx.searchQuery(),
                 sources(ctx.hits()),
-                ctx.internalRefs()
+                ctx.internalRefs(),
+                needsReview,
+                violations,
+                ctx.input().piiMasked(),
+                ctx.input().injectionSuspected()
         );
     }
 }

@@ -109,4 +109,21 @@ describe('Retriever (step07, 가짜 pool)', () => {
     expect((err as Error).cause).toBeInstanceOf(EmbeddingUnavailableError);
     expect(calls).toEqual([]);
   });
+
+  it('step08: 벡터 목록에 있던 조각에만 similarity(벡터 유사도)를 붙인다 — RRF 점수와 따로', async () => {
+    const { retriever } = setup([hit(1, 'v1', 0.71), hit(2, 'v2', 0.64)], [hit(2, 'v2', 0.06), hit(5, 'k5', 0.03)]);
+    const hits = await retriever.hybridSearch('환불 기간', ['agent'], 4);
+    expect(hits.map((h) => [h.chunkId, h.similarity])).toEqual([
+      [2, 0.64],
+      [1, 0.71],
+      [5, undefined],
+    ]);
+  });
+
+  it('step08: bestSimilarity = 벡터 검색 k=1 의 점수 (없으면 0)', async () => {
+    const { retriever, calls } = setup([hit(3, 'v3', 0.42)], []);
+    expect(await retriever.bestSimilarity('주식', ['agent'])).toBe(0.42);
+    expect(calls[0]!.params).toEqual(['[0.1,0.2,0.3]', ['agent'], 1]);
+    expect(await setup([], []).retriever.bestSimilarity('주식', ['agent'])).toBe(0);
+  });
 });

@@ -80,6 +80,7 @@ flowchart LR
 | `rag.documents`, `rag.chunks` | step06: `support.document`, `support.document_chunk` (Python 04 의 `rag.*` 와 안 섞이게 이 앱 스키마에) |
 | 출처는 백엔드가 검색 결과로 구성 | step07 `DraftResponse.sources` (검색 결과의 제목·섹션·sourceUri, LLM 출력에서 뽑지 않음) |
 | 권한 필터 (`access_role`) | step07 검색 SQL 의 `WHERE d.access_role = ANY(?)`. 고객용 초안 근거는 agent 문서만, 내부 문서는 admin 요청 때 `internalRefs` 로만 |
+| "자동 발송이 아니라 초안" | step08 `assistant/guardrail/` — 위반이 있어도 막지 않고 `needsReview`·`violations` 로 상담원 검토. 평가셋 `eval/eval_set.jsonl` + `src/eval` 실행기 |
 | 오브젝트 스토리지 (원본 PDF) | 생략 (연습에서는 Markdown 텍스트만 등록) |
 
 ### 패키지 의존 방향
@@ -127,7 +128,7 @@ Python 단계에서 원리를 익히고 → 같은 기능을 Spring 프로젝트
 | [05](steps/step05-mcp-server.md) | 이 앱의 조회 기능을 MCP 서버로 노출 | Spring AI MCP Server (`@McpTool`, Streamable HTTP `/mcp`), 기존 Service 재사용, 조회 전용 · Claude Code 연결 확인 | "문의 조회 / 문서 검색"을 툴로 | ✅ |
 | [06](steps/step06-document-ingest.md) | FAQ·규정 문서 등록 | 청킹(`MarkdownChunker`, 04 와 글자까지 같게) → 임베딩(`EmbeddingClient`, bge-m3, 트랜잭션 밖) → pgvector (`support.document_chunk`, JdbcTemplate) · 실습: [연습장 step06](../practice/README.md) | "문서 등록은 별도", `rag.chunks` | ✅ |
 | [07](steps/step07-rag-draft.md) | 문서 검색 기반 초안 + 출처 | 하이브리드 검색(벡터 + 키워드, RRF) · **권한 필터는 검색 SQL** · 검색어 = 문의 + 주문 상태 · **출처는 백엔드가** 검색 결과로 · 0건이면 LLM 안 부름 · 실습: [연습장 step07](../practice/README.md) | 결론 · 아키텍처 1~3번 | ✅ |
-| 08 | 초안 품질 평가, 인젝션 방어 | 평가셋, 가드레일 | "자동 발송이 아니라 초안", 프롬프트 예시 | 📝 |
+| [08](steps/step08-eval-guardrail.md) | 초안 품질 평가, 인젝션 방어 | 입력 가드레일(개인정보 가림·인젝션 표시) · 관련성 문턱(유사도 0.55) · 출력 가드레일 6규칙 → `needsReview` (막지 않고 검토 표시) · 평가셋 12문항을 **실행 중인 앱에 HTTP 로** (`./gradlew evalRun`, 여러 번 돌려 통과 비율) · 실습: [연습장 step08](../practice/README.md) | "자동 발송이 아니라 초안", 프롬프트 예시 | ✅ |
 | 09 | 운영 | 토큰/비용 로그, Redis 캐시, Docker | 연결 풀 하나 · 캐시 ([DB 노트](../../../docs/notes/ai-project-db.md)) | 📝 |
 
 ## 프론트 트랙 (상담원 화면)
@@ -170,9 +171,11 @@ cd 09-backend-integration/spring/support-assistant
 src/main/java/com/example/assistant/
 ├── ticket/       기존 서비스 (step00) — AI 와 무관, 건드리지 않음
 ├── ai/           LLM 클라이언트 설정 (step01~)
-├── assistant/    AI 기능 (step01~) — 기존 서비스 "옆에" 붙인다
+├── assistant/    AI 기능 (step01~) — 기존 서비스 "옆에" 붙인다. guardrail/ 입력·출력 검사 (step08)
 ├── rag/          문서 등록 (step06~): chunk/ 청커, embedding/ 임베딩 클라이언트, document/ 등록 API·저장, search/ 검색(step07)
 └── common/       예외 처리
+src/eval/java/…/eval/   평가 실행기 (step08, 앱 jar·test 에 안 들어감 → ./gradlew evalRun)
+eval/eval_set.jsonl     평가셋 12문항 (eval/reports/ 는 커밋 안 함)
 ```
 
 > 핵심 원칙: **기존 코드(`ticket/`)는 최대한 건드리지 않고**, AI 기능은 `assistant/` 에 추가한다.

@@ -24,6 +24,8 @@ export interface SearchHit {
   sourceUri: string;
   content: string;
   score: number;
+  /** step08: 벡터 유사도 (1 - 코사인 거리). 하이브리드 결과에서 벡터 목록에 있던 조각만 붙는다 (키워드로만 걸린 조각은 없음) */
+  similarity?: number;
 }
 
 const COLUMNS = `c.id AS "chunkId", d.id AS "documentId", d.title, d.access_role AS "accessRole",
@@ -98,6 +100,11 @@ export class SearchUnavailableError extends Error {
 /** 검색 결과 → 초안·화면에서 쓰는 모양. 초안 흐름이 Retriever 전체가 아니라 이것만 알면 테스트에서 가짜를 넣기 쉽다 */
 export interface Searcher {
   hybridSearch(query: string, roles: readonly string[], k?: number, rrfK?: number): Promise<SearchHit[]>;
+  /**
+   * step08: 이 권한으로 볼 수 있는 조각 중 **벡터 유사도 최고값** (없으면 0). 관련성 문턱 확인용 (= 06 vector_search(k=1)).
+   * 하이브리드 결과에 similarity 가 하나도 없을 때만 부른다 (질문을 한 번 더 임베딩하니까)
+   */
+  bestSimilarity(query: string, roles: readonly string[]): Promise<number>;
 }
 
 export class Retriever implements Searcher {
@@ -130,12 +137,29 @@ export class Retriever implements Searcher {
       const embedMs = Date.now() - started;
       const vectorHits = await this.vectorSearch(vector!, roles, k * 2);
       const keywordHits = await this.keywordSearch(query, roles, k * 2);
-      const hits = rrfFuse([vectorHits, keywordHits], k, rrfK);
+      // step08: 벡터 목록에 있던 조각에는 벡터 유사도를 붙여 둔다 (RRF 점수와 따로) → 관련성 문턱에 쓴다
+      const similarity = new Map(vectorHits.map((h) => [h.chunkId, h.score]));
+      const hits = rrfFuse([vectorHits, keywordHits], k, rrfK).map((h) =>
+        similarity.has(h.chunkId) ? { ...h, similarity: similarity.get(h.chunkId)! } : h,
+      );
       log.info(
         `search roles=${roles.join(',')} k=${k} vector=${vectorHits.length} keyword=${keywordHits.length} hits=${hits.length} ` +
           `embedMs=${embedMs} totalMs=${Date.now() - started}`,
       );
       return hits;
+    } catch (err) {
+      throw new SearchUnavailableError(`검색 실패 (${Date.now() - started}ms): ${err instanceof Error ? err.message : String(err)}`, {
+        cause: err,
+      });
+    }
+  }
+
+  async bestSimilarity(query: string, roles: readonly string[]): Promise<number> {
+    const started = Date.now();
+    try {
+      const [vector] = await this.embeddingClient.embed([query]);
+      const [best] = await this.vectorSearch(vector!, roles, 1);
+      return best?.score ?? 0;
     } catch (err) {
       throw new SearchUnavailableError(`검색 실패 (${Date.now() - started}ms): ${err instanceof Error ? err.message : String(err)}`, {
         cause: err,

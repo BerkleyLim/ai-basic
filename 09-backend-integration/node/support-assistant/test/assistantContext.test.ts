@@ -36,8 +36,8 @@ function service() {
       return { text: '초안', model: 'fake', inputTokens: 1, outputTokens: 1, finishReason: 'STOP' };
     },
   };
-  const hit: SearchHit = { chunkId: 1, documentId: 1, title: '배송 안내', accessRole: 'agent', section: '3. 배송 지연', sourceUri: 'docs/shipping_policy.md', content: '[배송 안내 > 3. 배송 지연]\n...', score: 0.03 };
-  const searcher: Searcher = { hybridSearch: async () => [hit] };
+  const hit: SearchHit = { chunkId: 1, documentId: 1, title: '배송 안내', accessRole: 'agent', section: '3. 배송 지연', sourceUri: 'docs/shipping_policy.md', content: '[배송 안내 > 3. 배송 지연]\n...', score: 0.03, similarity: 0.7 };
+  const searcher: Searcher = { hybridSearch: async () => [hit], bestSimilarity: async () => 0.7 }; // step08: 관련성 문턱(0.55) 통과
   return { svc: new AssistantService(ticketService, orderService, llm, searcher, () => '2026-12-03'), calls, sent: () => sent };
 }
 

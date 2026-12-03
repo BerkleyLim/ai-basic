@@ -18,7 +18,9 @@ from app.common.config import get_settings
 from app.common.db import Database
 from app.order.service import OrderService
 from app.rag.retriever import Retriever
-from app.rag.service import DocumentService
+from app.assistant.guardrails import internal_only_amounts
+from app.rag.chunker import load_markdown
+from app.rag.service import DOCS_DIR, DocumentService
 from app.ticket.service import TicketService
 
 
@@ -44,7 +46,8 @@ def get_order_service() -> OrderService:
 
 def get_assistant_service() -> AssistantService:
     # 오늘 날짜는 기본값 date.today (Spring 의 Clock.systemDefaultZone() Bean 자리)
-    return AssistantService(get_ticket_service(), get_order_service(), get_llm_client(), get_retriever())
+    return AssistantService(get_ticket_service(), get_order_service(), get_llm_client(), get_retriever(),
+                            leak_markers=get_leak_markers(), min_similarity=get_settings().min_similarity)
 
 
 def get_classification_service() -> ClassificationService:
@@ -66,3 +69,14 @@ def get_document_service() -> DocumentService:
 
 def get_retriever() -> Retriever:
     return Retriever(get_database(), get_embedding_client())
+
+
+# ---- step08: 가드레일 ----
+
+@lru_cache
+def get_leak_markers() -> frozenset[str]:
+    """내부(admin) 문서에만 있는 금액. 앱 안 샘플 문서(docs/*.md)로 계산 → {"5,000원", "10,000원"}.
+    한계: POST /documents 로 새 내부 문서를 넣어도 여기는 안 바뀐다 (앱 재시작 + 파일 기준). 운영이면 DB 의 문서로 계산."""
+    docs = [load_markdown(p) for p in sorted(DOCS_DIR.glob("*.md"))]
+    return frozenset(internal_only_amounts([d.body for d in docs if d.access_role == "admin"],
+                                           [d.body for d in docs if d.access_role != "admin"]))

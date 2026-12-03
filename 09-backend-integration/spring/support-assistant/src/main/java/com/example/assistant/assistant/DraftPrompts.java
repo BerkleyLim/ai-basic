@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
  * v1 (step01~04): 문의만 / + 주문 사실 <orders>
  * v2 (step07)   : + 검색한 규정 조각 <documents>. 06-eval-guardrail SYSTEM_V3 규칙을 합치고,
  *                 step04 실측에서 나온 "지어낸 연락처(010-XXXX-XXXX)·[회사명] 자리표시자" 금지를 추가
+ * (step08)        : 프롬프트는 v2 그대로. 지켜지지 않는 규칙(한국어만·연락처·자리표시자)은 프롬프트를 더 길게 쓰는 대신
+ *                   <b>코드로 검사</b>한다 (guardrail/OutputGuardrails → needsReview). 사용자 입력은 가린 뒤에 들어온다
  */
 final class DraftPrompts {
 

@@ -3,7 +3,7 @@ import type pg from 'pg';
 import type { EmbeddingClient } from './ai/embeddingClient';
 import type { LlmClient } from './ai/llmClient';
 import { assistantRouter } from './assistant/assistantRouter';
-import { AssistantService } from './assistant/assistantService';
+import { AssistantService, DEFAULT_GUARD, type GuardSettings } from './assistant/assistantService';
 import { ClassificationRepository } from './assistant/classify/classificationRepository';
 import { ClassificationService } from './assistant/classify/classificationService';
 import type { Today } from './assistant/clock';
@@ -23,7 +23,13 @@ import { TicketService } from './ticket/ticketService';
  * 객체 조립 (= Spring 컨테이너가 해 주던 생성자 주입을 손으로).
  * pool, llmClient, embeddingClient, today 를 밖에서 받으니 테스트에서는 가짜를 넣을 수 있다.
  */
-export function createApp(pool: pg.Pool, llmClient: LlmClient, embeddingClient: EmbeddingClient, today?: Today): Express {
+export function createApp(
+  pool: pg.Pool,
+  llmClient: LlmClient,
+  embeddingClient: EmbeddingClient,
+  today?: Today,
+  guard: GuardSettings = DEFAULT_GUARD, // step08: 관련성 문턱·내부 금액 (server.ts 가 기동 때 계산)
+): Express {
   // step00: 기존 서비스 / step04: 기존 주문 시스템 (조회 전용)
   const ticketService = new TicketService(new TicketRepository(pool));
   const orderService = new OrderService(new OrderRepository(pool));
@@ -32,7 +38,7 @@ export function createApp(pool: pg.Pool, llmClient: LlmClient, embeddingClient: 
   const retriever = new Retriever(pool, embeddingClient);
 
   // step01~04, 07: AI 기능 (ticket·order·rag 를 쓰지만, 그쪽은 이쪽을 모른다)
-  const assistantService = new AssistantService(ticketService, orderService, llmClient, retriever, today);
+  const assistantService = new AssistantService(ticketService, orderService, llmClient, retriever, today, guard);
   const classificationService = new ClassificationService(pool, ticketService, llmClient, new ClassificationRepository(pool));
 
   // step06: 문서 등록 (rag 는 ticket·assistant 를 모른다. 임베딩만 안다)

@@ -10,12 +10,14 @@
  */
 import { createEmbeddingClient, createLlmClient } from './ai';
 import { createApp } from './app';
+import { internalOnlyAmounts } from './assistant/guard/guardrails';
 import { initClassificationSchema } from './assistant/classify/classificationRepository';
 import { loadConfig } from './config';
 import { createPool } from './db/pool';
 import { log } from './log';
 import { initOrderSchema, OrderRepository } from './order/orderRepository';
 import { initDocumentSchema } from './rag/documentRepository';
+import { loadSampleDocs } from './rag/sampleDocs';
 import { seedOrders } from './order/orderSeed';
 import { initTicketSchema, TicketRepository } from './ticket/ticketRepository';
 import { seedTickets } from './ticket/ticketSeed';
@@ -36,7 +38,14 @@ await initDocumentSchema(pool);
 
 const llmClient = createLlmClient(config.ai);
 const embeddingClient = createEmbeddingClient(config.embedding);
-const app = createApp(pool, llmClient, embeddingClient);
+// step08: 내부 문서에만 있는 금액 = 출력 가드레일 internal_leak 의 표지 (샘플 문서로 계산, = 06 LEAK_MARKERS)
+const docs = await loadSampleDocs();
+const leakMarkers = internalOnlyAmounts(
+  docs.filter((d) => d.accessRole === 'admin').map((d) => d.body),
+  docs.filter((d) => d.accessRole !== 'admin').map((d) => d.body),
+);
+log.info(`guard minSimilarity=${config.guard.minSimilarity} leakMarkers=${[...leakMarkers].join(',')} logPrompts=${config.guard.logPrompts}`);
+const app = createApp(pool, llmClient, embeddingClient, undefined, { ...config.guard, leakMarkers });
 
 const server = app.listen(config.port, () => {
   log.info(

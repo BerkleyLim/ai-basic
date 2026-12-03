@@ -41,6 +41,7 @@ const hit = (chunkId: number, title: string, section: string, accessRole = 'agen
   sourceUri: `docs/${chunkId}.md`,
   content: `[${title} > ${section}]\n본문 ${chunkId}`,
   score: 0.03,
+  similarity: 0.7, // step08: 관련성 문턱(0.55) 통과
 });
 const PUBLIC = [hit(1, '배송 안내', '3. 배송 지연'), hit(2, '환불 및 반품 규정', '1. 단순 변심'), hit(3, '배송 안내', '3. 배송 지연')];
 const INTERNAL = [hit(9, '보상 및 예외 처리 기준 (내부)', '1. 배송 지연 보상', 'admin')];
@@ -53,6 +54,7 @@ function fakeSearcher(pub: SearchHit[] = PUBLIC) {
       calls.push({ query, roles: [...roles], k });
       return [...pub, ...INTERNAL].filter((h) => roles.includes(h.accessRole)).slice(0, k);
     },
+    bestSimilarity: async () => 0.7,
   };
   return { searcher, calls };
 }

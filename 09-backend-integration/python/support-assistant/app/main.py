@@ -5,6 +5,7 @@
 step05: 같은 앱·같은 포트에 MCP 서버 (Streamable HTTP, POST /mcp) 를 붙인다
 step06: 문서 등록 (/documents) — 청킹 → 임베딩 → pgvector
 step07: 문서 검색 기반 초안 + 출처 (하이브리드 검색, 권한 필터는 SQL, 출처는 백엔드) + GET /documents/search
+step08: 가드레일 (입력 마스킹·인젝션 표시, 관련성 문턱, 출력 검사 → needsReview) + 평가셋 실행기 (python -m eval.run_eval)
 실행 (이 폴더 = 09-backend-integration/python/support-assistant 에서):
     conda activate ai-basic
     uvicorn app.main:app --port 8092
@@ -12,6 +13,7 @@ step07: 문서 검색 기반 초안 + 출처 (하이브리드 검색, 권한 필
 """
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -20,7 +22,7 @@ from app.assistant.classify import repository as classification_repository
 from app.assistant.mcp.tools import mcp_server
 from app.assistant.router import router as assistant_router
 from app.common.errors import register_exception_handlers
-from app.dependencies import get_database, get_embedding_client, get_llm_client
+from app.dependencies import get_database, get_embedding_client, get_leak_markers, get_llm_client
 from app.order import repository as order_repository
 from app.rag import repository as document_repository
 from app.rag.router import router as document_router
@@ -29,6 +31,8 @@ from app.ticket.router import router as ticket_router
 
 # threadName 을 찍어서 "어느 스레드에서 돌았나" 를 본다 (def 핸들러 = 스레드 풀 = AnyIO worker thread)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(threadName)s] %(name)s - %(message)s")
+# step08: ASSISTANT_LOG_LEVEL=DEBUG → LLM 에 보낸 프롬프트(가린 문의)를 로그로 확인. 운영에서는 INFO (문의 원문이 로그에 쌓이지 않게)
+logging.getLogger("app.assistant").setLevel(os.getenv("ASSISTANT_LOG_LEVEL", "INFO").upper())
 
 
 @asynccontextmanager
@@ -39,6 +43,8 @@ async def lifespan(_: FastAPI):
         classification_repository.init_schema(conn) # step03 (옆 테이블)
         order_repository.init_schema(conn)          # step04 (기존 주문 시스템 흉내, 샘플 3건)
         document_repository.init_schema(conn)       # step06 (pgvector 확장 + 문서·조각 테이블. 샘플 문서는 안 넣는다)
+    # step08: 내부 문서에만 있는 금액 (출력 가드레일 internal_leak). 샘플 문서로 기동 때 한 번 계산
+    logging.getLogger(__name__).info("guardrail leak markers=%s", sorted(get_leak_markers()))
     # step05: MCP 세션 관리자 시작. 원래는 streamable_http_app() 이 만든 Starlette 앱의 lifespan 이 하는 일인데,
     # 우리는 그 앱의 **라우트만** 가져와 붙였으므로(아래) 여기서 직접 켠다. 안 켜면 /mcp 요청이 "Task group is not initialized" 로 실패
     async with mcp_server.session_manager.run():

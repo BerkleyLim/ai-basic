@@ -3,6 +3,7 @@
     vector_search  : 의미 검색  — 1 - (embedding <=> 질문벡터)   (코사인 유사도, 클수록 가깝다)
     keyword_search : 키워드 검색 — to_tsquery('simple', '단어1 | 단어2') + ts_rank
     hybrid_search  : 둘을 RRF 로 합친다 (질문 임베딩은 1번만)
+    search         : step08 — hybrid 결과 + **벡터 유사도 최고값** (관련성 문턱용. RRF 점수는 순위라 "얼마나 가까운지" 를 모른다)
 
 원본: 04-rag/retriever.py — 앱이 저장소의 다른 폴더에 의존하지 않게 **import 하지 않고 다시 썼다**.
 
@@ -81,6 +82,14 @@ def rrf_merge(result_lists: list[list[Hit]], k: int = 4, rrf_k: int = 60) -> lis
     return sorted(fused.values(), key=lambda h: h.score, reverse=True)[:k]
 
 
+@dataclass(frozen=True)
+class SearchResult:
+    """step08: 하이브리드 결과 + 같은 임베딩으로 구한 벡터 유사도 최고값 (볼 수 있는 조각이 없으면 None).
+    벡터 검색은 '가장 가까운 것' 을 늘 돌려준다 → 0건 검사로는 범위 밖 질문(주식 등)을 못 거른다. 유사도 문턱으로 거른다."""
+    hits: list[Hit]
+    top_similarity: float | None
+
+
 # ---- 검색기 ----
 
 class Retriever:
@@ -102,6 +111,11 @@ class Retriever:
     def hybrid_search(self, query: str, roles: list[str], k: int = 4, rrf_k: int = 60) -> list[Hit]:
         """질문 임베딩 1번 → vector(k*2) + keyword(k*2) → RRF 상위 k.
         임베딩·DB 어느 쪽이 실패해도 SearchUnavailableError (→ 503, stage="search"). 검색이 죽으면 초안도 못 만든다."""
+        return self.search(query, roles, k, rrf_k).hits
+
+    def search(self, query: str, roles: list[str], k: int = 4, rrf_k: int = 60) -> SearchResult:
+        """hybrid_search 와 같고, 벡터 1위의 유사도를 같이 돌려준다 (vector SQL 은 거리순이라 첫 줄이 최고값).
+        RRF 상위 k 에서 최고값을 고르면 안 된다: 두 목록 모두에 있는 조각들에 밀려 벡터 1위가 k 밖으로 빠질 수 있다."""
         started = time.perf_counter()
         try:
             vector = self._embedding.embed([query])[0]                  # 1. 외부 호출 (DB 연결 없이)
@@ -111,6 +125,8 @@ class Retriever:
         except (EmbeddingError, psycopg.Error) as e:
             raise SearchUnavailableError(f"{type(e).__name__}: {e}") from e
         hits = rrf_merge([vector_hits, keyword_hits], k, rrf_k)
-        log.info("search roles=%s k=%d vector=%d keyword=%d result=%d elapsedMs=%d query=%r",
-                 roles, k, len(vector_hits), len(keyword_hits), len(hits), (time.perf_counter() - started) * 1000, query)
-        return hits
+        top = vector_hits[0].score if vector_hits else None
+        log.info("search roles=%s k=%d vector=%d keyword=%d result=%d topSimilarity=%s elapsedMs=%d query=%r",
+                 roles, k, len(vector_hits), len(keyword_hits), len(hits),
+                 f"{top:.3f}" if top is not None else None, (time.perf_counter() - started) * 1000, query)
+        return SearchResult(hits, top)

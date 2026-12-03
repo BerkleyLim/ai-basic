@@ -55,13 +55,20 @@ ai:
     api-key: ${LOCAL_LLM_API_KEY:}     # vLLM 을 --api-key 로 띄웠을 때만
     model: ${LOCAL_LLM_MODEL:qwen2.5:7b}
     max-tokens: 2048
-    timeout: 120s                       # 생성 대기 최대 시간 (연결 타임아웃은 5초 별도)
+    timeout: 120s                       # 생성 대기 최대 시간 (연결 타임아웃은 5초 별도). 스트림(SSE) 타임아웃은 이것 + 임베딩 timeout + 60s (step08)
 
   # Claude API (step01, 비교용)
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}
     model: claude-opus-5-5
     max-tokens: 16000
+
+# step08: 가드레일
+assistant:
+  guardrail:
+    # 관련성 문턱: 고객용 문서 중 벡터 유사도 최고값이 이보다 낮으면 LLM 을 부르지 않고 "관련 문서를 찾지 못했습니다" (06 MIN_SIMILARITY)
+    # bge-m3 + 06 평가셋으로 정한 값. 임베딩 모델을 바꾸면 평가셋으로 다시 정한다
+    min-similarity: 0.55
 
 # step06: 문서 등록 (청킹 → 임베딩 → pgvector)
 rag:

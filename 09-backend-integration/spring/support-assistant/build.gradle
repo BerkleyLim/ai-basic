@@ -17,6 +17,19 @@ repositories {
 	mavenCentral()
 }
 
+// step08: 평가 실행기는 별도 소스셋 src/eval — 앱 jar 에도, ./gradlew test 에도 안 들어간다 (LLM 필요, 오래 걸림)
+//   실행: ./gradlew evalRun --args="--repeat 3"   (앱을 먼저 띄워 둘 것)
+//   채점 함수(EvalGrader)는 LLM 없이 단위 테스트하려고 test 소스셋에서만 보이게 한다
+sourceSets {
+	eval {
+		java.srcDir 'src/eval/java'
+	}
+	test {
+		compileClasspath += sourceSets.eval.output
+		runtimeClasspath += sourceSets.eval.output
+	}
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
@@ -35,10 +48,21 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+
+	// step08 평가 실행기: JDK HttpClient + Jackson 3 만 (Spring 없이 실행 중인 앱을 HTTP 로 부른다)
+	evalImplementation 'tools.jackson.core:jackson-databind'
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+tasks.register('evalRun', JavaExec) {
+	group = 'verification'
+	description = 'step08 평가셋을 실행 중인 앱(기본 http://localhost:8090)에 HTTP 로 보낸다. LLM 필요 — test 에는 안 들어감'
+	classpath = sourceSets.eval.runtimeClasspath
+	mainClass = 'com.example.assistant.eval.EvalRunner'
+	workingDir = projectDir
 }
 
 tasks.withType(JavaCompile).configureEach {

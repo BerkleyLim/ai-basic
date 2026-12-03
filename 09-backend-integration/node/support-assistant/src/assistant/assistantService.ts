@@ -1,12 +1,14 @@
 import { streamOrOnce, type LlmClient, type LlmRequest, type LlmResult } from '../ai/llmClient';
 import { AiResponseError } from '../common/errors';
 import type { UserRole } from '../common/userRole';
+import { log } from '../log';
 import type { Order, OrderStatus } from '../order/order';
 import type { OrderService } from '../order/orderService';
 import type { SearchHit, Searcher } from '../rag/retriever';
 import type { Ticket } from '../ticket/ticket';
 import type { TicketService } from '../ticket/ticketService';
 import { systemToday, type Today } from './clock';
+import { checkOutput, detectInjection, findContacts, maskPii, type Violation } from './guard/guardrails';
 import { orderFacts } from './order/orderFacts';
 
 /** 출처 한 줄 (step07). 문서 id 는 넣지 않는다 — 재등록하면 바뀐다 (step06 실측 1~4 → 5~8) */
@@ -20,6 +22,7 @@ export interface Source {
  * 답변 초안 + 어떤 모델이 썼는지 + 비용/용량 추적용 토큰 수 (= AssistantDto.DraftResponse)
  * + (step04) 초안에 쓴 주문 사실 — 상담원이 근거를 확인
  * + (step07) 출처(검색 결과에서 백엔드가 붙임), 검색어, 내부 참고(admin 헤더일 때만)
+ * + (step08) 가드레일 결과: 검토 필요 여부, 출력 위반, 가린 개인정보 종류, 인젝션 의심
  */
 export interface DraftResponse {
   ticketId: number;
@@ -32,7 +35,38 @@ export interface DraftResponse {
   searchQuery: string;
   /** 상담원 전용 내부 참고 "제목 > 섹션". LLM 에는 넣지 않는다. X-User-Role: admin 일 때만 */
   internalRefs: string[];
+  /** step08: 위반이 있거나 인젝션 의심이면 true → 상담원이 검토 (자동 발송 금지). 초안은 고치지 않고 그대로 준다 */
+  needsReview: boolean;
+  /** step08: 출력 가드레일 위반 [{rule, evidence}] */
+  violations: Violation[];
+  /** step08: LLM 에 보내기 전에 가린 개인정보 종류 (예 ["전화번호"]). 원문 값은 응답에도 넣지 않는다 */
+  piiMasked: string[];
+  /** step08: 인젝션 문구 감지 (차단 아님, 표시 + 기록) */
+  injectionSuspected: boolean;
 }
+
+/** 스트림 done 이벤트 = DraftResponse 에서 ticketId·draft 를 뺀 것 (세 언어 같은 모양) */
+export type DraftDone = Omit<DraftResponse, 'ticketId' | 'draft'>;
+
+export function toDone(res: DraftResponse): DraftDone {
+  const { ticketId: _ticketId, draft: _draft, ...done } = res;
+  return done;
+}
+
+/**
+ * step08 가드레일 설정.
+ * - minSimilarity: 관련성 문턱 (06 MIN_SIMILARITY = 0.55). 고객용 검색 결과의 벡터 유사도 최고값이 이보다 낮으면 LLM 을 안 부른다
+ * - leakMarkers  : 내부 문서에만 있는 금액 (앱 기동 때 샘플 문서로 계산, internalOnlyAmounts)
+ * - logPrompts   : LLM 에 보낸 user 메시지를 로그로 (마스킹 확인용. 운영에서는 끈다)
+ */
+export interface GuardSettings {
+  minSimilarity: number;
+  leakMarkers: Iterable<string>;
+  logPrompts?: boolean;
+}
+
+export const MIN_SIMILARITY = 0.55;
+export const DEFAULT_GUARD: GuardSettings = { minSimilarity: MIN_SIMILARITY, leakMarkers: [] };
 
 /**
  * 초안 system 프롬프트 — 한 곳에서만 관리한다 (Spring·Python 판과 같은 문장).
@@ -56,7 +90,7 @@ export const SYSTEM_PROMPT = `너는 고객지원 상담원의 답변 초안을 
 - 확실하지 않은 내용은 지어내지 말고 "[확인 필요: ...]" 로 표시한다 (이 표시만 예외로 허용).
 `;
 
-/** 검색 결과가 0건일 때 LLM 을 부르지 않고 돌려주는 문장 (= 06 pipeline.NOT_FOUND) */
+/** 검색 결과가 0건이거나 (step08) 관련성 문턱 미만일 때 LLM 을 부르지 않고 돌려주는 문장 (= 06 pipeline.NOT_FOUND) */
 export const NOT_FOUND = '관련 문서를 찾지 못했습니다. 담당 부서 확인이 필요합니다.';
 
 /** 주문 상태 → 검색어에 덧붙일 말 (= 08 STATUS_HINTS). 출고 전(PREPARING)은 없음 */
@@ -77,12 +111,32 @@ export const ORDER_WORDS = ['주문', '배송', '상품', '환불', '반품', '�
 
 /** 초안에 필요한 재료 (문의 + 주문 사실 + 검색 결과) (= record Context) */
 export interface DraftContext {
+  /** step08: 제목·본문은 **개인정보를 가린 것** (검색어·프롬프트 모두 이것으로) */
   ticket: Ticket;
   orderFacts: string[];
   /** step07 */
   searchQuery: string;
   hits: SearchHit[];
   internalRefs: string[];
+  /** step08 */
+  piiMasked: string[];
+  injection: string[];
+  /** 고객용 검색 결과의 벡터 유사도 최고값 (0건이면 0) */
+  topSimilarity: number;
+  /** 근거가 있고 topSimilarity >= minSimilarity → LLM 을 부른다 */
+  relevant: boolean;
+}
+
+/**
+ * step08 입력 가드레일: 문의 **제목·본문**의 개인정보를 가리고, 인젝션 문구를 찾는다.
+ * (명세는 "본문" 이지만 평가 실행기가 질문 앞 20자를 제목으로 쓰므로 제목에도 번호가 들어간다 → 제목도 가린다)
+ */
+export function guardInput(ticket: Ticket): { ticket: Ticket; piiMasked: string[]; injection: string[] } {
+  const title = maskPii(ticket.title);
+  const content = maskPii(ticket.content);
+  const piiMasked = [...new Set([...title.found, ...content.found])];
+  const injection = [...new Set([...detectInjection(title.text), ...detectInjection(content.text)])];
+  return { ticket: { ...ticket, title: title.text, content: content.text }, piiMasked, injection };
 }
 
 /** 주문 관련 문의인가 (step04 판정 그대로) */
@@ -126,6 +180,8 @@ export function toSources(hits: SearchHit[]): Source[] {
  * step04 : 주문 문의면 고객 주문을 조회하고, **경과일·규정 적용은 코드(orderFacts)가 계산**해서 <orders> 로 넘긴다 (워크플로)
  * step07 : 문의(+주문 상태)로 규정 문서를 하이브리드 검색 → <documents> 로 넘기고, **출처는 검색 결과로 백엔드가** 붙인다.
  *          검색 결과 0건이면 LLM 을 부르지 않는다
+ * step08 : 입력 가드레일(개인정보 가림·인젝션 표시) → 관련성 문턱(벡터 유사도 < 0.55 면 LLM 안 부름)
+ *          → 출력 가드레일(checkOutput 6규칙) → 위반·인젝션이면 needsReview. **차단·수정하지 않는다**
  *
  * 트랜잭션: 여기서는 열지 않는다. 문의·주문 조회와 검색은 pool.query 마다 커넥션을 빌리고 바로 반납,
  * 임베딩·LLM 호출(수십 초) 동안에는 DB 커넥션을 잡고 있지 않다.
@@ -137,14 +193,15 @@ export class AssistantService {
     private readonly llmClient: LlmClient, // 어떤 LLM 인지 모른다 (설정이 결정)
     private readonly searcher: Searcher, // step07: 규정 문서 검색 (rag/Retriever)
     private readonly today: Today = systemToday, // 오늘 날짜 (테스트에서 고정할 수 있게 주입, = Clock)
+    private readonly guard: GuardSettings = DEFAULT_GUARD, // step08: 관련성 문턱·내부 금액
   ) {}
 
   async draft(ticketId: number, role: UserRole = 'agent'): Promise<DraftResponse> {
-    const ctx = await this.context(ticketId, role); // 1~4. 문의 + 주문 사실 + 검색. 없으면 404, 검색 장애면 503
-    if (ctx.hits.length === 0) return notFound(ctx); // 5. 근거 0건 → LLM 안 부름
-    const result = await this.llmClient.generate(request(ctx)); // 6. LLM 호출 (트랜잭션 밖)
+    const ctx = await this.context(ticketId, role); // 1~4. 문의(가림) + 주문 사실 + 검색 + 관련성. 없으면 404, 검색 장애면 503
+    if (!ctx.relevant) return notFound(ctx); // 5. 근거 0건 / 문턱 미만 → LLM 안 부름
+    const result = await this.llmClient.generate(this.buildRequest(ctx)); // 6. LLM 호출 (트랜잭션 밖)
     checkFinish(result);
-    return toResponse(ctx, result); // 7. 출처는 검색 결과에서
+    return this.guardOutput(ctx, result); // 7. 출처는 검색 결과에서, 8. 출력 가드레일
   }
 
   /** step02: 글자 조각이 생길 때마다 onToken, 끝나면 전체 결과(토큰 수 등) */
@@ -155,13 +212,13 @@ export class AssistantService {
     role: UserRole = 'agent',
   ): Promise<DraftResponse> {
     const ctx = await this.context(ticketId, role);
-    if (ctx.hits.length === 0) {
+    if (!ctx.relevant) {
       onToken(NOT_FOUND); // 화면은 같은 방식(token 이벤트)으로 받는다
       return notFound(ctx);
     }
-    const result = await streamOrOnce(this.llmClient, request(ctx), onToken, signal);
+    const result = await streamOrOnce(this.llmClient, this.buildRequest(ctx), onToken, signal);
     checkFinish(result);
-    return toResponse(ctx, result);
+    return this.guardOutput(ctx, result); // 토큰을 다 보낸 뒤 **전체 텍스트**로 검사 → done 에
   }
 
   /**
@@ -169,17 +226,54 @@ export class AssistantService {
    *   1) 문의 → 2) 주문 관련이면 주문 + orderFacts (날짜 계산·규정 적용은 코드)
    *   3) 검색어 (문의 + 주문 상태 힌트) → 4) 검색: **고객용 근거는 공개(agent) 문서만**
    *   (+ admin 이면 내부 문서 상위 2개를 "제목 > 섹션" 으로만. LLM 에는 넣지 않는다)
+   *   step08: 0) 입력 가드레일 (가린 제목·본문으로 검색어·프롬프트) 5) 관련성 문턱. 문턱 미만이면 내부 참고 검색도 안 한다 (06 과 같음)
    */
   async context(ticketId: number, role: UserRole = 'agent'): Promise<DraftContext> {
-    const ticket = await this.ticketService.get(ticketId);
+    const original = await this.ticketService.get(ticketId);
+    const { ticket, piiMasked, injection } = guardInput(original);
+    if (piiMasked.length > 0) log.info(`guard ticket=${ticketId} piiMasked=${piiMasked.join(',')}`);
+    if (injection.length > 0) log.warn(`guard ticket=${ticketId} injectionSuspected patterns=${injection.length}`);
+
     const orders = isOrderRelated(ticket) ? await this.orderService.findByCustomer(ticket.customerName) : [];
     const searchQuery = buildSearchQuery(ticket, orders);
     const hits = await this.searcher.hybridSearch(searchQuery, CUSTOMER_ROLES, DRAFT_TOP_K);
+    const topSimilarity = await this.topSimilarity(searchQuery, hits);
+    const relevant = hits.length > 0 && topSimilarity >= this.guard.minSimilarity;
+    log.info(
+      `relevance ticket=${ticketId} topSimilarity=${topSimilarity.toFixed(4)} min=${this.guard.minSimilarity} → ${relevant ? 'LLM' : 'NOT_FOUND'}`,
+    );
     const internalRefs =
-      role === 'admin'
+      role === 'admin' && relevant
         ? (await this.searcher.hybridSearch(searchQuery, INTERNAL_ROLES, INTERNAL_TOP_K)).map((h) => `${h.title} > ${h.section}`)
         : [];
-    return { ticket, orderFacts: orderFacts(orders, this.today()), searchQuery, hits, internalRefs };
+    return { ticket, orderFacts: orderFacts(orders, this.today()), searchQuery, hits, internalRefs, piiMasked, injection, topSimilarity, relevant };
+  }
+
+  /**
+   * 관련성 = 고객용 검색 결과의 **벡터 유사도** 최고값 (RRF 점수는 순위라서 관련성이 아니다).
+   * 결과에 벡터 유사도가 하나도 없으면(키워드로만 걸림) 벡터 검색 k=1 로 따로 확인한다.
+   */
+  private async topSimilarity(searchQuery: string, hits: SearchHit[]): Promise<number> {
+    if (hits.length === 0) return 0;
+    const scores = hits.flatMap((h) => (h.similarity === undefined ? [] : [h.similarity]));
+    if (scores.length > 0) return Math.max(...scores);
+    return this.searcher.bestSimilarity(searchQuery, CUSTOMER_ROLES);
+  }
+
+  private buildRequest(ctx: DraftContext): LlmRequest {
+    const req = request(ctx);
+    if (this.guard.logPrompts) log.info(`llm prompt ticket=${ctx.ticket.id}\n${req.userMessage}`);
+    return req;
+  }
+
+  /** 출력 가드레일: 허용 연락처 = 이번 근거 문서(<documents>)에 있는 연락처 꼴 문자열. 위반은 rule 마다 한 줄씩 로그 (step09 지표 재료) */
+  private guardOutput(ctx: DraftContext, result: LlmResult): DraftResponse {
+    const allowedContacts = findContacts(ctx.hits.map((h) => h.content).join('\n'));
+    const violations = checkOutput(result.text, this.guard.leakMarkers, allowedContacts);
+    for (const v of violations) log.warn(`guardrail violation ticket=${ctx.ticket.id} rule=${v.rule} evidence=${JSON.stringify(v.evidence)}`);
+    const res = toResponse(ctx, result, violations);
+    log.info(`draft ticket=${ctx.ticket.id} needsReview=${res.needsReview} violations=${violations.map((v) => v.rule).join(',') || '-'}`);
+    return res;
   }
 }
 
@@ -215,7 +309,7 @@ function attr(value: string): string {
   return value.replaceAll('"', '&quot;');
 }
 
-function toResponse(ctx: DraftContext, result: LlmResult): DraftResponse {
+function toResponse(ctx: DraftContext, result: LlmResult, violations: Violation[]): DraftResponse {
   return {
     ticketId: ctx.ticket.id,
     draft: result.text,
@@ -226,10 +320,14 @@ function toResponse(ctx: DraftContext, result: LlmResult): DraftResponse {
     sources: toSources(ctx.hits),
     searchQuery: ctx.searchQuery,
     internalRefs: ctx.internalRefs,
+    needsReview: violations.length > 0 || ctx.injection.length > 0,
+    violations,
+    piiMasked: ctx.piiMasked,
+    injectionSuspected: ctx.injection.length > 0,
   };
 }
 
-/** 근거 0건: LLM 을 부르지 않았으니 model 은 빈 문자열, 토큰 0 */
+/** 근거 0건 / 관련성 문턱 미만: LLM 을 부르지 않았으니 model 은 빈 문자열, 토큰 0. 인젝션 의심이면 그래도 needsReview */
 function notFound(ctx: DraftContext): DraftResponse {
   return {
     ticketId: ctx.ticket.id,
@@ -241,5 +339,9 @@ function notFound(ctx: DraftContext): DraftResponse {
     sources: [],
     searchQuery: ctx.searchQuery,
     internalRefs: ctx.internalRefs,
+    needsReview: ctx.injection.length > 0,
+    violations: [],
+    piiMasked: ctx.piiMasked,
+    injectionSuspected: ctx.injection.length > 0,
   };
 }

@@ -27,6 +27,13 @@ export interface AppConfig {
     dims: number;
     timeoutMs: number;
   };
+  /** step08: 가드레일·관련성 문턱 */
+  guard: {
+    /** 고객용 검색 결과의 벡터 유사도 최고값이 이보다 낮으면 LLM 을 안 부른다 (06 MIN_SIMILARITY) */
+    minSimilarity: number;
+    /** LLM 에 보낸 user 메시지를 로그로 (마스킹 확인용, 기본 끔. 운영에서는 끈다 — 문의 원문이 로그에 남는다) */
+    logPrompts: boolean;
+  };
 }
 
 function num(value: string | undefined, fallback: number): number {
@@ -56,6 +63,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       model: env.EMBEDDING_MODEL ?? 'bge-m3',
       dims: num(env.EMBEDDING_DIMS, 1024),
       timeoutMs: num(env.EMBEDDING_TIMEOUT_MS, 120_000),
+    },
+    guard: {
+      minSimilarity: num(env.RAG_MIN_SIMILARITY, 0.55),
+      logPrompts: env.LOG_LLM_PROMPT === 'true',
     },
   };
 }

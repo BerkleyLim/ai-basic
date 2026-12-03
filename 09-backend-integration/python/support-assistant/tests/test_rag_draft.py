@@ -22,7 +22,7 @@ from app.common.errors import SearchUnavailableError
 from app.dependencies import get_assistant_service, get_retriever
 from app.main import app
 from app.order.models import OrderResponse, OrderStatus
-from app.rag.retriever import Hit, Retriever, keyword_words, rrf_merge
+from app.rag.retriever import Hit, Retriever, SearchResult, keyword_words, rrf_merge
 from app.ticket.models import TicketResponse
 
 
@@ -102,6 +102,11 @@ class FakeRetriever:
         if self.error:
             raise self.error
         return [h for role in roles for h in self.by_role.get(role, [])][:k]
+
+    def search(self, query: str, roles: list[str], k: int = 4) -> SearchResult:
+        # step08: 고객용 검색은 search() — 결과가 있으면 유사도 0.8 (관련성 문턱 0.55 통과), 없으면 None
+        hits = self.hybrid_search(query, roles, k)
+        return SearchResult(hits, 0.8 if hits else None)
 
 
 class Tickets:
