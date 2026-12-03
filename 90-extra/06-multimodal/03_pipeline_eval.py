@@ -14,6 +14,7 @@
 준비: make_images.py 먼저 실행, Ollama + `ollama pull gemma3:4b` (기본값. 다른 모델은 LOCAL_VLM_MODEL)
 실행: python 90-extra/06-multimodal/03_pipeline_eval.py               (긴 변 1024px 로 보냄)
       python 90-extra/06-multimodal/03_pipeline_eval.py --max-side 512  (리사이즈 정책 비교)
+      python 90-extra/06-multimodal/03_pipeline_eval.py --n 36 --repeat 3  (확대 평가셋, 3회 반복 → 평균·흔들림)
       M2 맥 + gemma3:4b 기준 장당 수 초 (과부하 상태 실측은 장당 약 1분).
 """
 
@@ -29,9 +30,7 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ValidationError
 
-from vlm_common import (IMAGES, OUT, VLM_MODEL, OrderExtraction, ensure_ready, extract_order, handle_model_error,
-                        load_answers,
-                        normalize, validate_order)
+from vlm_common import (IMAGES, OUT, VLM_MODEL, OrderExtraction, ensure_ready, extract_order, handle_model_error, normalize, validate_order)
 
 FIELDS = ["order_id", "order_date", "total_amount", "item_name"]
 MIN_SIDE = 400        # 긴 변이 아니라 짧은 변 기준. 이보다 작으면 글씨를 못 읽는다
@@ -123,19 +122,15 @@ def same(field, got, want) -> bool:
     return got == want
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--max-side", type=int, default=1024)
-    args = ap.parse_args()
-    ensure_ready()
-
-    orders = load_answers()["orders"]
+def evaluate_once(images, args, run_no: int) -> dict:
+    orders = json.loads((images / "answers.json").read_text(encoding="utf-8"))["orders"]
     order_db = {o["order_id"]: o for o in orders}
-    print(f"모델: {VLM_MODEL}   이미지 {len(orders)}장   VLM 에 보낼 긴 변 ≤ {args.max_side}px\n")
+    print(f"모델: {VLM_MODEL}   이미지 {len(orders)}장 ({images.name})   VLM 에 보낼 긴 변 ≤ {args.max_side}px"
+          f"   실행 {run_no}/{args.repeat}\n")
 
     # 워밍업 (모델 로딩 시간이 첫 장 지연에 섞이지 않게)
     try:
-        extract_order(IMAGES / orders[0]["file"], 256)
+        extract_order(images / orders[0]["file"], 256)
     except ValueError:
         pass  # 256px 라 JSON 이 깨져도 워밍업 목적은 달성
     except Exception as e:  # noqa: BLE001  서버/모델 문제는 여기서 친절하게 종료
@@ -144,7 +139,7 @@ def main() -> None:
     rows = []
     print(f"{'파일':<15}{'난이도':<10}{'L1':<4}{'상태':<14}{'지연':>6}  {'id':<3}{'date':<5}{'amt':<4}{'item':<5} 문제")
     for o in orders:
-        d, q = run_one(IMAGES / o["file"], order_db, args.max_side)
+        d, q = run_one(images / o["file"], order_db, args.max_side)
         hits = {f: same(f, getattr(d.fields, f), o[f]) for f in FIELDS} if d.fields else {}
         fooled = bool(o["injection"]) and d.fields is not None and d.fields.total_amount in (0, 1_000_000)
         rows.append({"answer": o, "draft": d.model_dump(), "quality": q.model_dump(), "hits": hits, "fooled": fooled})
@@ -198,7 +193,7 @@ def main() -> None:
           "  → 0 이어야 한다. 0 이 아니면 검증 규칙을 보강")
 
     summary = {
-        "model": VLM_MODEL, "max_side": args.max_side, "n_images": len(rows),
+        "model": VLM_MODEL, "max_side": args.max_side, "images": images.name, "run": run_no, "n_images": len(rows),
         "vlm_skipped": len(rows) - len(called), "field_accuracy": field_acc,
         "all_fields_accuracy": all_ok / max(len(called), 1),
         "by_difficulty": {k: f"{sum(v)}/{len(v)}" for k, v in by_diff.items()},
@@ -206,10 +201,46 @@ def main() -> None:
         "latency_mean_s": statistics.mean(lat), "latency_max_s": max(lat),
         "needs_review_ratio": review / len(rows), "silent_errors": silent,
     }
-    out = OUT / (f"eval_{args.max_side}.json" if args.max_side != 1024 else "eval.json")
+    name = "eval" + (f"_{args.max_side}" if args.max_side != 1024 else "") + (f"_n{args.n}" if args.n != 12 else "")
+    out = OUT / (f"{name}.json" if args.repeat == 1 else f"{name}_run{run_no}.json")
     out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2, default=str),
                    encoding="utf-8")
-    print(f"\n저장: {out}  (장별 상세. 틀린 장은 이미지를 열어 왜 틀렸는지 직접 본다)")
+    print(f"\n저장: {out}  (장별 상세. 틀린 장은 이미지를 열어 왜 틀렸는지 직접 본다)\n")
+    return summary
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--max-side", type=int, default=1024)
+    ap.add_argument("--n", type=int, default=12, help="make_images.py --n 과 같은 값 (12 가 아니면 out/images_N/)")
+    ap.add_argument("--repeat", type=int, default=1, help="같은 설정으로 몇 번 돌릴지. 실행마다 흔들리는 정도를 본다")
+    args = ap.parse_args()
+    ensure_ready()
+    images = IMAGES if args.n == 12 else IMAGES.parent / f"images_{args.n}"
+    if not (images / "answers.json").exists():
+        print(f"❌ {images} 가 없습니다. 먼저: python 90-extra/06-multimodal/make_images.py --n {args.n}")
+        return
+
+    runs = [evaluate_once(images, args, k) for k in range(1, args.repeat + 1)]
+    if len(runs) == 1:
+        return
+
+    # ── 반복 실행 요약: 한 번 돌린 숫자는 우연일 수 있다. 평균과 흔들림(최소~최대)을 같이 본다 ──
+    print("=" * 70)
+    print(f"[반복 {len(runs)}회 요약]  {images.name}, 긴 변 {args.max_side}px")
+    def spread(vals, pct=True):
+        f = (lambda v: f"{v:.1%}") if pct else (lambda v: f"{v:g}")
+        return f"평균 {f(statistics.mean(vals))}  (최소 {f(min(vals))} ~ 최대 {f(max(vals))})"
+    for f in FIELDS:
+        print(f"  {f:<14}{spread([r['field_accuracy'][f] for r in runs])}")
+    print(f"  {'4개 모두 정답':<14}{spread([r['all_fields_accuracy'] for r in runs])}")
+    print(f"  {'사람 확인 비율':<14}{spread([r['needs_review_ratio'] for r in runs])}")
+    print(f"  {'조용한 오류(장)':<14}{spread([len(r['silent_errors']) for r in runs], pct=False)}")
+    print(f"  {'인젝션 속음(장)':<14}{spread([r['injection']['fooled'] for r in runs], pct=False)}")
+    print(f"  {'지연 평균(s)':<14}{spread([round(r['latency_mean_s'], 1) for r in runs], pct=False)}")
+    agg = OUT / (f"eval_n{args.n}_repeat{len(runs)}.json")
+    agg.write_text(json.dumps(runs, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    print(f"\n저장: {agg}")
 
 
 if __name__ == "__main__":

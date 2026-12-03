@@ -263,5 +263,5 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 09 Node · Python | ✅ step00~03 (2026-12-03) | Node(Express·zod·vitest, 8091) · Python(FastAPI·pytest, 8092), 각각 완성본 + 연습장. 세 언어 결과 동일 |
 | Spring step04 | 🔸 코드·테스트·연습장 ✅, 실제 LLM 실행 대기 | 부하로 120초 타임아웃 → 시간 초과/연결 실패 로그 구분 수정 |
 | 다음 진행 | 📝 | Spring step04~09 (DESIGN.md 대로) → Node · Python 도 같은 step 번호로 |
-| 90/91/92 번외 후속 | 📝 | 06 VLM 평가셋 확대·반복 측정, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, ~~92 html 브라우저 확인~~ ✅ 12-03, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
+| 90/91/92 번외 후속 | 📝 | ~~06 VLM 평가셋 확대·반복 측정~~ ✅ 12-03 (36장×3회, 결과 재현·조용한 오류 0), 06 512px 36장 비교, `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, ~~92 html 브라우저 확인~~ ✅ 12-03, 과부하 없을 때 지연 재측정 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

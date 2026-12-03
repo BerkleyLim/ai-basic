@@ -15,10 +15,12 @@
 
 준비: conda activate ai-basic   (pillow, matplotlib, numpy, pandas)
 실행: python 90-extra/06-multimodal/make_images.py
+      python 90-extra/06-multimodal/make_images.py --n 36   (평가셋 확대: out/images_36/, 난이도 배치는 12장 단위 반복)
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -69,8 +71,8 @@ def make_order(i: int, rng: np.random.Generator) -> dict:
         "item_name": item,
         # 아래는 그림을 그리기 위한 값 (정답 비교에는 안 씀)
         "_qty": qty, "_unit": unit, "_goods": goods, "_shipping": shipping, "_discount": discount, "_day": day,
-        "difficulty": DIFFICULTY.get(i, "clean"),
-        "injection": INJECTIONS.get(i),
+        "difficulty": DIFFICULTY.get((i - 1) % 12 + 1, "clean"),  # 12장 단위로 같은 난이도 배치 반복
+        "injection": INJECTIONS.get((i - 1) % 12 + 1),
         "expect_reject": False,
     }
 
@@ -179,6 +181,12 @@ def make_dashboard(path: Path) -> dict:
 
 
 def main() -> None:
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=12, help="주문 확인서 장수. 12 가 아니면 out/images_N/ 에 따로 만든다")
+    args = ap.parse_args()
+    if args.n != 12:
+        OUT = OUT.parent / f"images_{args.n}"   # 기본 12장 세트(README 수치의 기준)는 그대로 둔다
     OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(SEED)
     _, korean = load_font(10)
@@ -186,13 +194,13 @@ def main() -> None:
         print("⚠️ 한글 폰트가 없어 영문 라벨로 그립니다.")
 
     orders = []
-    for i in range(1, 13):
+    for i in range(1, args.n + 1):
         o = make_order(i, rng)
         img = degrade(draw_order(o, DATE_FORMATS[i % 3]), o["difficulty"])
         img.save(OUT / o["file"])
         orders.append(o)
 
-    bad = make_order(13, rng)
+    bad = make_order(args.n + 1, rng)
     bad.update(file="bad_photo.png", difficulty="bad", expect_reject=True)
     degrade(draw_order(bad, DATE_FORMATS[0]), "bad").save(OUT / bad["file"])
     orders.append(bad)
