@@ -266,7 +266,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 다음 진행 | 📝 | 사용자가 연습장 step02~10 직접 풀기, 화면을 브라우저로 열어 확인 (`http://localhost:8093`) |
 | 입력 검증 오류 통일 | ✅ 2026-12-04 | step10 발견 → 세 언어 400 Problem Details + `errors[{field,message}]` (Python 422 → 400, Spring Boot 기본 JSON → ProblemDetail) |
 | readiness 재검토 | ✅ 2026-12-04 | 503 은 db 만, LLM·임베딩 down 은 200 + `degraded` (세 언어). 화면 배지 "기능 저하" |
-| Spring 잔여 | 📝 | 멀티 스테이지 Dockerfile 빌드 (부하 낮을 때), `POST /draft` 도 스트림으로 받아 TTFT 측정, Gradle 의존성 lock, Redis 캐시 |
+| Spring 잔여 | 🔸 부분 | ✅ 멀티 스테이지 Dockerfile 완주 (2026-12-04, 292s, 원인은 부하가 아니라 자격 증명 도우미) → 09 compose 기본으로. `POST /draft` TTFT·Gradle lock 은 **step09 실습 과제**(직접). 남음: Redis 캐시 (무엇을 캐시할지부터 설계) |
 | 운영 보강 | 📝 | 문의·주문 조회 DB 장애 outcome(`order_error`) 라벨, `docker-credential-desktop` PATH 확인 (사용자 PC) |
 | DB 장애 동작 | ✅ 2026-12-04 | 기동 때 DB 없음 = 세 언어 모두 종료(정상, fail fast) → compose `restart: unless-stopped`. **운영 중 DB 다운에 Node 프로세스가 죽던 버그** 고침(`pool.on('error')`). 일반 요청은 세 언어 503 + `stage: "db"`, Spring Hikari 대기 30s → 5s → [step10 후속 3](../09-backend-integration/frontend/README.md#3-db-장애--기동-때와-운영-중을-나눠-본다-컨테이너-실측) |
 | 가드레일 보강 | 🔸 부분 | ✅ `prompt_leak`·`not_found_mixed` 세 언어 추가 (2026-12-04, 실제 초안 105개로 오탐 0 확인). 남음: 라틴 문자 섞임·`password_request` 오탐·미래형 약속(= 각 언어 step08 실습 과제), 문구 채점 한계 → LLM 채점기(06 `judge.py`) 붙이기 |

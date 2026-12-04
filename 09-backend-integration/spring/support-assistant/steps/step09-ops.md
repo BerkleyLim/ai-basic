@@ -356,6 +356,16 @@ Ollama 목록에는 `bge-m3:latest` 로 나오지만 `ok (bge-m3)` — 이름 �
 - BuildKit 이 로컬에 이미 받아 둔 베이스 이미지(`eclipse-temurin:21.0.13.1_2-jdk-noble`, `-jre-alpine`)의 레지스트리 메타데이터를 `resolve` 하는 데 **매번 500~570초** 걸렸고 캐시도 안 됐다 (부하 + 자격 증명 도우미 문제로 추정. 처음엔 `# syntax=docker/dockerfile:1` 줄이 프런트엔드 이미지를 받으려다 `docker-credential-desktop` 을 못 찾아 바로 실패 → 그 줄은 지웠다. 기본 내장 프런트엔드도 `RUN --mount=type=cache` 를 지원한다).
 - 레거시 빌더는 로컬 이미지를 그대로 써서 **14초**에 끝났다. 단 `RUN --mount` 는 BuildKit 전용이라 멀티 스테이지 `Dockerfile` 은 레거시 빌더로 못 돌린다 → 부하가 낮을 때 `docker build -t support-assistant-spring:step09 .` 로 다시 확인할 것 (못 한 일).
 
+> **2026-12-04 멀티 스테이지 완주 (step10 후속).** 메타데이터 500초의 원인은 부하가 아니라 **자격 증명 도우미**였다: 빈 설정 폴더(`DOCKER_CONFIG=<{} 만 든 폴더>`)로 BuildKit 을 돌리니 메타데이터 조회 **0.1초**. 부하 평균 43~54 에서:
+>
+> | 빌드 | 걸린 시간 | 내역 |
+> | --- | --- | --- |
+> | 처음 | **292s** | 의존성 다운로드 층 88s, `bootJar` 175s, 내보내기 18s |
+> | 소스 한 줄만 바꿈 | 351s | 의존성 층 **CACHED** (88s 절약). `bootJar` 가 341s — 이미지 안에는 이전 `build/` 가 없어 매번 전체 컴파일 + 부하 변동 |
+> | 바뀐 것 없음 | 7s | 모든 층 캐시 |
+>
+> 결과 이미지 534MB (Dockerfile.jar 판 535MB 와 같음), `uid=100(app)`, 이미지 안에 `javac`·`gradle` 없음, HEALTHCHECK `healthy`, 진짜 DB 로 ready UP (`chunks=17`). → 09 compose 를 **멀티 스테이지로 되돌렸다**. `Dockerfile.jar` 는 `build/libs` 의 jar 를 그대로 복사하므로 `bootJar` 를 깜빡하면 **옛 코드가 경고 없이** 이미지에 들어간다 (재현성 > 속도). 빠른 반복이 필요할 때만 `Dockerfile.jar`.
+
 | 항목 | 결과 |
 | --- | --- |
 | 이미지 | `support-assistant-spring:step09` — `docker images` **535MB** (풀린 크기), `docker image inspect .Size` 189.9MB (압축). 베이스 jre-alpine 295MB / 76MB, jar 레이어 126MB |

@@ -34,12 +34,13 @@ x-ai-env: &ai-env
 services:
   spring:
     <<: *app
-    # 멀티 스테이지 Dockerfile 은 PC 부하로 빌드가 끝나지 않아(step09 기록) 호스트 bootJar 를 복사하는 Dockerfile.jar 를 쓴다
-    #   먼저: cd spring/support-assistant && ./gradlew bootJar
+    # 멀티 스테이지 Dockerfile (이미지 안에서 Gradle 빌드). step09 에서는 부하·자격 증명 도우미 문제로 못 끝내서 Dockerfile.jar 를 썼다
+    # → 2026-12-04 BuildKit 으로 완주 (처음 292초, 소스만 바뀌면 의존성 층 캐시, 변경 없으면 7초) → 기본으로 되돌림.
+    # Dockerfile.jar 는 build/libs 에 있는 jar 를 **그대로** 복사한다 — bootJar 를 깜빡하면 옛 코드가 경고 없이 이미지에 들어간다.
+    # 빠른 대안이 필요하면: ./gradlew bootJar 후 dockerfile: Dockerfile.jar
     build:
       context: ./spring/support-assistant
-      dockerfile: Dockerfile.jar
-    image: support-assistant-spring:step09
+    image: support-assistant-spring:step10
     ports: ["8090:8090"]
     environment:
       <<: *ai-env
@@ -48,7 +49,7 @@ services:
   node:
     <<: *app
     build: ./node/support-assistant
-    image: support-assistant-node:0.9
+    image: support-assistant-node:0.10
     ports: ["8091:8091"]
     environment:
       <<: *ai-env
@@ -57,7 +58,7 @@ services:
   python:
     <<: *app
     build: ./python/support-assistant
-    image: support-assistant-py:step09
+    image: support-assistant-py:step10
     ports: ["8092:8092"]
     environment:
       <<: *ai-env

@@ -6,6 +6,8 @@
 #     docker run --rm -p 8090:8090 --add-host=host.docker.internal:host-gateway support-assistant-spring:step09
 #
 # PC 부하가 높아 이미지 안 Gradle 빌드가 너무 오래 걸리면 → Dockerfile.jar (호스트에서 만든 bootJar 를 복사하는 단일 스테이지)
+# 실측 (2026-12-04, 부하 평균 43~54): 처음 292초, 소스만 바뀌면 의존성 층 캐시, 변경 없으면 7초. 09 compose 는 이 파일을 쓴다
+# BuildKit 이 베이스 이미지 메타데이터에서 수백 초 멈추면 → 자격 증명 도우미(docker-credential-desktop) PATH 문제 (step09 실측 5)
 #
 # 의존성 버전: build.gradle 에 동적 버전(+, latest)이 없고 Spring Boot BOM 이 나머지를 고정한다 → 같은 build.gradle 이면 같은 jar.
 #   (npm ci / requirements.lock.txt 자리. 더 엄격히 하려면 Gradle dependency locking — gradle.lockfile, 실습 과제)
