@@ -255,10 +255,44 @@ SSE_IMPL=./solutions/sse.js npm run practice                   # 정답으로 9�
 
 | 발견 | 내용 |
 | --- | --- |
-| **입력 검증 오류 모양이 세 언어가 다르다** | 빈 고객 이름으로 `POST /tickets`: Node 400 Problem Details + `errors[{field,message}]`, Python **422** + `detail` 이 **배열** (FastAPI 기본), Spring 400 Boot 기본 오류 JSON (`detail` 없음 — `@Valid` 실패가 `GlobalExceptionHandler` 를 안 거침). 업무 오류(404·503)는 셋 다 같았는데 검증 오류는 step00 부터 계약 밖이었다. 화면이 셋 다 읽게 고침 (`errorMessage`, 테스트에 실제 응답 3개). 백엔드 통일은 남은 일 |
-| readiness 3초 타임아웃이 부하에 흔들린다 | 앱은 초안을 만드는데 ready 는 503. 쿠버네티스라면 Pod 가 서비스에서 빠져 **아무 요청도 못 받는다**. LLM·임베딩 검사를 readiness 에서 빼고 "기능 저하" 로 보거나, 실패 몇 번 연속일 때만 DOWN 으로 (failureThreshold) — step09 판단 다시 보기 |
+| **입력 검증 오류 모양이 세 언어가 다르다** | 빈 고객 이름으로 `POST /tickets`: Node 400 Problem Details + `errors[{field,message}]`, Python **422** + `detail` 이 **배열** (FastAPI 기본), Spring 400 Boot 기본 오류 JSON (`detail` 없음 — `@Valid` 실패가 `GlobalExceptionHandler` 를 안 거침). 업무 오류(404·503)는 셋 다 같았는데 검증 오류는 step00 부터 계약 밖이었다. 화면이 셋 다 읽게 고침 (`errorMessage`, 테스트에 실제 응답 3개) → **후속으로 세 백엔드 통일** (아래) |
+| readiness 3초 타임아웃이 부하에 흔들린다 | 앱은 초안을 만드는데 ready 는 503. 쿠버네티스라면 Pod 가 서비스에서 빠져 **아무 요청도 못 받는다**. → **후속으로 판단 변경** (아래) |
 | 스트림 캡처의 함정 | 토큰 시각을 찍으려고 `line.rstrip()` 을 했더니 **공백 한 칸짜리 토큰**이 지워져 "비밀번호를5회" 로 보였다. 앱 문제가 아니라 측정 도구 문제. SSE 에서 공백 토큰은 흔하다 |
 | 브라우저 화면 확인 | 이 실행에서는 브라우저 자동화가 연결되지 않아 **화면을 눈으로는 확인하지 못했다**. 정적 파일 MIME, JS 문법(`node --check`), `app.js` 가 쓰는 id 29개가 HTML 에 모두 있는지, 로직(파서·표시·API)은 테스트로 확인 → 화면 확인은 사용자 몫 (`open http://localhost:8093`) |
+
+## 후속 (2026-12-04): 화면이 찾은 것 두 가지를 세 백엔드에 반영
+
+### 1. 입력 검증 오류 — 세 언어 같은 모양
+
+| 요청 | 전 | 후 (세 언어 공통) |
+| --- | --- | --- |
+| 빈 이름 `POST /tickets` | Node 400 + `errors[]` / Python **422** + `detail` 배열 / Spring 400 Boot 기본 JSON | **400** Problem Details, `detail: "Invalid request content."`, `errors: [{field, message}]` |
+| 깨진 JSON | Node 400 / Python 422 / Spring 400 Boot 기본 | 400 `detail: "요청 본문이 올바른 JSON 이 아닙니다."` |
+| `/tickets/abc` | Node 400 / Python 422 / Spring 400 Boot 기본 | 400 `detail: "<이름> 는 양의 정수여야 합니다: abc"` |
+
+- Spring: `GlobalExceptionHandler` 에 `MethodArgumentNotValidException`·`HttpMessageNotReadableException`·`MethodArgumentTypeMismatchException` (기존 도메인 `ticket/` 은 안 건드림). 테스트 `ValidationErrorTest`
+- Python: `RequestValidationError` 핸들러 (`validation_problem`), `"Value error, "` 접두어 제거. 테스트 `test_검증_실패는_400_ProblemDetail_세_언어_같은_모양`
+- Node: 원래 이 모양 (기준)
+- 남은 차이: 필드 메시지 문구(누락 필드는 Python `Field required`, Spring 은 로케일 따라), Python 경로 변수 이름이 `ticket_id`. 화면은 `field: message` 로 그대로 보여 주므로 문제 없음
+
+### 2. readiness — 503 은 db 만, LLM·임베딩은 `degraded`
+
+```json
+{"status": "UP", "checks": {"db": "ok (chunks=17)", "llm": "down: timeout", "embedding": "ok (bge-m3)"}, "degraded": ["llm"]}
+```
+
+- 이유: LLM·임베딩은 **모든 인스턴스가 같이 쓰는** 의존성. readiness 에 걸면 LLM 이 흔들릴 때 모든 인스턴스가 트래픽에서 빠져 문의 목록·답변 등록까지 멈춘다 (step10 실측: 부하에서 ready 503 인데 앱은 정상 동작). step09 에서 `chunks=0` 을 UP 으로 둔 것과 같은 판단
+- db 는 남김: 모든 API 가 DB 없이는 못 돈다
+- 초안은 여전히 요청마다 503 + `stage`, LLM 장애는 지표·알림(`llm_error`)과 `degraded` 로 본다
+- 화면: 200 + degraded 면 노란 배지 "기능 저하: llm" (`describeHealth`)
+- 세 언어 모두 판정을 순수 함수로 (Spring `Report.of`, Node `judge`, Python `judge`) + 테스트
+
+| 테스트 | 결과 (부하 평균 870~910) |
+| --- | --- |
+| Python 전체 | **120/120** (9분 48초) |
+| Node 전체 | 110 통과 + 1 실패 → 고친 뒤 ops 14/14. 실패는 내가 새로 넣은 단언이 부하에 흔들린 것: 정상 가짜 임베딩 서버도 200ms 타임아웃을 넘겨 `degraded` 에 들어옴 → "llm 이 들어 있다" 로 완화 |
+| Spring 전체 | **112/112** (108 + 검증 3 + 헬스 1, 7분 45초). 검증·헬스만 먼저 12/12. 첫 시도는 Gradle 이 50분 동안 출력 없이 멈춰 timeout → `--offline` 으로 다시 |
+| 화면 | 24/24 |
 
 ## 실습 과제
 

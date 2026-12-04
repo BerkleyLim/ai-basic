@@ -7,7 +7,7 @@
 //   - 내부 참고(internalRefs)는 admin 일 때만, "고객에게 보내지 않음" 칸에 따로 (step07)
 //   - LLM 출력은 textContent 로만 넣는다 (XSS — highlight.js 주석)
 
-import { createApi } from './api.js';
+import { createApi, describeHealth } from './api.js';
 import { highlightSegments } from './highlight.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,10 +56,11 @@ async function refreshHealth() {
   const badge = $('health');
   try {
     const { ok, body } = await api.health();
-    const checks = body?.checks ?? body?.components ?? {};
-    badge.textContent = ok ? '준비됨' : '준비 안 됨';
-    badge.className = `badge ${ok ? 'ok' : 'down'}`;
-    badge.title = Object.entries(checks).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n');
+    // 기능 저하(LLM·임베딩 down)여도 문의 목록·답변 등록은 된다 → 노란 배지. 초안 버튼은 눌러 보면 503 + stage 로 알려 준다
+    const h = describeHealth(ok, body);
+    badge.textContent = h.label;
+    badge.className = `badge ${h.level}`;
+    badge.title = h.detail;
   } catch (err) {
     badge.textContent = '연결 안 됨';
     badge.className = 'badge down';

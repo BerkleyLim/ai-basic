@@ -109,9 +109,23 @@ def test_잘리면_422_서버_다운은_503():
     assert api(FakeLlm(error=LlmUnavailableError("down"))).post("/assistant/tickets/1/draft").status_code == 503
 
 
-def test_검증_실패는_FastAPI_기본_422():
-    r = api(FakeLlm()).post("/tickets", json={"customerName": " ", "title": "t", "content": "c"})
-    assert r.status_code == 422     # Spring @Valid 는 400
+def test_검증_실패는_400_ProblemDetail_세_언어_같은_모양():
+    """step10: FastAPI 기본 422 를 Node·Spring 과 같은 400 + errors[{field, message}] 로 (화면이 한 모양만 읽게)"""
+    c = api(FakeLlm())
+    r = c.post("/tickets", json={"customerName": " ", "title": "t", "content": "c"})
+    assert r.status_code == 400
+    assert r.headers["content-type"] == "application/problem+json"
+    assert r.json()["detail"] == "Invalid request content."
+    assert r.json()["errors"] == [{"field": "customerName", "message": "공백일 수 없습니다"}]
+
+    missing = c.post("/tickets", json={"title": "t", "content": "c"}).json()
+    assert missing["errors"] == [{"field": "customerName", "message": "Field required"}]
+
+    r = c.post("/tickets", content="{not json", headers={"Content-Type": "application/json"})
+    assert (r.status_code, r.json()["detail"]) == (400, "요청 본문이 올바른 JSON 이 아닙니다.")
+
+    r = c.get("/tickets/abc")
+    assert (r.status_code, r.json()["detail"]) == (400, "ticket_id 는 양의 정수여야 합니다: abc")
 
 
 def test_스트리밍_token_done_이벤트():

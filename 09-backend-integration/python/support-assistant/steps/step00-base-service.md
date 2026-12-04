@@ -105,6 +105,8 @@ def get(ticket_id: int, service: TicketService = Depends(get_ticket_service)) ->
 
 ### 2. 검증 실패는 422 (Spring 은 400)
 
+> **step10 에서 바뀜 (2026-12-04)**: 상담원 화면 하나가 세 백엔드를 쓰자 이 차이가 실제로 문제가 됐다 (화면에 "[object Object]"). `app/common/errors.py` 의 `RequestValidationError` 핸들러로 **400 Problem Details + `errors: [{field, message}]`** 로 맞췄다 (Node·Spring 과 같은 모양, `"Value error, "` 접두어도 뗌). 아래는 바꾸기 전 FastAPI 기본 동작 설명이다.
+
 ```python
 NotBlank = Annotated[str, AfterValidator(_not_blank)]   # @NotBlank
 ```

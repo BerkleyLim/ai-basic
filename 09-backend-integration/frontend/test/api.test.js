@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError, createApi } from '../public/js/api.js';
+import { ApiError, createApi, describeHealth } from '../public/js/api.js';
 
 // 가짜 fetch: 바이트 조각들을 그대로 흘려보내는 응답 (네트워크가 어디서 자를지 우리가 정한다)
 function streamResponse(chunks, init = { status: 200 }) {
@@ -96,4 +96,14 @@ test('검증 오류 메시지 — Node · Python · Spring 실제 응답 모양 
     'Bad Request (HTTP 400)');
   assert.equal(errorMessage(404, { title: 'Not Found', status: 404, detail: '문의를 찾을 수 없습니다. id=9' }), '문의를 찾을 수 없습니다. id=9');
   assert.equal(errorMessage(500, null), 'HTTP 500');
+});
+
+test('헬스 배지: 200 + degraded 는 노란 "기능 저하", 503 은 빨강 (step10: 503 은 db 만)', () => {
+  assert.deepEqual(describeHealth(true, { status: 'UP', checks: { db: 'ok (chunks=17)' }, degraded: [] }),
+    { label: '준비됨', level: 'ok', detail: 'db: ok (chunks=17)' });
+  const warn = describeHealth(true, { status: 'UP', checks: { db: 'ok', llm: 'down: timeout' }, degraded: ['llm'] });
+  assert.equal(warn.label, '기능 저하: llm');
+  assert.equal(warn.level, 'warn');
+  assert.equal(describeHealth(false, { status: 'DOWN', checks: { db: 'down: ECONNREFUSED' }, degraded: [] }).level, 'down');
+  assert.equal(describeHealth(false, { detail: '<html>502' }).level, 'down');   // 프록시 502 (앱 꺼짐)
 });

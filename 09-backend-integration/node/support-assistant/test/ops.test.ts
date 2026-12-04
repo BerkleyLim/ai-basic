@@ -10,7 +10,7 @@ import type { ClassificationService } from '../src/assistant/classify/classifica
 import { RULES } from '../src/assistant/guard/guardrails';
 import { errorHandler } from '../src/common/errorHandler';
 import { NotFoundError } from '../src/common/errors';
-import { HealthChecker, hasModel } from '../src/ops/health';
+import { HealthChecker, hasModel, judge } from '../src/ops/health';
 import { ALL_OUTCOMES, createMetrics, outcomeOf } from '../src/ops/metrics';
 import { opsRouter } from '../src/ops/opsRouter';
 import type { OrderService } from '../src/order/orderService';
@@ -267,11 +267,12 @@ describe('헬스체크 (step09)', () => {
       expect(await res.json()).toEqual({
         status: 'UP',
         checks: { db: 'ok (chunks=17)', llm: 'ok (qwen2.5:7b)', embedding: 'ok (bge-m3)' },
+        degraded: [],
       });
     }
   });
 
-  it('LLM 모델이 목록에 없으면 DOWN 503 "model not loaded", 조각 0 은 UP 경고 (DOWN 아님)', async () => {
+  it('LLM 모델이 목록에 없으면 "model not loaded" — 200 UP + degraded (step10: llm 은 트래픽을 빼지 않는다), 조각 0 도 UP 경고', async () => {
     const url = await fakeModels(['bge-m3:latest']);
     const health = new HealthChecker({
       pool: fakePool(0) as never,
@@ -279,9 +280,10 @@ describe('헬스체크 (step09)', () => {
       embedding: { baseUrl: url, model: 'bge-m3' },
     });
     const res = await fetch(`${await opsApp(health)}/health/ready`);
-    expect(res.status).toBe(503);
-    const body = (await res.json()) as { status: string; checks: Record<string, string> };
-    expect(body.status).toBe('DOWN');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { status: string; checks: Record<string, string>; degraded: string[] };
+    expect(body.status).toBe('UP');
+    expect(body.degraded).toEqual(['llm']);
     expect(body.checks.llm).toBe('down: model not loaded (qwen2.5:7b)');
     expect(body.checks.db).toMatch(/^ok \(chunks=0/);
     expect(body.checks.embedding).toBe('ok (bge-m3)');
@@ -300,13 +302,14 @@ describe('헬스체크 (step09)', () => {
     expect(await ready.json()).toEqual({
       status: 'DOWN',
       checks: { db: 'down: ECONNREFUSED', llm: 'ok (qwen2.5:7b)', embedding: 'down: ECONNREFUSED' },
+      degraded: ['embedding'],
     });
     const live = await fetch(`${base}/health/live`);
     expect(live.status).toBe(200);
     expect(await live.json()).toEqual({ status: 'UP' });
   });
 
-  it('응답이 늦으면 타임아웃으로 DOWN (오래 매달리지 않는다)', async () => {
+  it('응답이 늦으면 타임아웃으로 down (오래 매달리지 않는다) — llm 이라 UP + degraded', async () => {
     const slow = await listen(createServer(() => undefined)); // 응답을 안 준다
     const url = await fakeModels(['qwen2.5:7b', 'bge-m3']);
     const health = new HealthChecker({
@@ -319,7 +322,19 @@ describe('헬스체크 (step09)', () => {
     const report = await health.readiness();
     expect(Date.now() - started).toBeLessThan(2_000);
     expect(report.checks.llm).toBe('down: timeout');
-    expect(report.status).toBe('DOWN');
+    expect(report.status).toBe('UP');
+    // 정상 가짜 서버(임베딩)도 부하가 크면 200ms 를 넘길 수 있다 (실측) → llm 이 들어 있는지만 본다
+    expect(report.degraded).toContain('llm');
+  });
+
+  it('judge: db 만 DOWN 을 만든다, 나머지 down 은 degraded (step10)', () => {
+    expect(judge({ db: 'ok (chunks=1)', llm: 'down: timeout', embedding: 'down: ECONNREFUSED' })).toEqual({
+      status: 'UP',
+      checks: { db: 'ok (chunks=1)', llm: 'down: timeout', embedding: 'down: ECONNREFUSED' },
+      degraded: ['llm', 'embedding'],
+    });
+    expect(judge({ db: 'down: ECONNREFUSED', llm: 'ok (m)' }).status).toBe('DOWN');
+    expect(judge({ llm: 'ok (m)' }).status).toBe('DOWN'); // db 검사 결과가 없으면 not ready
   });
 
   it('hasModel: 정확히 같거나 ":latest" 만 붙은 것', () => {

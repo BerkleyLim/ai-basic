@@ -13,7 +13,7 @@ import java.util.Map;
  * Actuator 의 /actuator/health/{liveness,readiness} 도 같이 켜 두었다 (Spring 의 표준 자리, HealthConfig).
  *
  *   GET /health/live  → 항상 200 {"status":"UP"}. 프로세스가 요청을 받을 수 있나만 본다 (의존성 안 봄)
- *   GET /health/ready → 의존성 검사. 하나라도 down 이면 503
+ *   GET /health/ready → 의존성 검사. db 가 down 이면 503. llm·embedding 이 down 이면 200 + degraded (step10)
  *   GET /health       → /health/ready 와 같다 (08 의 /health 와 같은 뜻)
  *
  * 왜 나누나: LLM 서버가 죽었을 때 liveness 가 실패하면 오케스트레이터(Docker·k8s)가 <b>앱을 재시작</b>한다 →
@@ -41,11 +41,12 @@ public class HealthController {
                 .body(body(r));
     }
 
-    /** {"status": "UP"|"DOWN", "checks": {"db": ..., "llm": ..., "embedding": ...}} — 키 순서 고정 */
+    /** {"status": "UP"|"DOWN", "checks": {"db": ..., "llm": ..., "embedding": ...}, "degraded": [...]} — 키 순서 고정 */
     private static Map<String, Object> body(DependencyHealth.Report r) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("status", r.status());
         m.put("checks", r.checks());
+        m.put("degraded", r.degraded());
         return m;
     }
 }

@@ -12,8 +12,14 @@ import com.example.assistant.rag.search.SearchUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
@@ -27,6 +33,35 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    // ---- 입력 검증 (step10 에서 세 언어 통일) ----
+    // 화면을 붙여 보니 검증 오류만 세 언어 모양이 달랐다: Spring 은 @Valid 실패가 이 클래스를 안 거치고
+    // Boot 기본 오류 JSON({timestamp, status, error, path} — detail 없음)이 나갔다 (DefaultHandlerExceptionResolver → /error).
+    // Node(zod) 와 같은 모양으로: 400 Problem Details + detail "Invalid request content." + errors[{field, message}]
+
+    /** @RequestBody @Valid 실패 (빈 고객 이름 등) */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail handleInvalid(MethodArgumentNotValidException e) {
+        List<Map<String, String>> errors = e.getBindingResult().getFieldErrors().stream()
+                .map(fe -> Map.of("field", fe.getField(), "message", String.valueOf(fe.getDefaultMessage())))
+                .toList();
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
+        pd.setProperty("errors", errors);
+        return pd;
+    }
+
+    /** 본문이 JSON 이 아님 (Node 의 entity.parse.failed 와 같은 문구) */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail handleUnreadable(HttpMessageNotReadableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 본문이 올바른 JSON 이 아닙니다.");
+    }
+
+    /** 경로 변수 타입 변환 실패 (/tickets/abc) — Node parseId 와 같은 문구 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                e.getName() + " 는 양의 정수여야 합니다: " + e.getValue());
     }
 
     /** AI 응답을 쓸 수 없는 경우 (거절, 잘림 등) */

@@ -146,6 +146,8 @@ GET /health/live  → 200 {"status": "UP"} (아무것도 안 찌른다)
 
 ## 핵심 포인트
 
+> **step10 에서 바뀜 (2026-12-04) — readiness 의 503 은 db 만.** 상담원 화면을 붙여 부하(평균 700+)에서 돌려 보니 Ollama 목록 조회가 3초를 넘어 ready 가 503 인데, 앱은 그동안 초안을 정상으로 만들었다. LLM·임베딩은 **모든 인스턴스가 같이 쓰는** 외부 의존성이라, 이걸 readiness 에 걸면 LLM 하나가 흔들릴 때 모든 인스턴스가 트래픽에서 빠져 AI 와 상관없는 문의 목록·답변 등록까지 멈춘다 (chunks=0 을 UP 으로 둔 것과 같은 이유). 그래서 지금은 llm·embedding 이 down 이면 **200 `UP` + `"degraded": ["llm"]`**, db 가 down 일 때만 503. 초안 요청은 여전히 개별로 503 + `stage` 로 실패하고, LLM 장애는 지표(`llm_error`)·알림과 `degraded` 로 본다. 아래 표·실측의 "503" 은 바꾸기 전(2026-12-03) 기록이다. → [step10](../../../frontend/README.md)
+
 ### 1. 지표 이름을 08 과 글자까지 맞추는 이유 — 알림·대시보드 재사용
 
 - 07 의 알림 규칙은 **이름으로** 지표를 찾는다: `increase(llm_requests_total{outcome=~"llm_error|search_error|mcp_error"}[2m]) > 0`, `histogram_quantile(0.95, … llm_request_seconds_bucket …) > 60`. 이름·라벨 값·버킷이 하나라도 다르면 규칙이 **조용히 아무것도 안 잡는다** (에러도 안 난다).

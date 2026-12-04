@@ -3,7 +3,12 @@ import type pg from 'pg';
 /**
  * step09 헬스체크 (= Spring Actuator HealthIndicator 묶음 + readiness 그룹).
  *
- * readiness: 의존성을 **실제로** 찔러 본다 (짧은 타임아웃, 병렬). 하나라도 down → 503
+ * readiness: 의존성을 **실제로** 찔러 본다 (짧은 타임아웃, 병렬).
+ *   step10 에서 바꾼 판단: 503(DOWN) 은 **db 만** 만든다. llm·embedding 이 down 이면 200 UP + degraded: ['llm', ...]
+ *   - 부하 때 LLM 목록 조회가 3초를 넘어 ready 503 이 났는데 앱은 초안을 정상으로 만들고 있었다 (step10 실측)
+ *   - LLM 은 모든 인스턴스가 같이 쓴다 → LLM 다운 = 모든 인스턴스 not ready = 로드밸런서가 전부 빼서
+ *     AI 와 상관없는 문의 목록·답변 등록까지 멈춘다 (chunks=0 을 UP 으로 둔 것과 같은 이유)
+ *   - 초안은 어차피 요청마다 503 + stage 로 실패하고, LLM 장애 알림은 지표(llm_error)와 degraded 로 본다
  *   - llm      : GET {LLM base-url}/models → 설정한 모델이 목록에 있나 (없으면 "model not loaded")
  *   - embedding: 같은 방식으로 임베딩 모델
  *   - db       : SELECT count(*) FROM support_node.document_chunk
@@ -15,6 +20,19 @@ export type CheckStatus = 'UP' | 'DOWN';
 export interface HealthReport {
   status: CheckStatus;
   checks: Record<string, string>;
+  /** down 이지만 트래픽은 계속 받는 의존성 (llm, embedding). 비어 있으면 모두 정상 */
+  degraded: string[];
+}
+
+/** 이 검사가 down 이면 not ready (트래픽을 뺀다). 나머지는 degraded 로만 */
+export const REQUIRED_CHECKS = ['db'];
+
+/** checks → 판정 (순수 함수) */
+export function judge(checks: Record<string, string>): HealthReport {
+  const isDown = (v: string | undefined) => v === undefined || v.startsWith(DOWN);
+  const status: CheckStatus = REQUIRED_CHECKS.some((k) => isDown(checks[k])) ? 'DOWN' : 'UP';
+  const degraded = Object.keys(checks).filter((k) => !REQUIRED_CHECKS.includes(k) && isDown(checks[k]));
+  return { status, checks, degraded };
 }
 
 export interface ModelEndpoint {
@@ -92,7 +110,6 @@ export class HealthChecker {
       const r = settled[i]!;
       checks[name] = r.status === 'fulfilled' ? r.value : reason(r.reason);
     });
-    const status: CheckStatus = Object.values(checks).some((v) => v.startsWith(DOWN)) ? 'DOWN' : 'UP';
-    return { status, checks };
+    return judge(checks);
   }
 }

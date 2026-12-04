@@ -41,7 +41,8 @@ public class HealthConfig {
     public HealthIndicator dependenciesHealthIndicator(DependencyHealth health) {
         return () -> {
             DependencyHealth.Report r = health.check();
-            return (r.up() ? Health.up() : Health.down()).withDetails(r.checks()).build();
+            // Actuator readiness 그룹도 같은 판정 (db 만 DOWN 을 만든다). degraded 는 상세로
+            return (r.up() ? Health.up() : Health.down()).withDetails(r.checks()).withDetail("degraded", r.degraded()).build();
         };
     }
 }

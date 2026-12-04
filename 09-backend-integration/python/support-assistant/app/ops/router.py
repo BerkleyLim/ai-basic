@@ -2,7 +2,7 @@
 
 | 여기 (Python)      | Spring Actuator                  | 의존성 검사 | 실패 시 |
 | GET /health/live   | /actuator/health/liveness        | 안 함       | 재시작 (HEALTHCHECK, k8s livenessProbe) |
-| GET /health/ready  | /actuator/health/readiness       | LLM·임베딩·DB | 트래픽만 뺌 (k8s readinessProbe) |
+| GET /health/ready  | /actuator/health/readiness       | LLM·임베딩·DB | db down 이면 트래픽만 뺌 (k8s readinessProbe). llm·임베딩 down 은 200 + degraded (step10) |
 | GET /health        | /actuator/health                 | = ready     | 08 과 같은 경로 (사람·모니터링용) |
 | GET /metrics       | /actuator/prometheus             |             | Prometheus 가 긁어 감 |
 

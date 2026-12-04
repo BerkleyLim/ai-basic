@@ -54,6 +54,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; }
 .badge { font-size: .75rem; padding: .1rem .45rem; border-radius: 10px; background: #eef0f3; white-space: nowrap; }
 .badge.ok { background: #dafbe1; color: var(--ok); }
 .badge.down { background: var(--error-bg); color: var(--down); }
+.badge.warn { background: var(--warn-bg); color: #7a5b00; border: 1px solid var(--warn-line); }
 .badge.open { background: #e8f0fe; color: var(--primary); }
 .badge.answered { background: #dafbe1; color: var(--ok); }
 

@@ -109,7 +109,7 @@ docker compose -f 09-backend-integration/docker-compose.yml up -d --build
 | Docker 빌드가 안 끝남 | Spring·Node step09 | `docker-credential-desktop` 이 PATH 에 없어 BuildKit 이 멈추거나 실패, 부하로 메타데이터 조회 500초+ → Spring 은 호스트 jar 복사(`Dockerfile.jar`), 멀티 스테이지는 부하 낮을 때 다시 |
 | 이미지 크기 | step09 | Python 287MB (08 의 479MB → 앱 전용 requirements), Node 356MB (베이스 312MB), Spring 535MB (jar 126MB) |
 | 같은 프롬프트 = 같은 입력 토큰 | 세 언어 | 문의 1 초안 입력 173 토큰, 분류 결과도 세 언어 동일 (REFUND/HIGH, ACCOUNT/NORMAL, ORDER/NORMAL) → 설계가 언어와 무관하게 옮겨졌다는 확인 |
-| **입력 검증 오류 모양이 세 언어가 다르다** | step10 화면 붙이며 | 빈 이름으로 `POST /tickets`: Node 400 Problem Details + `errors[]`, Python 422 + `detail` 배열, Spring 400 Boot 기본 JSON(`detail` 없음). 업무 오류(404·503)만 맞췄고 검증 오류는 step00 부터 계약 밖 → 화면이 셋 다 읽게 하고, 백엔드 통일은 남은 일 |
+| **입력 검증 오류 모양이 세 언어가 다르다** | step10 화면 붙이며 | 빈 이름으로 `POST /tickets`: Node 400 Problem Details + `errors[]`, Python 422 + `detail` 배열, Spring 400 Boot 기본 JSON(`detail` 없음). 업무 오류(404·503)만 맞췄고 검증 오류는 step00 부터 계약 밖 → 화면이 셋 다 읽게 하고 → 다음 날 **세 언어 400 + `errors[]` 로 통일** |
 | SSE 가 프록시에서 모이는 조건 | step10 (가짜 백엔드로 실측) | nginx 1.29: 버퍼링만 on 은 흘렀고, **버퍼링 on + gzip** 이면 토큰 10개가 끝에 한꺼번에(첫→끝 0.00s). `proxy_buffering off` 면 gzip 이 켜져도 흐름. 앱 헤더 `X-Accel-Buffering: no` 는 Python·Node 만 보냄 |
-| readiness 가 부하에 흔들린다 | step10 | 부하 평균 700+ 에서 Ollama `/v1/models` 가 3초를 넘겨 ready 503, 그동안 앱은 초안을 정상 생성 → 쿠버네티스면 트래픽이 끊긴다. 의존성 검사를 readiness 에 넣는 판단을 다시 볼 것 |
+| readiness 가 부하에 흔들린다 | step10 | 부하 평균 700+ 에서 Ollama `/v1/models` 가 3초를 넘겨 ready 503, 그동안 앱은 초안을 정상 생성 → 쿠버네티스면 트래픽이 끊긴다. → **503 은 db 만, LLM·임베딩 down 은 200 + `degraded`** 로 세 언어 변경 (공유 의존성이 흔들리면 모든 인스턴스가 빠진다) |
 | 초안 끝에 NOT_FOUND 문구 | step10 실제 초안 (Node) | 근거 4개로 답을 다 쓰고 마지막에 "관련 문서를 찾지 못했습니다." + 라틴 섞임("잠gasggs") → `needsReview=false` 로 통과. 화면에서는 그대로 답변 칸에 들어간다 |

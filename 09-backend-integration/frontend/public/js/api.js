@@ -16,11 +16,13 @@ export class ApiError extends Error {
 }
 
 /**
- * 오류 본문 → 사람이 읽을 한 줄. **입력 검증 오류만은 세 백엔드 모양이 다르다** (step10 에서 화면을 붙이며 발견):
+ * 오류 본문 → 사람이 읽을 한 줄.
+ * step10 에서 화면을 붙이며 **입력 검증 오류만 세 백엔드 모양이 달랐다**:
  *   Node   400 Problem Details + errors: [{field, message}]
  *   Python 422 FastAPI 기본: detail 이 문자열이 아니라 [{loc, msg}] 배열
  *   Spring 400 Boot 기본 오류 JSON {timestamp, status, error, path} — detail 이 없다 (@Valid 실패가 우리 핸들러를 안 거침)
- * 백엔드를 맞추기 전까지 화면이 셋 다 읽는다.
+ * → 세 백엔드를 Node 모양(400 + errors[])으로 맞췄다. 그래도 화면은 옛 모양·프록시 HTML 오류까지 읽는다
+ *   (백엔드 버전이 섞여 배포되는 동안에도 화면이 깨지지 않게 — 받는 쪽은 너그럽게).
  */
 export function errorMessage(status, body) {
   if (Array.isArray(body?.errors) && body.errors.length) {
@@ -33,6 +35,19 @@ export function errorMessage(status, body) {
   if (typeof body?.message === 'string') return body.message;
   if (typeof body?.error === 'string') return `${body.error} (HTTP ${status})`;
   return `HTTP ${status}`;
+}
+
+/**
+ * readiness 응답 → 배지 (step10 판단: 503 은 db 만, llm·embedding down 은 200 + degraded).
+ * @returns {{label: string, level: 'ok' | 'warn' | 'down', detail: string}}
+ */
+export function describeHealth(ok, body) {
+  const checks = body?.checks ?? {};
+  const detail = Object.entries(checks).map(([k, v]) => `${k}: ${v}`).join('\n');
+  if (!ok) return { label: '준비 안 됨', level: 'down', detail: detail || body?.detail || '' };
+  const degraded = body?.degraded ?? [];
+  if (degraded.length) return { label: `기능 저하: ${degraded.join(', ')}`, level: 'warn', detail };
+  return { label: '준비됨', level: 'ok', detail };
 }
 
 function parseJson(text) {

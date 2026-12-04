@@ -6,6 +6,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.ai.errors import (EmbeddingDimensionError, EmbeddingServerError, EmbeddingUnavailableError, LlmServerError,
@@ -46,7 +47,32 @@ SERVER_ERROR_MESSAGE = "AI 서비스 오류입니다."
 SEARCH_UNAVAILABLE_MESSAGE = "문서 검색을 할 수 없습니다. 잠시 후 다시 시도해주세요."
 
 
+def validation_problem(errors: list[dict]) -> JSONResponse:
+    """FastAPI 기본 422 {"detail": [{loc, msg, type}]} → 세 언어 공통 400 Problem Details (step10 에서 통일).
+
+    화면을 붙여 보니 검증 오류만 세 언어 모양이 달랐다 (Python 422 + detail 배열, Node 400 + errors, Spring Boot 기본 JSON).
+    Node(zod) 모양으로 맞춘다: 400 + detail "Invalid request content." + errors[{field, message}].
+    JSON 이 아닌 본문·경로 변수 타입 오류는 Node·Spring 과 같은 문구의 detail 한 줄.
+    """
+    if any(e.get("type") == "json_invalid" for e in errors):
+        return problem(400, "Bad Request", "요청 본문이 올바른 JSON 이 아닙니다.")
+    for e in errors:
+        if e.get("loc", ())[:1] == ("path",):     # /tickets/abc — 이 앱의 경로 변수는 모두 양의 정수 id
+            return problem(400, "Bad Request", f"{e['loc'][-1]} 는 양의 정수여야 합니다: {e.get('input')}")
+    fields = [{
+        # loc 첫 칸(body/query/header)은 위치라서 뺀다: ("body", "customerName") → "customerName"
+        "field": ".".join(str(p) for p in e.get("loc", ())[1:]) or str(e.get("loc", ("",))[0]),
+        # 우리 validator 의 ValueError 는 Pydantic 이 "Value error, " 를 붙인다 → 떼서 Spring·Node 와 같은 문구로
+        "message": str(e.get("msg", "")).removeprefix("Value error, "),
+    } for e in errors]
+    return problem(400, "Bad Request", "Invalid request content.", errors=fields)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
+    @app.exception_handler(RequestValidationError)
+    async def request_validation(_: Request, e: RequestValidationError):
+        return validation_problem(list(e.errors()))
+
     @app.exception_handler(NotFoundError)
     async def not_found(_: Request, e: NotFoundError):
         return problem(404, "Not Found", str(e))

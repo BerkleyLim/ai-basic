@@ -32,6 +32,13 @@ import java.util.function.LongSupplier;
  *   llm       : GET {ai.local.base-url}/models → ai.local.model 이 있나
  *   embedding : GET {rag.embedding.base-url}/models → rag.embedding.model 이 있나
  *
+ * <b>step10 에서 바꾼 판단</b>: HTTP 상태(UP/DOWN)는 <b>db 만</b> 정한다. llm·embedding 이 down 이면 UP 그대로 + {@code degraded} 목록.
+ *   이유 1) 부하 때 Ollama 목록 조회가 3초를 넘어 ready 503 이 났는데, 앱은 그동안 초안을 정상으로 만들었다 (step10 실측).
+ *   이유 2) LLM 은 모든 인스턴스가 같이 쓰는 외부 의존성이다. LLM 이 죽으면 <b>모든</b> 인스턴스가 not ready →
+ *          로드밸런서가 전부 빼서 AI 와 상관없는 문의 목록·답변 등록까지 멈춘다 (chunks=0 을 UP 으로 둔 것과 같은 이유).
+ *          초안 요청은 어차피 503 + stage 로 개별 실패하고, LLM 장애 알림은 지표(llm_error)와 이 degraded 로 본다.
+ *   db 는 남긴다: 이 앱의 모든 API(기존 문의 포함)가 DB 없이는 못 돈다 → 트래픽을 빼는 게 맞다.
+ *
  * 세 검사는 <b>병렬</b>, 각각 짧은 타임아웃 (기본 3초). 직렬로 하면 셋이 다 느릴 때 9초 → 오케스트레이터의 probe 타임아웃을 넘는다.
  * Spring 의존 없는 클래스 (HealthConfig 가 Bean 으로 만든다) — 테스트에서 가짜 서버·가짜 DB 로 바로 만든다.
  */
@@ -43,10 +50,26 @@ public class DependencyHealth {
     public record ModelEndpoint(String baseUrl, String apiKey, String model) {
     }
 
-    /** @param checks 이름 → "ok (...)" 또는 "down: ..." */
-    public record Report(boolean up, Map<String, String> checks) {
+    /** 이 검사가 down 이면 not ready (트래픽을 뺀다). 나머지(llm, embedding)는 degraded 로만 알린다 — step10 */
+    public static final List<String> REQUIRED = List.of("db");
+
+    /**
+     * @param checks   이름 → "ok (...)" 또는 "down: ..."
+     * @param degraded down 이지만 트래픽은 계속 받는 의존성 (llm, embedding). 비어 있으면 모두 정상
+     */
+    public record Report(boolean up, Map<String, String> checks, List<String> degraded) {
         public String status() {
             return up ? "UP" : "DOWN";
+        }
+
+        /** checks 만으로 판정: REQUIRED 가 모두 ok 면 up, 그 밖의 down 은 degraded */
+        public static Report of(Map<String, String> checks) {
+            boolean up = REQUIRED.stream().allMatch(k -> checks.getOrDefault(k, "down").startsWith("ok"));
+            List<String> degraded = checks.entrySet().stream()
+                    .filter(e -> !REQUIRED.contains(e.getKey()) && !e.getValue().startsWith("ok"))
+                    .map(Map.Entry::getKey)
+                    .toList();
+            return new Report(up, checks, degraded);
         }
     }
 
@@ -74,8 +97,7 @@ public class DependencyHealth {
         Map<String, String> checks = new LinkedHashMap<>();
         long deadline = System.nanoTime() + timeout.plusMillis(500).toNanos();   // 전체 상한 (DB 커넥션 대기처럼 안에서 못 끊는 것 대비)
         futures.forEach((name, f) -> checks.put(name, await(f, deadline)));
-        boolean up = checks.values().stream().allMatch(v -> v.startsWith("ok"));
-        return new Report(up, checks);
+        return Report.of(checks);
     }
 
     private static String await(CompletableFuture<String> f, long deadlineNanos) {

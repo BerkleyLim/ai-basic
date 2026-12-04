@@ -264,8 +264,8 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | Spring step04~05 | ✅ (2026-12-03) | 04 주문 사실(업무 규칙은 코드) 실측 ✅, 05 Spring 앱을 MCP 서버로(Spring AI, `protocol: STREAMABLE` 명시) → Claude Code 연결 ✅ |
 | 상담원 화면 (step10) | ✅ 2026-12-04 | [frontend/](../09-backend-integration/frontend/README.md) — 세 언어 공용 화면 하나 + nginx 프록시(허용 경로·SSE·타임아웃·CSP), 연습장 SSE 파서. 브라우저 눈 확인은 사용자 몫 |
 | 다음 진행 | 📝 | 사용자가 연습장 step02~10 직접 풀기, 화면을 브라우저로 열어 확인 (`http://localhost:8093`) |
-| 입력 검증 오류 통일 | 📝 | step10 발견: Node 400+`errors[]`, Python 422+`detail` 배열, Spring 400 Boot 기본 JSON → Problem Details 400 + `errors[{field,message}]` 로 세 언어 맞추기 |
-| readiness 재검토 | 📝 | step10 발견: 부하 때 LLM 목록 조회 3초 초과로 ready 503 (앱은 정상) → LLM·임베딩은 readiness 에서 빼거나 연속 실패 기준으로 |
+| 입력 검증 오류 통일 | ✅ 2026-12-04 | step10 발견 → 세 언어 400 Problem Details + `errors[{field,message}]` (Python 422 → 400, Spring Boot 기본 JSON → ProblemDetail) |
+| readiness 재검토 | ✅ 2026-12-04 | 503 은 db 만, LLM·임베딩 down 은 200 + `degraded` (세 언어). 화면 배지 "기능 저하" |
 | Spring 잔여 | 📝 | 멀티 스테이지 Dockerfile 빌드 (부하 낮을 때), `POST /draft` 도 스트림으로 받아 TTFT 측정, Gradle 의존성 lock, Redis 캐시 |
 | 운영 보강 | 📝 | 문의·주문 조회 DB 장애 outcome(`order_error`) 라벨, Python 기동 시 DB 다운이면 프로세스 종료되는 문제, `docker-credential-desktop` PATH 확인 (사용자 PC) |
 | 가드레일 보강 | 📝 | `prompt_leak` 규칙, 라틴 문자 섞임, 답 뒤에 NOT_FOUND 문구 붙음(step10 실측), `password_request` 오탐 2종(06 과 세 언어 같이), 미래형 약속. 문구 채점 한계 → LLM 채점기(06 `judge.py`) 붙이기 |

@@ -28,7 +28,7 @@ from app.common.config import Settings
 from app.common.errors import AiResponseError, BadRequestError, NotFoundError, SearchUnavailableError
 from app.dependencies import get_assistant_service, get_health_checker
 from app.main import app
-from app.ops.health import HealthChecker, model_listed
+from app.ops.health import HealthChecker, judge, model_listed
 from app.ops.metrics import ALL_OUTCOMES, BUCKETS, SupportMetrics, outcome_of
 from app.rag.retriever import Hit, SearchResult
 from app.ticket.models import TicketResponse
@@ -296,23 +296,24 @@ def test_헬스_모델이_있으면_UP_200(fake_server):
             r = c.get(path)
             assert r.status_code == 200
             assert r.json() == {"status": "UP", "checks": {"db": "ok (chunks=17)", "llm": "ok (qwen2.5:7b)",
-                                                           "embedding": "ok (bge-m3)"}}
+                                                           "embedding": "ok (bge-m3)"}, "degraded": []}
     finally:
         app.dependency_overrides.clear()
 
 
-def test_헬스_모델이_없거나_연결_거부면_DOWN_503_liveness_는_200(fake_server):
+def test_헬스_임베딩_모델_없음_연결_거부는_200_degraded_liveness_도_200(fake_server):
+    # step10: llm·embedding down 은 트래픽을 빼지 않는다 (UP + degraded). 503 은 db 만
     url = fake_server(["qwen2.5:7b"])                                 # 임베딩 모델을 안 받은 서버
     app.dependency_overrides[get_health_checker] = lambda: checker(url, url)
     try:
         c = TestClient(app)
         r = c.get("/health/ready")
-        assert r.status_code == 503 and r.json()["status"] == "DOWN"
+        assert r.status_code == 200 and r.json()["status"] == "UP" and r.json()["degraded"] == ["embedding"]
         assert r.json()["checks"]["embedding"] == "down: model not loaded (bge-m3)"
         assert r.json()["checks"]["llm"] == "ok (qwen2.5:7b)"
         app.dependency_overrides[get_health_checker] = lambda: checker(url, closed_port())
         r = c.get("/health/ready")
-        assert r.status_code == 503 and r.json()["checks"]["embedding"] == "down: ConnectError"
+        assert r.status_code == 200 and r.json()["checks"]["embedding"] == "down: ConnectError"
         assert c.get("/health/live").status_code == 200                # 의존성이 죽어도 liveness 는 살아 있다
         assert c.get("/health/live").json() == {"status": "UP"}
     finally:
@@ -328,6 +329,15 @@ def test_헬스_DB_청크_0은_UP_경고_DB_예외는_DOWN(fake_server):
         raise ConnectionRefusedError("5433")
     up, body = asyncio.run(checker(url, url, chunks=db_down).readiness())
     assert not up and body["checks"]["db"] == "down: ConnectionRefusedError"
+    assert body["status"] == "DOWN" and body["degraded"] == []
+
+
+def test_헬스_판정_db_만_DOWN_을_만든다():
+    assert judge({"db": "ok (chunks=1)", "llm": "down: ReadTimeout", "embedding": "down: ConnectError"}) == (
+        True, {"status": "UP", "checks": {"db": "ok (chunks=1)", "llm": "down: ReadTimeout",
+                                          "embedding": "down: ConnectError"}, "degraded": ["llm", "embedding"]})
+    assert judge({"db": "down: OperationalError", "llm": "ok (m)"})[0] is False
+    assert judge({"llm": "ok (m)"})[0] is False      # db 결과가 없으면 not ready
 
 
 def test_모델_이름_latest_처리():

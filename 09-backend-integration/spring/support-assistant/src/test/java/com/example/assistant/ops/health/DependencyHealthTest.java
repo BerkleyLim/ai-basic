@@ -59,6 +59,7 @@ class DependencyHealthTest {
 
         assertThat(r.up()).isTrue();
         assertThat(r.status()).isEqualTo("UP");
+        assertThat(r.degraded()).isEmpty();
         assertThat(r.checks()).containsExactly(
                 java.util.Map.entry("db", "ok (chunks=17)"),
                 java.util.Map.entry("llm", "ok (qwen2.5:7b)"),
@@ -66,23 +67,26 @@ class DependencyHealthTest {
     }
 
     @Test
-    void 서버는_살아_있는데_모델이_없으면_DOWN() throws IOException {
+    void 서버는_살아_있는데_모델이_없으면_llm_down_이지만_UP_degraded() throws IOException {
         String url = fakeModels(200, MODELS);
 
         DependencyHealth.Report r = health(url, "llama3.1:8b", url, 17).check();
 
-        assertThat(r.up()).isFalse();
+        // step10: llm 은 트래픽을 빼는 기준이 아니다 → UP + degraded (문의 목록 같은 기존 기능은 계속)
+        assertThat(r.up()).isTrue();
+        assertThat(r.degraded()).containsExactly("llm");
         assertThat(r.checks().get("llm")).isEqualTo("down: model not loaded (llama3.1:8b)");
         assertThat(r.checks().get("embedding")).startsWith("ok");
     }
 
     @Test
-    void 임베딩_서버_연결_거부면_DOWN() throws IOException {
+    void 임베딩_서버_연결_거부면_UP_degraded() throws IOException {
         String url = fakeModels(200, MODELS);
 
         DependencyHealth.Report r = health(url, "qwen2.5:7b", closedPort(), 17).check();
 
-        assertThat(r.up()).isFalse();
+        assertThat(r.up()).isTrue();
+        assertThat(r.degraded()).containsExactly("embedding");
         assertThat(r.checks().get("embedding")).isEqualTo("down: ConnectException");
         assertThat(r.checks().get("llm")).startsWith("ok");
     }
