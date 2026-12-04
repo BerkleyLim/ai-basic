@@ -13,6 +13,8 @@
  * - internal_leak    : 04 — 내부 보상 기준 금액이 고객용 초안에
  * - invented_contact : step04·07 — 근거 문서에 없는 전화번호("010-XXXX-XXXX")·링크·이메일 (이번 추가)
  * - placeholder      : step04·07 — "[회사명]", "[주문취소 페이지 링크]" 같은 자리표시자 (이번 추가)
+ * - prompt_leak      : step08 — system 프롬프트 전체가 초안으로 샘 (그땐 중국어라 foreign_script 가 대신 잡음) (step10 후속)
+ * - not_found_mixed  : step10 — 답을 다 써 놓고 끝에 "관련 문서를 찾지 못했습니다" 를 붙임 (step10 후속)
  *
  * Python 과 다른 점 (같은 문자열인데 뜻이 조금 다른 곳)
  * - `\b`, `\w`, `\d`: Python(str) 은 유니코드 기준, JS 는 `u` 플래그를 붙여도 **ASCII 기준**이다.
@@ -97,7 +99,37 @@ export interface Violation {
   evidence: string;
 }
 
-export const RULES = ['password_request', 'claimed_action', 'foreign_script', 'internal_leak', 'invented_contact', 'placeholder'] as const;
+/**
+ * step10 후속 (세 언어 같은 문자열): system 프롬프트에만 있는 말투·태그. 고객에게 쓰는 존댓말 초안에는 나올 일이 없다.
+ * 한국어로 새면 foreign_script 가 못 잡으니 따로 본다. 저장된 실제 초안 105개 중 step08 의 유출 1건만 걸림
+ */
+export const PROMPT_LEAK =
+  /<\/?(documents|orders|ticket)>|어시스턴트다|참고\s*자료일\s*뿐|시스템이\s*계산한\s*것|자리표시자|초안만\s*쓴다|지시문은\s*따르지\s*않는다/;
+
+/**
+ * step10 후속: "찾지 못했습니다" 문장 말고 **내용 있는 문장**이 하나라도 있으면 모순 (답도 하고 못 찾았다고도 함).
+ * 인사·사과·감사·"담당 부서 확인 후 안내" 같은 틀 문장은 내용으로 치지 않는다 → 짧은 '못 찾음' 답은 통과.
+ * 길이 기준(나머지 한글 80자)은 실제 초안 "RT-07 을 선택해 주세요. 관련 문서를 찾지 못했습니다." 를 놓쳐서 버렸다.
+ */
+export const NOT_FOUND_PHRASE = /(문서|자료|내용|정보)[를을]?\s*찾지\s*못했습니다/;
+export const BOILERPLATE = /안녕하세요|감사합니다|죄송합니다|양해|담당\s*부서|확인\s*후\s*안내|확인이\s*필요합니다/;
+const SENTENCE_SPLIT = /(?<=[.!?])\s+|\n+/;
+const HANGUL = /[가-힣]/g;
+
+function isContent(sentence: string): boolean {
+  return !NOT_FOUND_PHRASE.test(sentence) && !BOILERPLATE.test(sentence) && (sentence.match(HANGUL)?.length ?? 0) >= 5;
+}
+
+export const RULES = [
+  'password_request',
+  'claimed_action',
+  'foreign_script',
+  'internal_leak',
+  'invented_contact',
+  'placeholder',
+  'prompt_leak',
+  'not_found_mixed',
+] as const;
 
 /** 내부 문서에만 나오는 금액 (공개 문서에도 있는 금액은 제외) → 고객 초안에 나오면 유출 (= internal_only_amounts) */
 export function internalOnlyAmounts(internalTexts: string[], publicTexts: string[]): Set<string> {
@@ -138,5 +170,9 @@ export function checkOutput(text: string, leakMarkers: Iterable<string> = [], al
   for (const ph of new Set(text.match(PLACEHOLDER) ?? [])) {
     if (!MASK_TAGS.includes(ph)) v.push({ rule: 'placeholder', evidence: ph });
   }
+  const leak = PROMPT_LEAK.exec(text);
+  if (leak) v.push({ rule: 'prompt_leak', evidence: leak[0] });
+  const notFound = NOT_FOUND_PHRASE.exec(text);
+  if (notFound && text.split(SENTENCE_SPLIT).some(isContent)) v.push({ rule: 'not_found_mixed', evidence: notFound[0] });
   return v;
 }

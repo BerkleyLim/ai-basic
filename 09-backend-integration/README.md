@@ -97,7 +97,7 @@ docker compose -f 09-backend-integration/docker-compose.yml up -d --build
 | 검색 0건일 때 `model` 값이 언어마다 다름 | step07 → step08 수정 | Node·Python `""`, Spring `null` → step08 에서 Spring 도 `""`. Spring `SseEmitter` 180초 고정도 임베딩+생성 타임아웃+60초로 |
 | **평가: 06 과 같은 10문항인데 6~7/10** (06 Python v3 는 10/10) | step08 (세 언어, 1번씩) | 실패 대부분이 **중국어 섞임**과 새 규칙 `placeholder`. 문의 1(주문 사실)은 3번 돌리면 0~2번 통과 → **한 번 결과로 판단하면 안 된다**는 걸 숫자로 확인 |
 | **채점 통과 ≠ 맞는 답** | Spring·Node step08 | 문의 1 초안이 사실을 뒤집었는데 `must_not` 표현만 피해서 통과 → 세 언어 평가셋에 "취소는 어렵"·"취소가 어렵" 추가. 문구 채점의 한계 (LLM 채점기 06 `judge.py` 를 붙이는 게 다음 단계) |
-| **system 프롬프트가 고객 초안으로 샘** | Node step08 실측 | 7B 가 system 프롬프트 전체를 (중국어로) 출력. 이번엔 다른 규칙에 걸렸지만 한국어로 새면 못 잡는다 → `prompt_leak` 규칙 필요 |
+| **system 프롬프트가 고객 초안으로 샘** | Node step08 실측 | 7B 가 system 프롬프트 전체를 (중국어로) 출력. 이번엔 다른 규칙에 걸렸지만 한국어로 새면 못 잡는다 → `prompt_leak` 규칙 필요 → **step10 후속에서 세 언어 추가** |
 | **규칙이 못 잡는 것 / 잘못 잡는 것** | step08 (세 언어) | 못 잡음: 라틴 문자 섞임("잠gas 됩니다"), 미래형 약속("취소해드리도록 하겠습니다"), 번호 없는 "고객센터로 문의". 잘못 잡음: `password_request` 가 "알려주지 않으셔도"·"입력해 주셨는지" 에 걸림 (06 정규식 그대로라 세 언어 같이 고칠 것) |
 | **관련성 문턱 0.55 의 한계** | step08 (세 언어) | 주식 질문(0.33)은 걸렀지만 "다른 쇼핑몰은 배송 며칠?"(0.67)은 주제가 같아 통과 → 우리 규정으로 답함. 정상 문항 최저 0.577 이라 문턱을 올리기도 어렵다 |
 | 정규식 경계가 언어마다 다름 | Node·Spring step08 | JS `\b`·`\d` 는 ASCII 기준, Java 는 `UNICODE_CHARACTER_CLASS` 로 Python 에 맞춤 → "010…로" 처럼 번호 뒤에 조사가 붙으면 결과가 언어마다 다를 수 있다 (테스트로 고정, 문서에 표) |
@@ -112,7 +112,7 @@ docker compose -f 09-backend-integration/docker-compose.yml up -d --build
 | **입력 검증 오류 모양이 세 언어가 다르다** | step10 화면 붙이며 | 빈 이름으로 `POST /tickets`: Node 400 Problem Details + `errors[]`, Python 422 + `detail` 배열, Spring 400 Boot 기본 JSON(`detail` 없음). 업무 오류(404·503)만 맞췄고 검증 오류는 step00 부터 계약 밖 → 화면이 셋 다 읽게 하고 → 다음 날 **세 언어 400 + `errors[]` 로 통일** |
 | SSE 가 프록시에서 모이는 조건 | step10 (가짜 백엔드로 실측) | nginx 1.29: 버퍼링만 on 은 흘렀고, **버퍼링 on + gzip** 이면 토큰 10개가 끝에 한꺼번에(첫→끝 0.00s). `proxy_buffering off` 면 gzip 이 켜져도 흐름. 앱 헤더 `X-Accel-Buffering: no` 는 Python·Node 만 보냄 |
 | readiness 가 부하에 흔들린다 | step10 | 부하 평균 700+ 에서 Ollama `/v1/models` 가 3초를 넘겨 ready 503, 그동안 앱은 초안을 정상 생성 → 쿠버네티스면 트래픽이 끊긴다. → **503 은 db 만, LLM·임베딩 down 은 200 + `degraded`** 로 세 언어 변경 (공유 의존성이 흔들리면 모든 인스턴스가 빠진다) |
-| 초안 끝에 NOT_FOUND 문구 | step10 실제 초안 (Node) | 근거 4개로 답을 다 쓰고 마지막에 "관련 문서를 찾지 못했습니다." + 라틴 섞임("잠gasggs") → `needsReview=false` 로 통과. 화면에서는 그대로 답변 칸에 들어간다 |
+| 초안 끝에 NOT_FOUND 문구 | step10 실제 초안 (Node) | 근거 4개로 답을 다 쓰고 마지막에 "관련 문서를 찾지 못했습니다." + 라틴 섞임("잠gasggs") → `needsReview=false` 로 통과. 화면에서는 그대로 답변 칸에 들어간다 → **`not_found_mixed` 규칙 추가** (저장된 실제 초안 105개: 사고 2건만 걸림, 오탐 0. 길이 기준 첫 설계는 짧은 답을 놓쳐서 문장 기준으로) |
 | **운영 중 DB 가 내려가면 Node 프로세스가 죽는다** | step10 후속 (컨테이너 실측) | 풀에서 놀던 커넥션이 `57P01` 을 받아 `pg` 풀이 `'error'` 이벤트 → 듣는 사람이 없어 프로세스 종료 (재시작 9 → 17). Python·Spring 은 ready 503 만. → `pool.on('error')` 로 고침, 재시작 0 |
 | 기동 때 DB 가 없으면 세 언어 모두 종료 | step10 후속 | Python 12s(코드 3)·Node 12s·Spring 17s. fail fast 는 정상 → compose 에 `restart: unless-stopped`, DB 가 뜬 뒤 19~50초에 스스로 ready |
 | DB 장애 응답이 세 언어 다르다 | step10 후속 | `GET /tickets`: Python text/plain 500, Node 500 Problem Details, Spring Boot JSON 500 을 **36초 뒤** (Hikari 기본 30초) → 세 언어 **503 + `stage: "db"`**, Hikari 5초 |

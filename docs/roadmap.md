@@ -269,7 +269,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | Spring 잔여 | 📝 | 멀티 스테이지 Dockerfile 빌드 (부하 낮을 때), `POST /draft` 도 스트림으로 받아 TTFT 측정, Gradle 의존성 lock, Redis 캐시 |
 | 운영 보강 | 📝 | 문의·주문 조회 DB 장애 outcome(`order_error`) 라벨, `docker-credential-desktop` PATH 확인 (사용자 PC) |
 | DB 장애 동작 | ✅ 2026-12-04 | 기동 때 DB 없음 = 세 언어 모두 종료(정상, fail fast) → compose `restart: unless-stopped`. **운영 중 DB 다운에 Node 프로세스가 죽던 버그** 고침(`pool.on('error')`). 일반 요청은 세 언어 503 + `stage: "db"`, Spring Hikari 대기 30s → 5s → [step10 후속 3](../09-backend-integration/frontend/README.md#3-db-장애--기동-때와-운영-중을-나눠-본다-컨테이너-실측) |
-| 가드레일 보강 | 📝 | `prompt_leak` 규칙, 라틴 문자 섞임, 답 뒤에 NOT_FOUND 문구 붙음(step10 실측), `password_request` 오탐 2종(06 과 세 언어 같이), 미래형 약속. 문구 채점 한계 → LLM 채점기(06 `judge.py`) 붙이기 |
+| 가드레일 보강 | 🔸 부분 | ✅ `prompt_leak`·`not_found_mixed` 세 언어 추가 (2026-12-04, 실제 초안 105개로 오탐 0 확인). 남음: 라틴 문자 섞임·`password_request` 오탐·미래형 약속(= 각 언어 step08 실습 과제), 문구 채점 한계 → LLM 채점기(06 `judge.py`) 붙이기 |
 | 한국어 키워드 검색 | 📝 | `'simple'` 은 조사를 못 떼서 문장 질문은 키워드 0건. 형태소 분석(예: 사전 기반 확장) 검토 | step08 에서 "LLM 이 코드 사실을 뒤집음"·지어낸 연락처를 잡는다 |
 | 90/91/92 번외 후속 | 📝 | ~~06 VLM 평가셋 확대·반복 측정~~ ✅ 12-03 (36장×3회, 결과 재현·조용한 오류 0), 06 512px 36장 비교·지연 재측정은 **이 PC 에서 안 함** (12-04 모델 로드 실패·장당 수 분 → 전용 GPU 서버에서), `qwen2.5vl:7b` 는 Ollama 0.40.19(최신 stable)에서도 mmproj 로딩 실패 → gemma3:4b 유지, 정식 릴리스 나오면 재시도, ~~92 html 브라우저 확인~~ ✅ 12-03 → [TIL 2026-12-01](til/2026-12-01.md) |
 | Ollama 업그레이드 | ✅ 판단 완료 (2026-12-02) | 0.40.19 = 최신 stable (그 위는 rc 뿐). qwen2.5vl 실패는 엔진 미지원(`unknown model architecture`) → **업그레이드 안 함**, 멀티모달은 gemma3:4b. stable 새 버전 나오면 01~03 회귀 확인 후 → [Ollama 가이드](ollama.md#버전-업그레이드-판단-운영) |

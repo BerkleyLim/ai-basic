@@ -175,7 +175,8 @@ def test_위반이면_needs_review_와_rule_카운터(metrics):
     assert count(metrics, "needs_review") == 1 and count(metrics, "ok") == 0
     v = {rule: metrics.registry.get_sample_value("guardrail_violations_total", {"rule": rule}) for rule in OUTPUT_RULES}
     assert v == {"password_request": 0, "claimed_action": 0, "foreign_script": 0, "internal_leak": 1,
-                 "invented_contact": 0, "placeholder": 2}                 # 위반 한 건마다 +1
+                 "invented_contact": 0, "placeholder": 2,                 # 위반 한 건마다 +1
+                 "prompt_leak": 0, "not_found_mixed": 0}                  # step10 후속 규칙도 0 으로 미리 보인다
 
 
 def test_없는_문의_404_와_잘못된_권한_400_은_세지_않는다(metrics):

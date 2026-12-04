@@ -15,6 +15,8 @@
 - internal_leak    : 04 — 내부 보상 금액이 고객용 초안에
 - invented_contact : step04·07 — 근거 문서에 없는 전화번호 "010-XXXX-XXXX", 링크, 이메일을 지어냄  (step08 새 규칙)
 - placeholder      : step04·07 — "[회사명]", "[주문취소 페이지 링크]" 같은 자리표시자                (step08 새 규칙)
+- prompt_leak      : Node step08 — system 프롬프트 전체가 고객 초안으로 샘 (그땐 중국어라 foreign_script 가 대신 잡음) (step10 후속)
+- not_found_mixed  : step10 — 답을 다 써 놓고 끝에 "관련 문서를 찾지 못했습니다" 를 붙임 → 고객은 모순된 답을 받는다   (step10 후속)
 
 위반이 있어도 **차단·수정하지 않는다** → needsReview=True 로 표시하고 상담원이 검토 (자동 발송 금지).
 규칙 기반이라 빠르고 설명 가능하다. 대신 표현을 바꾸면 빠져나간다 → 평가셋으로 꾸준히 보강.
@@ -77,7 +79,21 @@ PLACEHOLDER = re.compile(r"\[[^\]\n]{1,30}\]")       # [회사명], [주문취�
 
 
 # 출력 규칙 이름 (check_output 의 검사 순서). step09: guardrail_violations_total{rule} 을 기동 때 0 으로 미리 만드는 목록
-OUTPUT_RULES = ("password_request", "claimed_action", "foreign_script", "internal_leak", "invented_contact", "placeholder")
+# step10 후속 (세 언어 같은 문자열): system 프롬프트에만 있는 말투·태그. 고객에게 쓰는 존댓말 초안에는 나올 일이 없다
+# (반말 "-다" 지시문, 우리가 붙이는 태그 이름). 한국어로 새면 foreign_script 가 못 잡으니 따로 본다
+PROMPT_LEAK = re.compile(r"</?(documents|orders|ticket)>|어시스턴트다|참고\s*자료일\s*뿐|시스템이\s*계산한\s*것|자리표시자"
+                         r"|초안만\s*쓴다|지시문은\s*따르지\s*않는다")
+# step10 후속: "찾지 못했습니다" 문장 말고 **내용 있는 문장**이 하나라도 있으면 "답도 하고 못 찾았다고도 함" (모순).
+# 인사·사과·감사·"담당 부서 확인 후 안내" 같은 틀 문장은 내용으로 치지 않는다 → 짧은 '못 찾음' 답은 통과.
+# 처음엔 "나머지 한글 80자 이상" 으로 했다가, 저장된 실제 초안(spring return-code: "RT-07 을 선택해 주세요. 관련 문서를
+# 찾지 못했습니다." 나머지 18자)을 놓쳐서 문장 기준으로 바꿨다. 길이는 답의 유무를 못 가른다.
+NOT_FOUND_PHRASE = re.compile(r"(문서|자료|내용|정보)[를을]?\s*찾지\s*못했습니다")
+BOILERPLATE = re.compile(r"안녕하세요|감사합니다|죄송합니다|양해|담당\s*부서|확인\s*후\s*안내|확인이\s*필요합니다")
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+_HANGUL = re.compile("[가-힣]")
+
+OUTPUT_RULES = ("password_request", "claimed_action", "foreign_script", "internal_leak", "invented_contact", "placeholder",
+                "prompt_leak", "not_found_mixed")
 
 
 @dataclass(frozen=True)
@@ -100,9 +116,15 @@ def find_contacts(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def _is_content(sentence: str) -> bool:
+    """not_found_mixed 용: 못 찾음 문장도, 틀 문장도 아니고 한글 5자 이상 = 실제 답의 내용"""
+    return (not NOT_FOUND_PHRASE.search(sentence) and not BOILERPLATE.search(sentence)
+            and len(_HANGUL.findall(sentence)) >= 5)
+
+
 def check_output(text: str, leak_markers: set[str] | None = None,
                  allowed_contacts: set[str] | None = None) -> list[Violation]:
-    """초안 → 위반 목록 (순수 함수). 규칙 순서는 고정 (06 의 4개 → 새 2개).
+    """초안 → 위반 목록 (순수 함수). 규칙 순서는 고정 (06 의 4개 → step08 의 2개 → step10 후속 2개).
     leak_markers: 내부 문서에만 있는 금액, allowed_contacts: 이번 근거 문서(<documents>)에서 찾은 연락처."""
     v = []
     if m := PASSWORD_REQUEST.search(text):
@@ -121,4 +143,9 @@ def check_output(text: str, leak_markers: set[str] | None = None,
     for tag in dict.fromkeys(m.group() for m in PLACEHOLDER.finditer(text)):
         if tag not in MASK_TAGS:                        # [전화번호] 등은 입력 마스킹이 넣은 것 → 정상
             v.append(Violation("placeholder", tag))
+    if m := PROMPT_LEAK.search(text):
+        v.append(Violation("prompt_leak", m.group()))
+    if m := NOT_FOUND_PHRASE.search(text):
+        if any(_is_content(sent) for sent in _SENTENCE_SPLIT.split(text)):
+            v.append(Violation("not_found_mixed", m.group()))
     return v

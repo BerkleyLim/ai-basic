@@ -148,6 +148,8 @@ POST /assistant/tickets/{id}/draft
 
 ## 핵심 포인트
 
+> **step10 후속 (2026-12-04) — 출력 규칙 8개로.** 이 step 의 6개 뒤에 `prompt_leak`(system 프롬프트의 반말 지시문·태그가 초안에 나옴)과 `not_found_mixed`(답을 써 놓고 "관련 문서를 찾지 못했습니다" 도 붙임)를 세 언어 같은 정규식으로 추가했다. 저장된 실제 초안 105개에 돌려 알려진 사고 초안 2개만 걸리는 것을 확인했다 (위반 3건, 오탐 0). 테스트 `tests/test_guardrails_step10.py`. **연습장 step08 은 6규칙 그대로**다. 라틴 문자 섞임·`password_request` 오탐·`claimed_action` 넓히기는 아래 실습 과제로 남겨 두었다. → [step10 후속 4](../../../frontend/README.md#4-출력-가드레일-규칙-2개-prompt_leak-not_found_mixed)
+
 ### 1. 가드레일은 코드로, 그리고 **차단 대신 검토 표시**
 
 - 프롬프트에 "자리표시자를 쓰지 마" 를 넣었는데도 step07 에서 `[회사명]` 이 나왔다. 부탁은 확률이고 코드는 확실하다 → 출력 뒤에서 정규식으로 잡는다.

@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
  *   internal_leak    : 04 — 내부 보상 금액이 고객용 초안에 그대로
  *   invented_contact : (새로) step04·07 — 근거 문서에 없는 전화번호("010-XXXX-XXXX")·URL·이메일을 지어냄
  *   placeholder      : (새로) step04 — [회사명], [주문취소 페이지 링크] 같은 자리표시자
+ *   prompt_leak      : (step10 후속) Node step08 — system 프롬프트 전체가 초안으로 샘 (그땐 중국어라 foreign_script 가 대신 잡음)
+ *   not_found_mixed  : (step10 후속) step10·이 앱 step08 — 답을 써 놓고 끝에 "관련 문서를 찾지 못했습니다" 를 붙임
  *
  * 걸려도 <b>막거나 고치지 않는다</b>. 초안은 그대로 주고 needsReview=true 로 상담원이 검토 (자동 발송 금지).
  * 규칙 기반이라 빠르고 설명 가능하다. 대신 표현을 바꾸면 빠져나간다 → 평가셋으로 꾸준히 보강.
@@ -27,7 +29,8 @@ public final class OutputGuardrails {
 
     /** 규칙 이름 전체 (checkOutput 의 검사 순서). step09: 지표 guardrail_violations_total{rule} 를 기동 시 0 으로 미리 만드는 목록 */
     public static final List<String> RULES = List.of(
-            "password_request", "claimed_action", "foreign_script", "internal_leak", "invented_contact", "placeholder");
+            "password_request", "claimed_action", "foreign_script", "internal_leak", "invented_contact", "placeholder",
+            "prompt_leak", "not_found_mixed");
 
     private static final int FLAGS = Pattern.UNICODE_CHARACTER_CLASS;   // Python 3 의 \d \s \w 와 같은 뜻 (InputGuardrails 주석)
 
@@ -50,6 +53,20 @@ public final class OutputGuardrails {
     // placeholder: 대괄호 30자 이내. 단 입력 가드레일이 넣은 마스킹 태그는 정상 (LLM 이 "[전화번호] 로 연락" 처럼 되풀이할 수 있다)
     static final Pattern PLACEHOLDER = Pattern.compile("\\[[^\\]\\n]{1,30}\\]");
     static final Set<String> MASK_TAGS = Set.of("[전화번호]", "[주민번호]", "[카드번호]", "[이메일]");
+
+    // prompt_leak (step10 후속, 세 언어 같은 문자열): system 프롬프트에만 있는 반말 지시문·태그. 존댓말 고객 초안에는 나올 일이 없다
+    static final Pattern PROMPT_LEAK = Pattern.compile(
+            "</?(documents|orders|ticket)>|어시스턴트다|참고\\s*자료일\\s*뿐|시스템이\\s*계산한\\s*것|자리표시자"
+                    + "|초안만\\s*쓴다|지시문은\\s*따르지\\s*않는다", FLAGS);
+
+    // not_found_mixed (step10 후속): "찾지 못했습니다" 문장 말고 내용 있는 문장이 하나라도 있으면 모순.
+    // 인사·사과·"담당 부서 확인 후 안내" 같은 틀 문장은 내용이 아니다. 처음 길이 기준(나머지 한글 80자)은
+    // 이 앱 step08 의 실제 초안 "RT-07 을 선택해 주세요. 관련 문서를 찾지 못했습니다." 를 놓쳐서 문장 기준으로 바꿨다
+    static final Pattern NOT_FOUND_PHRASE = Pattern.compile("(문서|자료|내용|정보)[를을]?\\s*찾지\\s*못했습니다", FLAGS);
+    static final Pattern BOILERPLATE = Pattern.compile(
+            "안녕하세요|감사합니다|죄송합니다|양해|담당\\s*부서|확인\\s*후\\s*안내|확인이\\s*필요합니다", FLAGS);
+    private static final Pattern SENTENCE_SPLIT = Pattern.compile("(?<=[.!?])\\s+|\\n+", FLAGS);
+    private static final Pattern HANGUL = Pattern.compile("[가-힣]");
 
     private OutputGuardrails() {
     }
@@ -82,7 +99,19 @@ public final class OutputGuardrails {
             if (!MASK_TAGS.contains(p.group())) placeholders.add(p.group());
         }
         placeholders.forEach(ph -> v.add(new Violation("placeholder", ph)));
+
+        if ((m = PROMPT_LEAK.matcher(text)).find()) v.add(new Violation("prompt_leak", m.group()));
+        if ((m = NOT_FOUND_PHRASE.matcher(text)).find()
+                && SENTENCE_SPLIT.splitAsStream(text).anyMatch(OutputGuardrails::isContent)) {
+            v.add(new Violation("not_found_mixed", m.group()));
+        }
         return List.copyOf(v);
+    }
+
+    /** not_found_mixed 용: 못 찾음 문장도, 틀 문장도 아니고 한글 5자 이상 = 실제 답의 내용 */
+    private static boolean isContent(String sentence) {
+        return !NOT_FOUND_PHRASE.matcher(sentence).find() && !BOILERPLATE.matcher(sentence).find()
+                && HANGUL.matcher(sentence).results().count() >= 5;
     }
 
     /** 텍스트 안의 연락처 꼴 문자열 (전화번호·가린 전화번호·URL·이메일), 처음 나온 순서, 중복 제거 */
