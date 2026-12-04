@@ -35,10 +35,19 @@ groups:
           summary: "출력 가드레일 위반 증가 (모델·프롬프트 변경 후 품질 저하 의심)"
           runbook: "07-llmops/runbook/04-quality.md"
 
+      # 2026-12-04 고침 (promtool 테스트로 확인, alerts.test.yml):
+      #   전에는 increase(..{outcome="no_doc"}) / increase(..) 였다. PromQL 의 a / b 는 **라벨이 같은 시계열끼리** 나눈다 →
+      #   분자(outcome="no_doc")가 분모의 outcome="no_doc" 시계열하고만 짝지어져 no_doc / no_doc = 1.
+      #   no_doc 이 한 건만 있어도 "100%" 로 울렸다 (07 실측 "9건 중 3건(33%)인데 pending" 의 진짜 원인).
+      #   → 양쪽에서 outcome 라벨을 sum without 으로 없앤 뒤 나눈다 (instance·lang 은 남아서 09 에서는 언어별로 판정)
+      #   + 10분에 10건 미만이면 판정하지 않는다 (2건 중 2건 = 100% 같은 적은 표본으로 사람을 부르지 않게)
       - alert: NoDocRateHigh
         expr: |
-          increase(llm_requests_total{outcome="no_doc"}[10m])
-            / clamp_min(increase(llm_requests_total[10m]), 1) > 0.5
+          (
+            sum without (outcome) (increase(llm_requests_total{outcome="no_doc"}[10m]))
+              / sum without (outcome) (increase(llm_requests_total[10m]))
+          ) > 0.5
+          and sum without (outcome) (increase(llm_requests_total[10m])) >= 10
         for: 5m
         labels: {severity: warning}
         annotations:

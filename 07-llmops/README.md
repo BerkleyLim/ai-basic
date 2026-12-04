@@ -55,6 +55,7 @@ flowchart LR
 | [`docker-compose.ops.yml`](docker-compose.ops.yml) | Prometheus + Grafana (버전 고정) | |
 | [`monitoring/prometheus.yml`](monitoring/prometheus.yml) | 수집 대상 (host.docker.internal:8002) | |
 | [`monitoring/alerts.yml`](monitoring/alerts.yml) | 알림 5개 (앱 다운, LLM·검색 실패, p95, 가드레일 위반, 문서 없음 비율) — 각각 runbook 링크 | |
+| [`monitoring/alerts.test.yml`](monitoring/alerts.test.yml) | 알림 규칙 단위 테스트 (`promtool test rules`) — `NoDocRateHigh` 5개 상황 | 2026-12-04 추가 |
 | [`monitoring/grafana/`](monitoring/grafana/) | 데이터소스·대시보드 자동 등록 (패널 10개) | |
 | [`loadtest/k6_draft.js`](loadtest/k6_draft.js) | k6 부하: 동시 1 → 3명 | JMeter / nGrinder |
 | [`chaos_drill.py`](chaos_drill.py) | Ollama 를 내렸다 올리며 503·헬스체크·지표·회복 기록 | |
@@ -110,7 +111,7 @@ docker compose -f 07-llmops/docker-compose.ops.yml down             # 끄기
 | 토큰 (입력 / 출력) | 4,659 / 133 | 초안 1건에 입력 약 780 (RAG 문서), 출력 약 22 → **입력 처리 비용이 지배적** |
 | **검색 p95** | **25.5s** | 평소 1초 미만. 임베딩이 **같은 Ollama 에서 LLM 생성 뒤에 줄 서서** 느려짐 |
 | 처리 중 요청 최대 | 2 | 밀림 발생 |
-| 알림 | `LlmSlowP95` **firing**, `NoDocRateHigh` pending | 실제 부하에서 알림 동작. NoDoc 은 9건 중 3건(33%)인데 pending → 요청이 적은 구간의 비율 알림은 흔들린다 (임계값·최소 건수 조건 검토) |
+| 알림 | `LlmSlowP95` **firing**, `NoDocRateHigh` pending | 실제 부하에서 알림 동작. NoDoc 은 9건 중 3건(33%)인데 pending → ~~요청이 적은 구간의 비율 알림은 흔들린다~~ **규칙 버그였다** (2026-12-04, 아래 교훈 8) |
 
 ### 장애 훈련 (chaos_drill.py — Ollama 중지)
 
@@ -139,6 +140,7 @@ docker compose -f 07-llmops/docker-compose.ops.yml down             # 끄기
 5. **재시작 직후 첫 요청은 느리다** (40~50초) → 복구 절차에 워밍업 포함 ([Runbook 02](runbook/02-llm-down.md)).
 6. **작은 모델이 빠르다는 보장은 없다.** gemma3:4b 가 qwen2.5:7b 보다 느렸고(같은 GPU 에 모델 여럿) 범위 밖 질문에 지어냈다 → 교체는 평가셋으로 판단.
 7. **인프라 자체도 죽는다.** 훈련 중 Docker Desktop 이 종료돼 DB·모니터링이 같이 내려갔다 (원인 미상, PC 과부하 의심). 재기동 후 볼륨 데이터는 유지. 모니터링이 감시 대상과 같은 곳에 있으면 같이 죽는다 → 운영에선 모니터링을 분리.
+8. **비율 알림은 라벨 짝짓기를 확인한다** (2026-12-04). `increase(x{outcome="no_doc"}) / increase(x)` 는 PromQL 이 **라벨이 같은 시계열끼리** 나눠서 `no_doc / no_doc = 1` 이 됐다 — no_doc 한 건이면 "100%". 33% 에서 pending 이던 진짜 이유. `promtool check rules` (문법)는 통과했고, `promtool test rules` (가짜 시계열로 결과 확인)로 재현·고침: 양쪽 `sum without (outcome)` + 10분 10건 미만이면 판정 안 함. 테스트 [`alerts.test.yml`](monitoring/alerts.test.yml) 5개 (33% 안 울림, 100% 울림, 2건 100% 안 울림, 09 세 언어 중 python 만, 0건)
 
 ## 체크리스트
 

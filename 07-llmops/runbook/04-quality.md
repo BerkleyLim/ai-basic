@@ -8,7 +8,8 @@ AI 서비스에서 가장 알아채기 어려운 장애다 (HTTP 200 이 나간�
 1. **최근 변경 이력**: 모델 교체? 프롬프트 수정? 문서 재적재? 임베딩 모델 변경? (변경 관리 대장)
 2. **위반 종류** (Grafana "가드레일 위반" 패널): `foreign_script` → 모델 문제, `internal_leak` → 권한·근거 문서 문제, `password_request` → 프롬프트 문제
 3. **평가셋 재실행**: `python 06-eval-guardrail/run_eval.py v2` → 평소 점수와 비교 (회귀 테스트)
-4. "관련 문서 없음" 급증이면 → 문서 수 확인 `SELECT count(*) FROM rag.chunks`, 임베딩 모델 이름 확인 `SELECT DISTINCT embedding_model FROM rag.chunks`
+4. `NoDocRateHigh` 는 **10분에 10건 이상**일 때만 판정한다 (2026-12-04). 요청이 적은 시간대의 "2건 중 2건" 은 알림이 아니라 상담원 화면·로그로 본다
+5. "관련 문서 없음" 급증이면 → 문서 수 확인 `SELECT count(*) FROM rag.chunks`, 임베딩 모델 이름 확인 `SELECT DISTINCT embedding_model FROM rag.chunks`
 
 | 원인 | 단서 | 조치 |
 | --- | --- | --- |
