@@ -75,6 +75,8 @@ jupyter lab 91-foundations                 # jupyter 본체는 이미 깔린 것
 
 ## 체크리스트
 
+> 문제 형식으로 풀어 보려면: [90-extra/SELF-CHECK.md](../90-extra/SELF-CHECK.md) 의 G 파트 (91 바탕 10문항)
+
 - [ ] Python 의 import 가 실행이라는 것, async 안의 동기 계산이 서버를 막는 이유를 Java·Node 와 비교해 설명
 - [ ] 베이즈로 "알람이 울렸을 때 진짜 장애일 확률" 계산
 - [ ] 크로스엔트로피 → perplexity, temperature 가 분포를 바꾸는 방식 설명
