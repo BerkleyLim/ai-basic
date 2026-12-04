@@ -155,6 +155,8 @@ sequenceDiagram
 ## 핵심 포인트
 
 > **step10 에서 바뀜 (2026-12-04) — readiness 의 503 은 db 만.** 상담원 화면을 붙여 부하(평균 700+)에서 돌려 보니 Ollama 목록 조회가 3초를 넘어 ready 가 503 인데, 앱은 그동안 초안을 정상으로 만들었다. LLM·임베딩은 **모든 인스턴스가 같이 쓰는** 외부 의존성이라, 이걸 readiness 에 걸면 LLM 하나가 흔들릴 때 모든 인스턴스가 트래픽에서 빠져 AI 와 상관없는 문의 목록·답변 등록까지 멈춘다 (chunks=0 을 UP 으로 둔 것과 같은 이유). 그래서 지금은 llm·embedding 이 down 이면 **200 `UP` + `"degraded": ["llm"]`**, db 가 down 일 때만 503. 초안 요청은 여전히 개별로 503 + `stage` 로 실패하고, LLM 장애는 지표(`llm_error`)·알림과 `degraded` 로 본다. 아래 표·실측의 "503" 은 바꾸기 전(2026-12-03) 기록이다. → [step10](../../../frontend/README.md)
+>
+> **step10 후속 (2026-12-04 저녁) — DB 장애.** 기동 때 DB 가 없으면 세 언어 모두 12~17초 안에 종료(fail fast, 정상) → 09 compose 에 `restart: unless-stopped`. 운영 중 DB 가 죽으면 일반 요청은 이제 세 언어 모두 **503 + `stage: "db"`** (전에는 500). **Node 는 운영 중 DB 를 끄면 프로세스가 죽었다** (컨테이너 재시작 9 → 17): 놀던 커넥션의 `57P01` 이 `pg` 풀의 `'error'` 이벤트로 오는데 듣는 사람이 없어서. `createPool` 에 `pool.on('error')` 추가 (`test/dbPool.test.ts`), 판정은 `isDbUnavailable`. → [step10 후속 3](../../../frontend/README.md#3-db-장애--기동-때와-운영-중을-나눠-본다-컨테이너-실측)
 
 ### 1. 지표 이름을 08 과 글자까지 맞춘다 = 알림·대시보드 재사용
 
@@ -218,7 +220,7 @@ LLM 서버가 죽었다고 liveness 가 실패하면 앱이 재시작된다. 앱
 
 오류율 알림 = `*_error / 전체`. 잘못된 id 를 많이 넣는 사람(또는 봇) 때문에 새벽에 알림이 울리면 안 된다. 사용자 오류는 HTTP 상태별 요청 수(다음 실습 과제)로 따로 본다.
 
-**명세 밖으로 남긴 것**: 문의·주문 조회 DB 장애(`order` 단계)는 5개 outcome 어디에도 안 맞아 지금은 세지 않는다 (500, 로그 `outcome: "error", stage: "order"`). 08 에서는 이 자리가 `mcp_error` 였다. DB 가 죽으면 readiness 가 `db: down` 이 되고, 검색도 같은 DB 라 다음 요청부터 대부분 `search_error` 로 잡힌다.
+**명세 밖으로 남긴 것**: 문의·주문 조회 DB 장애(`order` 단계)는 5개 outcome 어디에도 안 맞아 지금은 세지 않는다 (로그 `outcome: "error", stage: "order"`, HTTP 는 500 → step10 후속부터 연결 오류면 503 `stage: "db"`). 08 에서는 이 자리가 `mcp_error` 였다. DB 가 죽으면 readiness 가 `db: down` 이 되고, 검색도 같은 DB 라 다음 요청부터 대부분 `search_error` 로 잡힌다.
 
 ### 6. 구조화 로그: 본문 금지
 

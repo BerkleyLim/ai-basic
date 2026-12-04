@@ -15,7 +15,15 @@
 # LLM·임베딩(Ollama)은 GPU 를 쓰려고 Mac 에서 직접 돈다 → 컨테이너에서 host.docker.internal 로 (운영 Linux + NVIDIA 면 vLLM 컨테이너를 여기에)
 # DB 는 루트 compose 의 것을 host.docker.internal:5433 으로 쓴다 (step06 에서 등록한 문서가 그대로 있다)
 # 로컬 실습 전용 비밀번호(ai/ai, admin) — 운영은 비밀 관리 도구로
+#
+# restart (step10 후속, 실측): 세 앱 모두 **기동 때** DB 에 못 붙으면 12~17초 안에 프로세스가 끝난다 (fail fast — 스키마 준비를 못 하므로).
+#   재시작 정책이 없으면 DB 보다 먼저 뜬 앱은 죽은 채로 남는다 → unless-stopped 로 다시 띄운다 (k8s 는 기본이 재시작).
+#   DB 가 뜬 뒤 19~50초 안에 세 앱 모두 스스로 ready. **운영 중** DB 장애는 프로세스가 버티고 readiness 503 만 (재시작 없음).
 name: support-ai-09
+
+x-app: &app
+  restart: unless-stopped
+  extra_hosts: ["host.docker.internal:host-gateway"]
 
 x-ai-env: &ai-env
   LOCAL_LLM_BASE_URL: http://host.docker.internal:11434/v1
@@ -25,6 +33,7 @@ x-ai-env: &ai-env
 
 services:
   spring:
+    <<: *app
     # 멀티 스테이지 Dockerfile 은 PC 부하로 빌드가 끝나지 않아(step09 기록) 호스트 bootJar 를 복사하는 Dockerfile.jar 를 쓴다
     #   먼저: cd spring/support-assistant && ./gradlew bootJar
     build:
@@ -35,27 +44,27 @@ services:
     environment:
       <<: *ai-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5433/ai_basic
-    extra_hosts: ["host.docker.internal:host-gateway"]
 
   node:
+    <<: *app
     build: ./node/support-assistant
     image: support-assistant-node:0.9
     ports: ["8091:8091"]
     environment:
       <<: *ai-env
       DATABASE_URL: postgres://ai:ai@host.docker.internal:5433/ai_basic
-    extra_hosts: ["host.docker.internal:host-gateway"]
 
   python:
+    <<: *app
     build: ./python/support-assistant
     image: support-assistant-py:step09
     ports: ["8092:8092"]
     environment:
       <<: *ai-env
       DATABASE_URL: postgresql://ai:ai@host.docker.internal:5433/ai_basic
-    extra_hosts: ["host.docker.internal:host-gateway"]
 
   web:
+    restart: unless-stopped
     # step10 상담원 화면: 같은 출처 프록시라 세 앱에 CORS 설정이 없다. frontend/nginx/default.conf.template
     image: nginxinc/nginx-unprivileged:1.29-alpine
     ports: ["8093:8080"]

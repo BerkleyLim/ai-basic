@@ -147,6 +147,8 @@ GET /health/live  → 200 {"status": "UP"} (아무것도 안 찌른다)
 ## 핵심 포인트
 
 > **step10 에서 바뀜 (2026-12-04) — readiness 의 503 은 db 만.** 상담원 화면을 붙여 부하(평균 700+)에서 돌려 보니 Ollama 목록 조회가 3초를 넘어 ready 가 503 인데, 앱은 그동안 초안을 정상으로 만들었다. LLM·임베딩은 **모든 인스턴스가 같이 쓰는** 외부 의존성이라, 이걸 readiness 에 걸면 LLM 하나가 흔들릴 때 모든 인스턴스가 트래픽에서 빠져 AI 와 상관없는 문의 목록·답변 등록까지 멈춘다 (chunks=0 을 UP 으로 둔 것과 같은 이유). 그래서 지금은 llm·embedding 이 down 이면 **200 `UP` + `"degraded": ["llm"]`**, db 가 down 일 때만 503. 초안 요청은 여전히 개별로 503 + `stage` 로 실패하고, LLM 장애는 지표(`llm_error`)·알림과 `degraded` 로 본다. 아래 표·실측의 "503" 은 바꾸기 전(2026-12-03) 기록이다. → [step10](../../../frontend/README.md)
+>
+> **step10 후속 (2026-12-04 저녁) — DB 장애.** 기동 때 DB 가 없으면 세 언어 모두 12~17초 안에 종료(fail fast, 정상) → 09 compose 에 `restart: unless-stopped`. 운영 중 DB 가 죽으면 일반 요청은 이제 세 언어 모두 **503 + `stage: "db"`** (전에는 500). Python 은 DB 장애가 text/plain `Internal Server Error` 였다 → `psycopg.OperationalError` 핸들러 + 처리 못 한 예외도 500 Problem Details (`tests/test_db_errors.py`). → [step10 후속 3](../../../frontend/README.md#3-db-장애--기동-때와-운영-중을-나눠-본다-컨테이너-실측)
 
 ### 1. 지표 이름을 08 과 글자까지 맞추는 이유 — 알림·대시보드 재사용
 
@@ -204,7 +206,7 @@ GET /health/live  → 200 {"status": "UP"} (아무것도 안 찌른다)
 - 사용자가 없는 문의 번호를 눌렀다고 `LlmErrors` (critical) 알림이 새벽에 울리면 안 된다. 사용자 오류는 HTTP 접근 로그(4xx 비율)로 따로 본다.
 - `llm_request_seconds` 에도 404 는 안 넣는다: 0.01초짜리 요청이 섞이면 p95 가 실제보다 좋아 보인다.
 - `support_step_seconds` 는 **성공한 단계만** (08 과 같다). 실패는 outcome 으로 센다.
-- 한계: 문의 조회 단계의 DB 장애(psycopg 예외 → 500)는 지금 라벨 목록에 자리가 없어서 세지 않는다 (08 은 이 자리가 `mcp_error` 였다). 운영이면 `order_error` 를 추가할 자리 → 실습 과제.
+- 한계: 문의 조회 단계의 DB 장애(psycopg 예외 → 500, step10 후속부터 HTTP 는 503 `stage: "db"`)는 지금 라벨 목록에 자리가 없어서 세지 않는다 (08 은 이 자리가 `mcp_error` 였다). 운영이면 `order_error` 를 추가할 자리 → 실습 과제.
 
 ### 6. draft 도 안에서는 스트리밍으로 — TTFT 를 두 API 모두에서
 

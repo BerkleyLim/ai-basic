@@ -294,6 +294,64 @@ SSE_IMPL=./solutions/sse.js npm run practice                   # 정답으로 9�
 | Spring 전체 | **112/112** (108 + 검증 3 + 헬스 1, 7분 45초). 검증·헬스만 먼저 12/12. 첫 시도는 Gradle 이 50분 동안 출력 없이 멈춰 timeout → `--offline` 으로 다시 |
 | 화면 | 24/24 |
 
+### 3. DB 장애 — 기동 때와 운영 중을 나눠 본다 (컨테이너 실측)
+
+readiness 를 바꾼 김에 "DB 가 죽으면 앱은 어떻게 되나" 를 세 언어로 직접 쟀다. 진짜 DB(:5433)는 건드리지 않고 실험용 네트워크에 **버리는 DB 컨테이너**를 따로 띄워서 껐다 켰다.
+
+**① 기동 때 DB 가 없으면** — 세 언어 모두 프로세스가 끝난다 (로드맵에 "Python 만" 이라 적었던 건 틀림)
+
+| | 종료까지 | 종료 코드 | 이유 |
+| --- | --- | --- | --- |
+| Python | 12s | 3 | lifespan 의 스키마 준비가 실패 → "Application startup failed" |
+| Node | 12s | 1 | `server.ts` 최상위 `await initTicketSchema()` 가 던짐 |
+| Spring | 17s | 1 | `dataSourceScriptDatabaseInitializer` 빈 생성 실패 (Hikari fail fast) |
+
+이건 **고칠 문제가 아니라 정상**(fail fast): 스키마를 준비 못 한 앱이 떠 있는 것보다 낫다. 대신 **누군가 다시 띄워 줘야** 한다. 09 compose 에 재시작 정책이 없어서 DB 보다 먼저 뜬 앱은 죽은 채로 남았다 → `restart: unless-stopped` 추가 (k8s 는 기본이 재시작 + 지수 백오프).
+
+| `restart: unless-stopped` 로 실험 | Python | Node | Spring |
+| --- | --- | --- | --- |
+| DB 없이 70초 동안 재시작 횟수 | 7 | 9 | 3 |
+| DB 를 켠 뒤 ready 200 까지 | 26s | 19s | 50s |
+
+재시작 간격이 점점 길어지므로(도커 백오프) 복구 시간은 "DB 가 뜬 시점이 백오프 어디쯤이었나" 에 달려 있다.
+
+**② 운영 중에 DB 가 죽으면** — 버텨야 한다 (readiness 503 만, 재시작 없음). 여기서 **Node 버그**가 나왔다:
+
+| DB 를 끈 뒤 | Python | Spring | Node (고치기 전) | Node (고친 뒤) |
+| --- | --- | --- | --- | --- |
+| `/health/live` | 200 | 200 | **연결 안 됨 (프로세스 죽음)** | 200 |
+| `/health/ready` | 503 | 503 | - | 503 `db: down` |
+| 재시작 횟수 | 0 | 0 | **9 → 17** | 0 |
+| DB 를 다시 켠 뒤 | 5s 안에 200 | 5s 안에 200 | 다시 뜰 때까지 | 8s 안에 200 |
+
+- 원인: 풀에서 **놀던** 커넥션이 서버로부터 `57P01 terminating connection` 을 받으면 `pg` 풀이 `'error'` 이벤트를 낸다. Node 에서 듣는 사람 없는 `'error'` 이벤트 = 처리 안 된 예외 → 프로세스 종료. `pg` 문서에 있는 유명한 함정
+- 고침: `createPool` 에서 `pool.on('error', ...)` 로 경고 로그만 (`src/db/pool.ts`, 테스트 `test/dbPool.test.ts`). 풀은 그 커넥션을 버리고 다음 요청에 새로 붙는다 = Hikari 가 죽은 커넥션을 빼는 것과 같음
+- 교훈: "재시작 정책이 있으니 괜찮다" 가 아니다. 죽고 다시 뜨는 동안 진행 중인 SSE 초안이 모두 끊기고, 다시 뜰 때 DB 가 아직 없으면 ① 의 재시작 루프에 들어간다
+
+**③ 운영 중 DB 장애 때 일반 요청의 응답** — 세 언어가 달랐다 → 503 + `stage: "db"` 로 통일
+
+| `GET /tickets` (DB 꺼짐) | 전 | 후 (세 언어 공통) |
+| --- | --- | --- |
+| Python | 500 **text/plain** `Internal Server Error`, 1.4s | **503** Problem Details `stage: "db"`, 약 1s |
+| Node | 500 Problem Details `서버 오류입니다.`, 0.6s | 〃 |
+| Spring | 500 Boot 기본 JSON, **36s** | 〃 **5.1~5.3s** (Hikari 5초 대기 뒤) |
+
+- 500 = 우리 코드 버그, 503 = 의존성이 잠깐 없음 → 화면(`[stage: db]` 표시), LB, 클라이언트 재시도 정책이 둘을 구분한다. LLM·임베딩·검색이 이미 503 + `stage` 였고 DB 만 빠져 있었다
+- Spring 36초: Hikari `connection-timeout` 기본값이 30초라서 요청마다 스레드를 30초씩 붙잡았다 → 장애 중에 톰캣 스레드가 금방 바닥난다. Node(5s)·Python(5s) 과 같은 **5초**로
+- 어떤 오류가 "DB 에 못 닿음" 인가
+  - Python: `psycopg.OperationalError` (연결 거부·DNS·시간 초과·서버 종료 모두)
+  - Node: `pg` 는 오류 클래스가 없어서 코드로 판정 `isDbUnavailable` — 네트워크 코드(ECONNREFUSED 등), SQLSTATE `08xxx`, `57P01~03`, 풀 대기 시간 초과 문구, Node 20 의 `AggregateError`
+  - Spring: `CannotCreateTransactionException` (@Transactional 시작에서), `DataAccessResourceFailureException` 계열
+  - SQL 문법·제약 위반은 그대로 500 (테스트로 고정)
+- Python 은 처리 못 한 예외도 500 Problem Details 로 (전에는 text/plain). Spring 은 아직 처리 못 한 예외가 Boot 기본 JSON — 모든 예외를 잡는 핸들러는 404·405 같은 프레임워크 예외까지 500 으로 바꿀 위험이 있어 넣지 않았다
+
+| 테스트 | 결과 |
+| --- | --- |
+| Python 전체 | **122/122** (+2 `test_db_errors.py`) |
+| Node 전체 | **118/118** (+ `dbPool` 1, `dbErrors` 4) |
+| Spring 전체 | **115/115** (+3 `DbErrorTest`) |
+| 컨테이너 재실험 (새 이미지) | DB 끈 동안 `/tickets` 503 `stage: "db"` — Python 1.0s, Node 1.0s, Spring 5.1~5.3s. 세 앱 재시작 0, DB 복구 뒤 200 |
+
 ## 실습 과제
 
 - [ ] 연습장: `practice/sse.js` 의 TODO 를 채워 `npm run practice` 9개 통과 (정답 `practice/solutions/sse.js`)

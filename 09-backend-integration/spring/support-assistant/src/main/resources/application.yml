@@ -15,6 +15,10 @@ spring:
     url: jdbc:postgresql://localhost:5433/ai_basic
     username: ai
     password: ai
+    hikari:
+      # step10 후속 (실측): 기본 30초면 DB 가 죽었을 때 요청마다 스레드를 30초씩 붙잡고 36초 뒤에야 500 이 나갔다.
+      # Node(connectionTimeoutMillis)·Python(connect_timeout) 과 같은 5초 → 빨리 503 stage=db
+      connection-timeout: 5000
 
   jpa:
     hibernate:

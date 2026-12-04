@@ -10,9 +10,11 @@ import com.example.assistant.rag.embedding.EmbeddingServerException;
 import com.example.assistant.rag.embedding.EmbeddingUnavailableException;
 import com.example.assistant.rag.search.SearchUnavailableException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -118,6 +120,22 @@ public class GlobalExceptionHandler {
         log.error("{}", e.getMessage(), e);
         return withStage(ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                 "문서 검색을 할 수 없습니다. 잠시 후 다시 시도해주세요."), "search");
+    }
+
+    // ---- DB (step10 후속). 운영 중 DB 장애 → 503 + stage=db (세 언어 같은 모양) ----
+    // 실측: 전에는 Boot 기본 오류 JSON(500)이 **36초 뒤에** 나갔다 (Hikari connection-timeout 기본 30초 → 5초로 줄임).
+    // 500 = 우리 코드 버그, 503 = 의존성이 잠깐 없음 → 화면·LB·재시도 정책이 둘을 구분한다.
+
+    /**
+     * 커넥션을 못 얻음. @Transactional 메서드는 트랜잭션 시작에서 CannotCreateTransactionException,
+     * 트랜잭션 밖 조회는 CannotGetJdbcConnectionException 등 DataAccessResourceFailureException 계열로 온다.
+     * (SQL 문법·제약 위반은 이 계열이 아니라서 그대로 500)
+     */
+    @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class})
+    public ProblemDetail handleDbUnavailable(Exception e) {
+        log.error("DB 연결 실패: {} (DB 컨테이너·네트워크 확인)", e.getMessage());   // 스택은 생략: 장애 중 로그 폭주 방지
+        return withStage(ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "DB 에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."), "db");
     }
 
     private static ProblemDetail withStage(ProblemDetail pd, String stage) {

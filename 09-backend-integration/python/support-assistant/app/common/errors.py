@@ -5,6 +5,7 @@
 
 import logging
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -45,6 +46,7 @@ def problem(status: int, title: str, detail: str, **extra) -> JSONResponse:
 UNAVAILABLE_MESSAGE = "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."
 SERVER_ERROR_MESSAGE = "AI 서비스 오류입니다."
 SEARCH_UNAVAILABLE_MESSAGE = "문서 검색을 할 수 없습니다. 잠시 후 다시 시도해주세요."
+DB_UNAVAILABLE_MESSAGE = "DB 에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."
 
 
 def validation_problem(errors: list[dict]) -> JSONResponse:
@@ -123,3 +125,21 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def search_unavailable(_: Request, e: SearchUnavailableError):
         log.error("문서 검색 실패: %s (임베딩 서버·DB 상태 확인)", e)
         return problem(503, "Service Unavailable", SEARCH_UNAVAILABLE_MESSAGE, stage="search")
+
+    # ---- DB (step10 후속). 운영 중 DB 가 죽었을 때 세 언어 같은 모양: 503 + stage="db" ----
+    # 전에는 Python 이 text/plain "Internal Server Error"(500), Node 는 500 Problem Details,
+    # Spring 은 Boot 기본 JSON(500) 을 **36초 뒤에** 줬다 (Hikari 연결 대기 기본 30초) — 실측.
+    # 500 = "우리 코드 버그", 503 = "의존성이 잠깐 없음, 다시 시도" → 화면·LB·재시도 정책이 둘을 구분한다.
+
+    @app.exception_handler(psycopg.OperationalError)
+    async def db_unavailable(_: Request, e: psycopg.OperationalError):
+        # 연결 거부·DNS 실패·연결 시간 초과(connect_timeout=5)·서버 종료(57P01) 가 모두 OperationalError
+        log.error("DB 연결 실패: %s (docker compose ps, DB 컨테이너·네트워크 확인)", str(e).splitlines()[0] if str(e) else e)
+        return problem(503, "Service Unavailable", DB_UNAVAILABLE_MESSAGE, stage="db")
+
+    @app.exception_handler(Exception)
+    async def unexpected(request: Request, e: Exception):
+        # 처리 못 한 예외도 Problem Details 로 (FastAPI 기본은 text/plain "Internal Server Error")
+        # 스택은 로그에만 — 응답에 넣으면 내부 구조가 고객 화면에 보인다
+        log.exception("처리하지 못한 오류 %s %s", request.method, request.url.path)
+        return problem(500, "Internal Server Error", "서버 오류입니다.")

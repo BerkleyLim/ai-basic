@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { EmbeddingServerError, EmbeddingUnavailableError, LlmServerError, LlmUnavailableError } from '../ai/errors';
+import { isDbUnavailable } from '../db/pool';
 import { log } from '../log';
 import { SearchUnavailableError } from '../rag/retriever';
 import { AiResponseError, BadRequestError, NotFoundError } from './errors';
@@ -71,6 +72,16 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof SearchUnavailableError) {
     log.error(`${err.message} (임베딩 서버·DB 상태 확인)`);
     return problem(503, '문서 검색에 실패했습니다. 잠시 후 다시 시도해주세요.', { stage: 'search' });
+  }
+
+  /**
+   * step10 후속: 운영 중 DB 장애 → 503 + stage "db" (세 언어 같은 모양).
+   * 전에는 500 "서버 오류" 였다 — 버그(500)와 의존성 장애(503)가 화면·재시도 정책에서 구분되지 않았다.
+   * LLM·임베딩 오류는 위에서 각자 클래스로 걸러지므로 여기 오는 연결 오류는 DB 것이다.
+   */
+  if (isDbUnavailable(err)) {
+    log.error(`DB 연결 실패 ${req.method} ${req.originalUrl}: ${(err as { code?: string }).code ?? (err as Error).message} (DB 컨테이너·네트워크 확인)`);
+    return problem(503, 'DB 에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.', { stage: 'db' });
   }
 
   log.error(`처리하지 못한 오류 ${req.method} ${req.originalUrl}`, err);

@@ -113,3 +113,6 @@ docker compose -f 09-backend-integration/docker-compose.yml up -d --build
 | SSE 가 프록시에서 모이는 조건 | step10 (가짜 백엔드로 실측) | nginx 1.29: 버퍼링만 on 은 흘렀고, **버퍼링 on + gzip** 이면 토큰 10개가 끝에 한꺼번에(첫→끝 0.00s). `proxy_buffering off` 면 gzip 이 켜져도 흐름. 앱 헤더 `X-Accel-Buffering: no` 는 Python·Node 만 보냄 |
 | readiness 가 부하에 흔들린다 | step10 | 부하 평균 700+ 에서 Ollama `/v1/models` 가 3초를 넘겨 ready 503, 그동안 앱은 초안을 정상 생성 → 쿠버네티스면 트래픽이 끊긴다. → **503 은 db 만, LLM·임베딩 down 은 200 + `degraded`** 로 세 언어 변경 (공유 의존성이 흔들리면 모든 인스턴스가 빠진다) |
 | 초안 끝에 NOT_FOUND 문구 | step10 실제 초안 (Node) | 근거 4개로 답을 다 쓰고 마지막에 "관련 문서를 찾지 못했습니다." + 라틴 섞임("잠gasggs") → `needsReview=false` 로 통과. 화면에서는 그대로 답변 칸에 들어간다 |
+| **운영 중 DB 가 내려가면 Node 프로세스가 죽는다** | step10 후속 (컨테이너 실측) | 풀에서 놀던 커넥션이 `57P01` 을 받아 `pg` 풀이 `'error'` 이벤트 → 듣는 사람이 없어 프로세스 종료 (재시작 9 → 17). Python·Spring 은 ready 503 만. → `pool.on('error')` 로 고침, 재시작 0 |
+| 기동 때 DB 가 없으면 세 언어 모두 종료 | step10 후속 | Python 12s(코드 3)·Node 12s·Spring 17s. fail fast 는 정상 → compose 에 `restart: unless-stopped`, DB 가 뜬 뒤 19~50초에 스스로 ready |
+| DB 장애 응답이 세 언어 다르다 | step10 후속 | `GET /tickets`: Python text/plain 500, Node 500 Problem Details, Spring Boot JSON 500 을 **36초 뒤** (Hikari 기본 30초) → 세 언어 **503 + `stage: "db"`**, Hikari 5초 |
