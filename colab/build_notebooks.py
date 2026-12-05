@@ -1,15 +1,20 @@
-"""Colab 노트북 10개(00~09)를 만든다. 노트북을 손으로 고치지 말고 이 파일을 고친 뒤 다시 만든다.
+"""Colab 노트북 9개(00~08)를 만든다. 노트북을 손으로 고치지 말고 이 파일을 고친 뒤 다시 만든다.
 
     python colab/build_notebooks.py        # colab/NN-*.ipynb 생성 (덮어씀)
 
-왜 생성기인가: 노트북 10개가 같은 준비 셀(저장소 받기·Ollama·DB)을 쓴다. 손으로 고치면 하나만 고치고 잊는다.
-노트북은 저장소의 스크립트를 **그대로 실행**만 한다. 코드를 노트북에 복사하지 않는다 → 저장소와 갈라지지 않는다.
+- 노트북 하나만 Colab 에 올려도 돈다 (**자립형**). 저장소를 받지 않는다.
+  필요한 코드·문서·평가셋은 생성할 때 저장소에서 읽어 `%%writefile` 셀로 노트북 안에 넣는다
+  → 노트북을 실행하면 그 셀들이 저장소와 **같은 경로**에 파일을 만든다 (05·08 이 04·06·02 를 경로로 불러 쓰기 때문).
+- 저장소 코드를 고치면 이 생성기를 다시 돌려야 노트북에 반영된다 (노트북이 저장소와 갈라지지 않게).
+- 09 (Spring·Node·Python 백엔드)는 노트북 대상이 아니다. 세 언어 프로젝트로 돌린다.
 """
 
+import ast
 import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
+ROOT = HERE.parent
 REPO = "BerkleyLim/ai-basic"
 GH = f"https://github.com/{REPO}/blob/main/"
 LLM = "qwen2.5:7b"
@@ -44,7 +49,8 @@ def header(name: str, title: str, learn: list[str], minutes: str, setup: str, gp
 {chr(10).join(f"- {x}" for x in learn)}
 
 - 준비 {minutes}. {gpu_line}
-- 이 노트북은 저장소 스크립트를 **그대로 실행**한다. 설명 원문: {link(name + '/README.md', '단계 README')}
+- **이 노트북 하나로 돈다.** 필요한 코드는 아래 "코드 파일" 셀들에 다 들어 있고, 실행하면 저장소와 같은 경로에 파일이 생긴다. 저장소를 받지 않는다.
+- (참고) 설명 원문: {link(name + '/README.md', '단계 README')}
 - 내 PC 의 `docker compose`(PostgreSQL)·`brew services`(Ollama) 대신 Colab 안에 직접 설치한다. 포트·계정·DB 이름은 내 PC 와 같다 (5433, ai/ai, ai_basic) → 코드 기본값을 안 바꾼다.
 - Colab 은 런타임을 끄면 다 사라진다. 남길 결과는 마지막 셀로 내려받는다.
 """),
@@ -52,23 +58,75 @@ def header(name: str, title: str, learn: list[str], minutes: str, setup: str, gp
 # GPU 확인 — 'Tesla T4' 같은 줄이 보이면 된다
 !nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv || echo "GPU 없음: 런타임 유형을 GPU 로 바꾸거나, 느린 것을 감수한다"
 """),
-        code(f"""
-# 저장소 받기 (공개 저장소) + 파이썬 패키지
+        code("""
+# 작업 폴더 (저장소와 같은 폴더 구조를 여기에 만든다)
 import os, sys
-if not os.path.exists("/content/ai-basic"):
-    !git clone -q --depth 1 https://github.com/{REPO}.git /content/ai-basic
+os.makedirs("/content/ai-basic/colab", exist_ok=True)
 %cd /content/ai-basic
-!git log --oneline -1
-!pip install -q -r requirements.txt
+"""),
+        md("## 준비 1. 파이썬 패키지 (`requirements.txt`, 저장소와 같은 목록)"),
+        writefile("requirements.txt"),
+        code("!pip install -q -r requirements.txt"),
+        md("## 준비 2. Ollama·PostgreSQL 설치 스크립트 (`colab/setup.sh`) — 내 PC 의 docker compose·brew services 대신"),
+        writefile("colab/setup.sh"),
+        code(f"""
+# 준비: {setup}  (로그: /content/setup-logs/, 처음 3~5분)
+!bash colab/setup.sh {setup}
+"""),
+        md("## 준비 3. 노트북 도우미 (`colab/nb.py`) — 서버 기동·API 호출·SSE·결과 내려받기"),
+        writefile("colab/nb.py"),
+        code("""
 sys.path.insert(0, "/content/ai-basic/colab")
 from nb import start, stop, api, stream, save_results
 """),
-        code(f"""
-# 준비: {setup}  (로그: /content/setup-logs/)
-!bash colab/setup.sh {setup}
-"""),
     ]
-    return cells
+    return cells + file_cells(FILES.get(name, []))
+
+
+def writefile(rel: str) -> dict:
+    """저장소 파일 하나 → %%writefile 셀 (내용 그대로)."""
+    text = (ROOT / rel).read_text(encoding="utf-8")
+    if not text.endswith("\n"):
+        text += "\n"
+    return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
+            "source": f"%%writefile {rel}\n{text}".splitlines(keepends=True)}
+
+
+def describe(rel: str) -> str:
+    """파일 한 줄 설명: 파이썬은 docstring 첫 줄, 나머지는 파일 종류."""
+    path = ROOT / rel
+    if path.suffix == ".py":
+        doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) or ""
+        return doc.strip().splitlines()[0] if doc.strip() else "파이썬 모듈"
+    return {".md": "샘플 문서", ".sql": "테이블 스키마", ".jsonl": "질문·평가셋", ".js": "k6 부하 시나리오",
+            ".yml": "알림 규칙"}.get(path.suffix, path.suffix)
+
+
+def file_cells(patterns: list[str]) -> list[dict]:
+    """패턴(저장소 기준 glob) → 폴더 만들기 셀 + 파일마다 %%writefile 셀."""
+    files: list[str] = []
+    for pattern in patterns:
+        for path in sorted(ROOT.glob(pattern)):
+            rel = str(path.relative_to(ROOT))
+            if path.is_file() and "__pycache__" not in rel and rel not in files:
+                files.append(rel)
+    if not files:
+        return []
+    dirs = sorted({str(Path(f).parent) for f in files} - {"."})
+    table = "\n".join(f"| `{f}` | {describe(f)} |" for f in files)
+    cells = [
+        md(f"""
+## 코드 파일 ({len(files)}개) — 저장소와 같은 경로에 만든다
+
+아래 셀을 차례로 실행하면 파일이 생긴다. 코드를 읽으며 넘어가도 된다 (설명은 각 파일 맨 위 docstring).
+
+| 파일 | 무엇 |
+| --- | --- |
+{table}
+"""),
+        code("!mkdir -p " + " ".join(dirs)),
+    ]
+    return cells + [writefile(f) for f in files]
 
 
 def footer(paths: list[str], name: str) -> list[dict]:
@@ -363,7 +421,7 @@ api("POST", "http://localhost:8094/v1/rerank", {"query": "불량품 반품 코�
 
 RAG 품질은 문서에서 시작한다. → {link('docs/support-doc-writing.md', '문서 작성 규칙')}
 """),
-        code("!python 04-rag/07_lint_docs.py --self-test && python 04-rag/07_lint_docs.py"),
+        code("!python 04-rag/07_lint_docs.py --self-test && python 04-rag/07_lint_docs.py --no-copies   # 09 사본 비교는 저장소에서만"),
         md(f"## 8. API 로 감싸기 — {link('04-rag/app.py')}"),
         code("""
 start("rag-app", "uvicorn app:app --app-dir 04-rag --port 8001", "http://localhost:8001/docs")
@@ -423,6 +481,7 @@ def nb06() -> list[dict]:
 os.environ["EVAL_RUN"] = "colab1"
 !python 06-eval-guardrail/run_eval.py v1
 !python 06-eval-guardrail/run_eval.py v3
+!python 06-eval-guardrail/run_eval.py compare "eval_v1#runcolab1" "eval_v3#runcolab1"
 """),
         md("""
 ## 3. 같은 평가 3번 — 흔들림
@@ -434,7 +493,7 @@ for run in ["colab2", "colab3"]:
     os.environ["EVAL_RUN"] = run
     !python 06-eval-guardrail/run_eval.py v3
 !ls -la 06-eval-guardrail/reports/
-!python 06-eval-guardrail/run_eval.py compare
+!python 06-eval-guardrail/run_eval.py compare "eval_v3#runcolab1" "eval_v3#runcolab2" "eval_v3#runcolab3"
 """),
         code("""
 # 회차별·문항별 통과 비교 — 보고서는 문항 목록 [{id, pass, reasons, elapsed, ...}]
@@ -523,11 +582,13 @@ api("POST", "http://localhost:8002/assistant/draft", {"question": "환불은 언
 """),
         code("""
 stop("ops-app")
+os.environ["EVAL_RUN"] = "colab"
+!python 06-eval-guardrail/run_eval.py v3                       # 교체 전 (qwen2.5:7b)
 !ollama pull gemma3:4b > /content/setup-logs/pull-gemma3.log 2>&1; ollama list
-os.environ.update(LOCAL_LLM_MODEL="gemma3:4b", EVAL_RUN="colab")
-!python 06-eval-guardrail/run_eval.py v3
+os.environ["LOCAL_LLM_MODEL"] = "gemma3:4b"
+!python 06-eval-guardrail/run_eval.py v3                       # 교체 후보
 os.environ["LOCAL_LLM_MODEL"] = "qwen2.5:7b"
-!ls 06-eval-guardrail/reports/
+!python 06-eval-guardrail/run_eval.py compare "eval_v3#runcolab" "eval_v3@gemma3_4b#runcolab"
 """),
     ] + footer(["06-eval-guardrail/reports", "/content/setup-logs"], name)
 
@@ -559,82 +620,28 @@ for tid in (1, 2, 3):
     ] + footer(["/content/setup-logs"], name)
 
 
-# ── 09 백엔드 통합 (Python · Node · Spring) ────────────────────────────
-def nb09() -> list[dict]:
-    name = "09-backend-integration"
-    py = "09-backend-integration/python/support-assistant"
-    node = "09-backend-integration/node/support-assistant"
-    spring = "09-backend-integration/spring/support-assistant"
-    return header(name, "09. 백엔드 통합 — 같은 설계를 Python·Node·Spring 으로 (step00~10)", [
-        "세 언어가 **같은 API·같은 지표 이름·같은 평가셋**을 지키는지 (HTTP 블랙박스 평가 하나로 셋 다 잰다)",
-        "Python(FastAPI) 은 기본, Node·Spring 은 선택 셀 (설치 시간이 더 든다)",
-        "**평가 3회 반복** (GPU) — PC 에서 미룬 측정",
-    ], "약 5분 (+ Node 3분, Spring 5분)", f"ollama models={LLM},{EMB} pg") + [
-        md(f"""
-## 1. Python 완성본 — {link(py, 'python/support-assistant')}
-
-단위 테스트(DB·LLM 없이) → 앱 기동 → 샘플 문서 등록. 같은 DB 를 쓰지만 언어마다 스키마가 따로다.
-"""),
-        code(f"""
-!cd {py} && python -m pytest -q 2>&1 | tail -3
-start("py09", "uvicorn app.main:app --port 8092", "http://localhost:8092/health/live", cwd="{py}")
-api("POST", "http://localhost:8092/documents/sample")
-api("GET", "http://localhost:8092/health/ready")
-"""),
-        md("## 2. 초안 — 한 번에, 스트리밍(SSE), 역할 바꿔서"),
-        code("""
-api("POST", "http://localhost:8092/assistant/tickets/1/draft")
-stream("http://localhost:8092/assistant/tickets/2/draft/stream")
-api("POST", "http://localhost:8092/assistant/tickets/1/draft", headers={"X-User-Role": "admin"})
-api("POST", "http://localhost:8092/assistant/tickets/1/classify")
-"""),
-        md(f"""
-## 3. 평가셋 (12문항) × 3회 — {link(py + '/eval/run_eval.py', 'run_eval.py')}
-
-HTTP 블랙박스라서 `--base-url` 만 바꾸면 Node(8091)·Spring(8090)도 같은 평가로 잰다.
-"""),
-        code(f"!cd {py} && python -m eval.run_eval --base-url http://localhost:8092 --repeat 3 2>&1 | tail -40"),
-        code("!curl -s localhost:8092/metrics | grep -E '^(llm_requests_total|guardrail_violations_total)' | head -30"),
-        md(f"""
-## 4. 연습장 채점 — {link('09-backend-integration/python/practice', 'python/practice')}
-
-처음엔 빨간불이 정상이다 (TODO). 직접 풀면서 초록불로.
-"""),
-        code("!cd 09-backend-integration/python/practice && python -m pytest -q 2>&1 | tail -5"),
-        md(f"""
-## 5. (선택) Node.js 완성본 — {link(node, 'node/support-assistant')} (포트 8091)
-"""),
-        code(f"""
-!bash colab/setup.sh node
-!cd {node} && npm ci --silent && npm test --silent 2>&1 | tail -5
-start("node09", "npm start", "http://localhost:8091/health/live", cwd="{node}")
-api("POST", "http://localhost:8091/documents/sample")
-!cd {py} && python -m eval.run_eval --base-url http://localhost:8091 --repeat 3 2>&1 | tail -25
-"""),
-        md(f"""
-## 6. (선택) Spring 완성본 — {link(spring, 'spring/support-assistant')} (포트 8090)
-
-JDK 21 + Gradle 래퍼 (처음엔 의존성 받기로 몇 분).
-"""),
-        code(f"""
-!bash colab/setup.sh java
-!cd {spring} && ./gradlew test -q --console=plain 2>&1 | tail -5
-start("spring09", "./gradlew bootRun -q --console=plain", "http://localhost:8090/health/live", cwd="{spring}", timeout=600)
-api("POST", "http://localhost:8090/documents/sample")
-!cd {py} && python -m eval.run_eval --base-url http://localhost:8090 --repeat 3 2>&1 | tail -25
-"""),
-        md("""
-## 7. 세 언어 비교 메모
-
-같은 평가셋·같은 모델·같은 GPU 에서 언어별 통과율과 지연을 표로 옮긴다. 차이가 나면 언어 탓이 아니라 **구현 차이**(프롬프트·가드레일·검색어)를 찾는다 → 09 README "세 언어로 만들면서 찾은 것".
-"""),
-    ] + footer([py + "/eval/reports", node + "/eval/reports", spring + "/eval/reports", "/content/setup-logs"], name)
-
-
 BUILDERS = {
     "00-concepts": nb00, "01-llm-api": nb01, "02-tool-calling-mcp": nb02, "03-embedding-vectordb": nb03,
     "04-rag": nb04, "05-agent": nb05, "06-eval-guardrail": nb06, "07-llmops": nb07,
-    "08-integration": nb08, "09-backend-integration": nb09,
+    "08-integration": nb08,
+}
+
+# 노트북마다 넣을 파일 (저장소 기준 glob). 05~08 은 04·06·02 를 **경로로** 불러 쓰므로 같이 넣는다
+RAG = ["04-rag/common.py", "04-rag/chunker.py", "04-rag/retriever.py", "04-rag/schema.sql",
+       "04-rag/02_ingest.py", "04-rag/sample_docs/*.md"]
+MCP = ["02-tool-calling-mcp/mcp_server/*.py"]
+EVAL = ["06-eval-guardrail/guardrails.py", "06-eval-guardrail/pipeline.py", "06-eval-guardrail/eval_set.jsonl"]
+FILES = {
+    "01-llm-api": ["01-llm-api/*.py"],
+    "02-tool-calling-mcp": ["02-tool-calling-mcp/*.py"] + MCP,
+    "03-embedding-vectordb": ["03-embedding-vectordb/*.py", "03-embedding-vectordb/schema.sql"],
+    "04-rag": ["04-rag/*.py", "04-rag/schema.sql", "04-rag/sample_docs/*.md", "04-rag/keyword_questions.jsonl",
+               "06-eval-guardrail/eval_set.jsonl", "colab/rerank_server.py"],
+    "05-agent": ["05-agent/*.py"] + RAG + MCP,
+    "06-eval-guardrail": ["06-eval-guardrail/*.py", "06-eval-guardrail/eval_set.jsonl"] + RAG,
+    "07-llmops": ["07-llmops/ops_app.py", "07-llmops/loadtest/k6_draft.js", "07-llmops/monitoring/alerts.yml",
+                  "07-llmops/monitoring/alerts.test.yml", "06-eval-guardrail/run_eval.py"] + EVAL + RAG,
+    "08-integration": ["08-integration/service/*.py"] + EVAL + RAG + MCP,
 }
 
 

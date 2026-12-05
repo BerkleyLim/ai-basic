@@ -15,7 +15,6 @@
 #   (포트·계정·DB 이름을 내 PC 와 같게 → 저장소 코드의 기본값을 하나도 안 바꾸고 돈다).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG=/content/setup-logs
 mkdir -p "$LOG"
 APT_UPDATED=0
@@ -85,7 +84,12 @@ setup_pg() {
   if ! "${psql_pg[@]}" "psql -p 5433 -tAc \"SELECT 1 FROM pg_database WHERE datname='ai_basic'\"" | grep -q 1; then
     "${psql_pg[@]}" "createdb -p 5433 -O ai ai_basic"
   fi
-  PGPASSWORD=ai PGOPTIONS="-c client_min_messages=warning" psql -h localhost -p 5433 -U ai -d ai_basic -q -v ON_ERROR_STOP=1 -f "$ROOT/infra/init.sql"
+  # 내 PC 의 infra/init.sql 과 같은 내용 (컨테이너 최초 기동 때 하던 일). 노트북만 올려도 되게 여기 직접 둔다
+  PGPASSWORD=ai PGOPTIONS="-c client_min_messages=warning" psql -h localhost -p 5433 -U ai -d ai_basic -q -v ON_ERROR_STOP=1 <<'SQL'
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE SCHEMA IF NOT EXISTS support;
+CREATE SCHEMA IF NOT EXISTS rag;
+SQL
   say "PostgreSQL $ver + pgvector: $(PGPASSWORD=ai psql -h localhost -p 5433 -U ai -d ai_basic -tAc "SELECT extversion FROM pg_extension WHERE extname='vector'")"
 }
 

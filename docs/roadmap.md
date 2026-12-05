@@ -254,8 +254,8 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 05 실습 직접 풀기 | 📝 직접 | `05-agent/practice/ex01~02` |
 | 검색어 조립 개선 | ✅ 08 | 주문 관련 문의만 주문 상태를 검색어에 → 1번 문의가 "배송 지연" 섹션을 찾음 |
 | 06 실습 직접 풀기 | 📝 직접 | `06-eval-guardrail/practice/ex01~03` |
-| 평가셋 확대 | 📝 | 20문항+, 같은 평가 3회 반복(흔들림), 배포 전 자동 실행. 3회 반복은 [Colab 06·09 노트북](../colab/README.md)에 셀 준비됨 |
-| Colab 노트북 00~09 | 🔸 만듦 (2026-12-05) | [colab/](../colab/README.md) 10개 + `setup.sh`(Ollama·PostgreSQL+pgvector·k6·Node·JDK)·`nb.py`·GPU 리랭커 서버. 셀 100개 문법·도우미·설치 스크립트는 이 PC 에서 확인, **Colab 실제 실행은 사용자** → 결과를 TIL 에 (GPU 이름과 함께) |
+| 평가셋 확대 | 📝 | 20문항+, 같은 평가 3회 반복(흔들림), 배포 전 자동 실행. 3회 반복은 [Colab 06 노트북](../colab/README.md)에 셀 준비됨 |
+| Colab 노트북 00~08 | 🔸 만듦 (2026-12-05) | [colab/](../colab/README.md) 9개, **자립형** (노트북 하나만 올려도 됨: 코드·문서·평가셋을 `%%writefile` 셀로, PostgreSQL+pgvector·Ollama 는 런타임 안에 설치). 09 는 노트북 대상 아님 (세 언어 프로젝트). 빈 폴더 실행 검사로 파일 누락·import 오류 0. **Colab 실제 실행은 사용자** → 결과를 TIL 에 (GPU 이름과 함께) |
 | 07 실습 직접 풀기 | 📝 직접 | `07-llmops/practice/ex01~02` |
 | 임베딩 서버 분리 | 📝 실전 | LLM·임베딩이 같은 Ollama → 부하 시 검색 p95 25s (평소 임베딩 0.3s), LLM 장애가 검색 장애로 번짐. 그 전까지 완화책: [임베딩 캐시](../09-backend-integration/cache-design.md) |
 | NoDocRateHigh 임계값 | ✅ 2026-12-04 | "흔들림" 이 아니라 **규칙 버그**: `a / b` 라벨 짝짓기로 no_doc/no_doc = 1. `sum without (outcome)` + 10분 10건 이상 조건, `promtool test rules` 5개 ([alerts.test.yml](../07-llmops/monitoring/alerts.test.yml)) |
