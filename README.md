@@ -64,6 +64,7 @@ Python 단계에서 원리를 익히고, 같은 기능을 Spring 에 적용한�
 - [LangChain 은 무엇인가](docs/langchain.md) — LLM · Ollama · LangChain 층 구분, 직접 구현과 비교, 운영 주의점
 - [기존 Java / Node.js 프로젝트에 AI 붙이기](docs/integration-java-node.md)
 - [프론트엔드에서 AI 기능 연동하기](docs/integration-frontend.md)
+- [RAG 에 넣을 고객지원 문서 작성 규칙](docs/support-doc-writing.md) — 직원 지시문을 고객 문서에 섞지 않기, 점검기 `04-rag/07_lint_docs.py`
 - 설계 노트
   - [AI 프로젝트에서 쓰는 DB 정리](docs/notes/ai-project-db.md)
   - [예시: 고객지원 앱에 AI 문서 검색 붙이기](docs/notes/rag-support-assistant.md)

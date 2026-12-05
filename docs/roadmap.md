@@ -258,7 +258,7 @@ Python 으로 먼저 익힌 기능을 Java 로 옮긴다 (01b 처럼 단계별�
 | 07 실습 직접 풀기 | 📝 직접 | `07-llmops/practice/ex01~02` |
 | 임베딩 서버 분리 | 📝 실전 | LLM·임베딩이 같은 Ollama → 부하 시 검색 p95 25s, LLM 장애가 검색 장애로 번짐 |
 | NoDocRateHigh 임계값 | ✅ 2026-12-04 | "흔들림" 이 아니라 **규칙 버그**: `a / b` 라벨 짝짓기로 no_doc/no_doc = 1. `sum without (outcome)` + 10분 10건 이상 조건, `promtool test rules` 5개 ([alerts.test.yml](../07-llmops/monitoring/alerts.test.yml)) |
-| 문서 작성 규칙 | 📝 | 고객 안내 문서에 상담원 지침을 섞지 않기 (08 관찰 4), 단체 주문 등 문서 공백 채우기 |
+| 문서 작성 규칙 | ✅ 2026-12-05 | [규칙 10개](support-doc-writing.md) + 점검기 `04-rag/07_lint_docs.py` (자체 확인·사본 drift 검사). 저장된 실제 초안 105개 중 21개에 직원 지시문이 옮겨져 있었음. 표본 문서는 실측 기록·청커 테스트 때문에 **일부러 그대로** (경고 7 = 고칠 목록). 단체 주문 공백은 `no_doc` 예시라 안 채움. 남음: 고친 문서로 재평가 (GPU 서버) |
 | Docker Desktop 종료 2회 | ❓ 확인 필요 | 2026-12-02 19:3x, 19:54 정상 종료 요청(POST /shutdown). 이 세션·90-extra 세션 아님 → 사용자 확인 |
 | 09 Node · Python | ✅ step00~09 (2026-12-03) | Node(Express·zod·vitest, 8091) · Python(FastAPI·pytest, 8092), 각각 완성본 + 연습장. 세 언어 결과 동일 |
 | Spring step04~05 | ✅ (2026-12-03) | 04 주문 사실(업무 규칙은 코드) 실측 ✅, 05 Spring 앱을 MCP 서버로(Spring AI, `protocol: STREAMABLE` 명시) → Claude Code 연결 ✅ |
