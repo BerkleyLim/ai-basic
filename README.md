@@ -13,6 +13,7 @@ AI 백엔드 엔지니어 기본기 학습 저장소.
 3. [학습 방법](docs/how-to-study.md) — 예제 → 실습 → 기록 루틴
 4. [전체 로드맵](docs/roadmap.md)
 5. [AI 코딩 도구 설정](docs/ai-coding-tools.md) — CLAUDE.md / AGENTS.md / 역할 에이전트 / Skills / MCP 가 무엇인지 (먼저 익히기)
+6. [Colab 노트북 00~09](colab/README.md) — 같은 단계를 **Colab GPU** 에서 (설치 없이 브라우저로, 평가 반복·부하·리랭커처럼 PC 에서 오래 걸리는 측정)
 
 ## 단계
 
