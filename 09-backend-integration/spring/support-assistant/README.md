@@ -49,7 +49,7 @@ flowchart LR
 
     LLM["LLM<br/>(Anthropic 또는 자체 LLM)"]
     EMB["임베딩 API"]
-    RD[("Redis 캐시<br/>(예정)")]
+    RD[("Redis 캐시<br/>(설계만, 구현 예정)")]
     OPS["지표 · 헬스체크 · 로그<br/>step09"]
 
     UI --> TC --> TS --> T
