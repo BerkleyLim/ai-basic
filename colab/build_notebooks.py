@@ -1,24 +1,32 @@
-"""Colab 노트북 9개(00~08)를 만든다. 노트북을 손으로 고치지 말고 이 파일을 고친 뒤 다시 만든다.
+"""Colab 노트북 9개(00~08)를 만들고, 노트북이 쓰는 파일을 colab/ 안에 복사한다.
 
-    python colab/build_notebooks.py        # colab/NN-*.ipynb 생성 (덮어씀)
+    python colab/build_notebooks.py           # 파일 복사(동기화) + 노트북 생성
+    python colab/build_notebooks.py --check   # colab/ 안 사본이 저장소와 같은지만 검사 (다르면 종료 코드 1)
 
-- 노트북 하나만 Colab 에 올려도 돈다 (**자립형**). 저장소를 받지 않는다.
-  필요한 코드·문서·평가셋은 생성할 때 저장소에서 읽어 `%%writefile` 셀로 노트북 안에 넣는다
-  → 노트북을 실행하면 그 셀들이 저장소와 **같은 경로**에 파일을 만든다 (05·08 이 04·06·02 를 경로로 불러 쓰기 때문).
-- 저장소 코드를 고치면 이 생성기를 다시 돌려야 노트북에 반영된다 (노트북이 저장소와 갈라지지 않게).
-- 09 (Spring·Node·Python 백엔드)는 노트북 대상이 아니다. 세 언어 프로젝트로 돌린다.
+쓰는 법: **colab 폴더를 통째로 Google Drive 에 올린다** (예: 내 드라이브/colab). 이 폴더가 프로젝트 루트다.
+  - 노트북이 쓰는 파이썬·문서·평가셋은 colab/ 안에 저장소와 **같은 상대 경로**로 들어 있다 (colab/04-rag/common.py …).
+    05·08 이 04·06·02 를 경로로 불러 쓰기 때문에 경로를 지킨다.
+  - 노트북은 Drive 를 연결하고 이 폴더로 들어가서 파일을 실행한다. 결과(평가 보고서 등)도 이 폴더에 남는다.
+  - 저장소 코드를 고치면 이 생성기를 다시 돌려 사본을 맞춘다 (사본을 손으로 고치지 않는다).
+  - 09 (Spring·Node·Python 백엔드)는 노트북 대상이 아니다. 세 언어 프로젝트로 돌린다.
 """
 
+import argparse
 import ast
+import filecmp
 import json
+import shutil
+import sys
 from pathlib import Path
 
-HERE = Path(__file__).parent
-ROOT = HERE.parent
+HERE = Path(__file__).parent          # 저장소의 colab/ = Drive 에 올라갈 루트
+ROOT = HERE.parent                    # 저장소 루트 (사본의 원본)
 REPO = "BerkleyLim/ai-basic"
 GH = f"https://github.com/{REPO}/blob/main/"
 LLM = "qwen2.5:7b"
 EMB = "bge-m3"
+ROOT_FILE = "/content/.colab_root"    # Drive 연결 셀이 찾은 colab 폴더 경로를 적어 둔다 (세션 재시작 후에도 읽게)
+OWN = ["setup.sh", "nb.py", "rerank_server.py"]   # colab/ 에만 있는 파일 (사본 아님)
 
 
 def md(text: str) -> dict:
@@ -35,24 +43,25 @@ def link(path: str, label: str | None = None) -> str:
 
 
 def header(name: str, title: str, learn: list[str], minutes: str, setup: str, gpu: bool = True) -> list[dict]:
-    badge = (f"[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)]"
-             f"(https://colab.research.google.com/github/{REPO}/blob/main/colab/{name}.ipynb)")
-    gpu_line = ("**런타임 → 런타임 유형 변경 → T4 GPU** 를 먼저 고른다 (CPU 면 LLM 한 번에 수십 초~분)."
-                if gpu else "GPU 없어도 된다 (CPU 런타임으로 충분).")
+    files = expand(FILES.get(name, []))
+    need = OWN[:2] + files
+    table = "\n".join(f"| `{f}` | {describe(f)} |" for f in files)
     cells = [
         md(f"""
 # {title}
 
-{badge}
-
 배우는 것:
 {chr(10).join(f"- {x}" for x in learn)}
 
-- 준비 {minutes}. {gpu_line}
-- **이 노트북 하나로 돈다.** 필요한 코드는 아래 "코드 파일" 셀들에 다 들어 있고, 실행하면 저장소와 같은 경로에 파일이 생긴다. 저장소를 받지 않는다.
+**쓰는 법**
+1. `colab` 폴더를 **통째로** Google Drive 에 올린다 (예: `내 드라이브/colab`). 이 폴더가 프로젝트 루트다
+2. Drive 에서 이 노트북을 더블클릭 → Colab 으로 열기
+3. **런타임 → 런타임 유형 변경 → T4 GPU**
+4. 위에서부터 차례로 실행 (준비 {minutes}). 결과(보고서 등)는 Drive 의 colab 폴더에 남는다
+
+- DB(PostgreSQL + pgvector)·LLM(Ollama)은 Colab 런타임 **안에** 설치한다. 외부 DB·서버·Docker 필요 없음 (설치 때 인터넷만)
+- 포트·계정·DB 이름은 내 PC 와 같다 (5433, ai/ai, ai_basic) → 코드 기본값을 안 바꾼다
 - (참고) 설명 원문: {link(name + '/README.md', '단계 README')}
-- 내 PC 의 `docker compose`(PostgreSQL)·`brew services`(Ollama) 대신 Colab 안에 직접 설치한다. 포트·계정·DB 이름은 내 PC 와 같다 (5433, ai/ai, ai_basic) → 코드 기본값을 안 바꾼다.
-- Colab 은 런타임을 끄면 다 사라진다. 남길 결과는 마지막 셀로 내려받는다.
 """),
         code("""
 # GPU 확인 — "GPU: Tesla T4, 15360 MiB" 처럼 나오면 된다
@@ -64,35 +73,53 @@ if shutil.which("nvidia-smi"):
 else:
     print("GPU 없음 → 메뉴 '런타임 → 런타임 유형 변경 → T4 GPU' 후 다시 실행 (CPU 면 LLM 이 매우 느리다)")
 """),
+        md("## 준비 1. Google Drive 연결 → colab 폴더(루트)로 들어가기"),
         code(f"""
-# 작업 폴더 — 저장소와 같은 폴더 구조를 /content/ai-basic 아래에 만든다.
-# 세션을 다시 시작하면 현재 폴더가 /content 로 돌아가므로, 아래 셀들도 맨 앞에서 이 폴더로 다시 들어간다
-import os
-for d in {json.dumps(work_dirs(name), ensure_ascii=False)}:
-    os.makedirs(os.path.join("/content/ai-basic", d), exist_ok=True)
-os.chdir("/content/ai-basic")
-print("작업 폴더:", os.getcwd())
+# 처음 한 번 Google 계정 허용 창이 뜬다 → 허용
+import os, glob
+from google.colab import drive
+drive.mount("/content/drive")
+
+COLAB_DIR = ""   # 자동으로 못 찾으면 직접 적는다. 예: "/content/drive/MyDrive/colab"
+if not COLAB_DIR:
+    candidates = ["/content/drive/MyDrive/colab"] + sorted(glob.glob("/content/drive/MyDrive/*/colab")) \\
+               + sorted(os.path.dirname(p) for p in glob.glob("/content/drive/MyDrive/**/setup.sh", recursive=True))
+    COLAB_DIR = next((c for c in candidates if os.path.isfile(os.path.join(c, "setup.sh"))
+                      and os.path.isfile(os.path.join(c, "nb.py"))), "")
+assert COLAB_DIR, "Drive 에서 colab 폴더(setup.sh, nb.py 가 있는 곳)를 못 찾음 → 위 COLAB_DIR 에 경로를 직접 적는다"
+open("{ROOT_FILE}", "w").write(COLAB_DIR)
+os.chdir(COLAB_DIR)
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"   # Drive 에 __pycache__ 를 만들지 않게
+
+need = {json.dumps(need, ensure_ascii=False)}
+missing = [f for f in need if not os.path.exists(f)]
+print("루트:", COLAB_DIR)
+print(f"이 노트북이 쓰는 파일 {{len(need) - len(missing)}}/{{len(need)}}개 있음")
+assert not missing, f"없는 파일: {{missing}} → colab 폴더를 통째로 다시 올린다"
 """),
         md(f"""
-## 준비 1. 파이썬 패키지 — 이 노트북 코드가 실제로 import 하는 것만
+## 준비 2. 파이썬 패키지 — 이 노트북 코드가 실제로 import 하는 것만
 
 Colab 에 이미 깔린 패키지는 버전을 건드리지 않는다 (건드리면 Colab 기본 패키지와 충돌 경고가 나고 세션 재시작을 요구한다).
 """),
         code(packages_cell(name)),
-        md("## 준비 2. Ollama·PostgreSQL 설치 스크립트 (`colab/setup.sh`) — 내 PC 의 docker compose·brew services 대신"),
-        writefile("colab/setup.sh"),
+        md("## 준비 3. Ollama·PostgreSQL 설치 ([`setup.sh`](setup.sh)) — 내 PC 의 docker compose·brew services 대신"),
         code(f"""
-# 준비: {setup}  (로그: /content/setup-logs/, 처음 3~5분)
-!bash colab/setup.sh {setup}
-"""),
-        md("## 준비 3. 노트북 도우미 (`colab/nb.py`) — 서버 기동·API 호출·SSE·결과 내려받기"),
-        writefile("colab/nb.py"),
-        code("""
-from nb import start, stop, api, stream, save_results
-print("도우미 준비: start, stop, api, stream, save_results")
+# 준비: {setup}  (로그: /content/setup-logs/, 처음 3~5분. 런타임을 새로 열면 다시 실행)
+!bash setup.sh {setup}
 """),
     ]
-    return cells + file_cells(FILES.get(name, []))
+    if files:
+        cells.append(md(f"""
+## 이 노트북이 쓰는 파일 ({len(files)}개, colab 폴더 안)
+
+Colab 왼쪽 📁 → `drive/MyDrive/colab` 에서 열어 볼 수 있다. 저장소 파일과 같은 내용이다 (생성기가 복사).
+
+| 파일 | 무엇 |
+| --- | --- |
+{table}
+"""))
+    return cells
 
 
 # 파이썬 import 이름 → pip 이름 (버전은 requirements.txt 와 같게. 단 Colab 이 이미 가진 웹 스택은 버전 없이)
@@ -107,8 +134,7 @@ EXTRA_IMPORTS = {"00-concepts": {"openai"}, "07-llmops": {"uvicorn"}}  # 07: uvi
 
 
 def notebook_imports(name: str) -> set[str]:
-    """이 노트북에 넣는 .py 파일들의 외부 import (표준 라이브러리·로컬 모듈 제외)."""
-    import sys
+    """이 노트북이 쓰는 .py 파일들의 외부 import (표준 라이브러리·로컬 모듈 제외)."""
     local = set()
     mods = set(EXTRA_IMPORTS.get(name, set()))
     for rel in expand(FILES.get(name, [])):
@@ -127,19 +153,18 @@ def packages_cell(name: str) -> str:
     unknown = [m for m in mods if m not in PIP]
     assert not unknown, f"{name}: pip 이름을 모르는 import {unknown} → PIP 표에 추가"
     pkgs = " ".join(f'"{PIP[m]}"' for m in mods)
-    checks = ", ".join(mods)
     return f"""
-import os; os.chdir("/content/ai-basic")
 !pip install -q {pkgs}
 import importlib
 for m in {json.dumps(mods)}:
     mod = importlib.import_module(m)
     print(f"✓ {{m}} {{getattr(mod, '__version__', '')}}")
-print("패키지 준비됨 ({checks})")
+print("패키지 준비됨")
 """
 
 
 def expand(patterns: list[str]) -> list[str]:
+    """저장소 기준 glob → 파일 목록 (사본 경로 = 저장소 경로)."""
     files: list[str] = []
     for pattern in patterns:
         for path in sorted(ROOT.glob(pattern)):
@@ -149,56 +174,24 @@ def expand(patterns: list[str]) -> list[str]:
     return files
 
 
-def work_dirs(name: str) -> list[str]:
-    return sorted({"colab"} | {str(Path(f).parent) for f in expand(FILES.get(name, []))} - {"."})
-
-
-def writefile(rel: str) -> dict:
-    """저장소 파일 하나 → %%writefile 셀 (내용 그대로)."""
-    text = (ROOT / rel).read_text(encoding="utf-8")
-    if not text.endswith("\n"):
-        text += "\n"
-    return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
-            "source": f"%%writefile /content/ai-basic/{rel}\n{text}".splitlines(keepends=True)}
-
-
 def describe(rel: str) -> str:
     """파일 한 줄 설명: 파이썬은 docstring 첫 줄, 나머지는 파일 종류."""
     path = ROOT / rel
     if path.suffix == ".py":
         doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) or ""
-        return doc.strip().splitlines()[0] if doc.strip() else "파이썬 모듈"
+        return doc.strip().splitlines()[0].replace("|", "/") if doc.strip() else "파이썬 모듈"
     return {".md": "샘플 문서", ".sql": "테이블 스키마", ".jsonl": "질문·평가셋", ".js": "k6 부하 시나리오",
             ".yml": "알림 규칙"}.get(path.suffix, path.suffix)
-
-
-def file_cells(patterns: list[str]) -> list[dict]:
-    """패턴(저장소 기준 glob) → 폴더 만들기 셀 + 파일마다 %%writefile 셀."""
-    files = expand(patterns)
-    if not files:
-        return []
-    table = "\n".join(f"| `{f}` | {describe(f)} |" for f in files)
-    cells = [
-        md(f"""
-## 코드 파일 ({len(files)}개) — 저장소와 같은 경로에 만든다
-
-아래 셀을 차례로 실행하면 파일이 생긴다. 코드를 읽으며 넘어가도 된다 (설명은 각 파일 맨 위 docstring).
-
-| 파일 | 무엇 |
-| --- | --- |
-{table}
-"""),
-    ]
-    return cells + [writefile(f) for f in files]
 
 
 def footer(paths: list[str], name: str) -> list[dict]:
     args = ", ".join(json.dumps(p) for p in paths)
     return [
         md("""
-## 결과 남기기
+## 결과
 
-Colab 런타임은 끄면 사라진다. 아래 셀이 결과를 zip 으로 묶어 내려받는다. 저장소에 남길 숫자는 TIL·README 에 옮긴다 (어느 GPU 에서 쟀는지 함께).
+평가 보고서 같은 결과 파일은 이미 **Drive 의 colab 폴더 안**에 저장돼 있다 (런타임을 꺼도 남는다).
+아래 셀은 로그까지 한 zip 으로 묶어 내려받는 것 (선택). 숫자는 어느 GPU 에서 쟀는지 함께 적는다.
 """),
         code(f"""
 !ollama --version; nvidia-smi --query-gpu=name --format=csv,noheader || true
@@ -208,29 +201,24 @@ save_results({args}, name="{name}-results")
 
 
 HELPERS = ("start(", "stop(", "api(", "stream(", "save_results(")
-PREFIX = 'import os, sys; os.chdir("/content/ai-basic")  # 세션을 다시 시작해도 같은 폴더에서\n'
-HELPER_IMPORT = 'sys.path.insert(0, "/content/ai-basic/colab"); from nb import start, stop, api, stream, save_results\n'
+PREFIX = f'import os, sys; os.chdir(open("{ROOT_FILE}").read())  # Drive 의 colab 폴더로 (세션을 다시 시작해도)\n'
+HELPER_IMPORT = 'sys.path.insert(0, os.getcwd()); from nb import start, stop, api, stream, save_results\n'
 
 
 def harden(cells: list[dict]) -> list[dict]:
-    """작업 폴더 셀 다음의 코드 셀마다: 폴더 다시 들어가기, 도우미를 쓰면 다시 import.
+    """Drive 연결 셀 다음의 코드 셀마다: colab 폴더로 다시 들어가기, 도우미를 쓰면 다시 import.
     (세션 재시작·셀 하나만 다시 실행해도 FileNotFoundError·NameError 가 안 나게)"""
-    seen_workdir = seen_nb = False
+    seen_root = False
     for c in cells:
         if c["cell_type"] != "code":
             continue
         src = "".join(c["source"])
-        if src.startswith("%%writefile"):
-            seen_nb = seen_nb or src.startswith("%%writefile /content/ai-basic/colab/nb.py")
+        if f'open("{ROOT_FILE}", "w")' in src:
+            seen_root = True
             continue
-        if "os.chdir(\"/content/ai-basic\")" in src and not seen_workdir:
-            seen_workdir = True
+        if not seen_root:
             continue
-        if not seen_workdir or src.lstrip().startswith("import os; os.chdir"):
-            continue
-        head = PREFIX
-        if seen_nb and any(h in src for h in HELPERS):
-            head += HELPER_IMPORT
+        head = PREFIX + (HELPER_IMPORT if any(h in src for h in HELPERS) else "")
         c["source"] = (head + src).splitlines(keepends=True)
     return cells
 
@@ -497,13 +485,13 @@ PC 결과(2026-12-04): 키워드 1위 simple 13/20 → `pg_trgm` 20/20. 같은 �
         md(f"""
 ## 6. 리랭커 — Colab 에서 실제로
 
-Ollama 에는 rerank API 가 없다. 여기서는 {link('colab/rerank_server.py')} 로 `BAAI/bge-reranker-v2-m3` 를 GPU 에 띄운다.
+Ollama 에는 rerank API 가 없다. 여기서는 colab 폴더의 [`rerank_server.py`](rerank_server.py) 로 `BAAI/bge-reranker-v2-m3` 를 GPU 에 띄운다.
 04 코드({link('04-rag/reranker.py')})는 Jina 형식 `/v1/rerank` 만 알기 때문에 **서버가 바뀌어도 코드는 그대로**다 (운영은 TEI·vLLM).
 """),
         code("""
 !pip install -q sentence-transformers
 os.environ.update(RERANK_BASE_URL="http://localhost:8094", RERANK_API="jina", RERANK_MODEL="BAAI/bge-reranker-v2-m3")
-start("rerank", "python colab/rerank_server.py", "http://localhost:8094/health", timeout=600)  # 첫 실행은 모델 받기 (약 2GB)
+start("rerank", "python rerank_server.py", "http://localhost:8094/health", timeout=600)  # 첫 실행은 모델 받기 (약 2GB)
 api("POST", "http://localhost:8094/v1/rerank", {"query": "불량품 반품 코드", "documents": ["반품 사유 코드는 불량 RT-07", "배송비 3,000원"]})
 """),
         code("!python 04-rag/06_rerank.py"),
@@ -653,7 +641,7 @@ PC 의 {link('07-llmops/chaos_drill.py')} 는 `brew services stop ollama` 를 �
 api("GET", "http://localhost:8002/health")
 api("POST", "http://localhost:8002/assistant/draft", {"question": "환불은 언제 되나요?"})
 !curl -s localhost:8002/metrics | grep 'llm_requests_total'
-!bash colab/setup.sh ollama     # 다시 켜기
+!bash setup.sh ollama     # 다시 켜기
 api("POST", "http://localhost:8002/assistant/draft", {"question": "환불은 언제 되나요?"})
 """),
         md(f"""
@@ -727,7 +715,7 @@ FILES = {
     "02-tool-calling-mcp": ["02-tool-calling-mcp/*.py"] + MCP,
     "03-embedding-vectordb": ["03-embedding-vectordb/*.py", "03-embedding-vectordb/schema.sql"],
     "04-rag": ["04-rag/*.py", "04-rag/schema.sql", "04-rag/sample_docs/*.md", "04-rag/keyword_questions.jsonl",
-               "06-eval-guardrail/eval_set.jsonl", "colab/rerank_server.py"],
+               "06-eval-guardrail/eval_set.jsonl"],
     "05-agent": ["05-agent/*.py"] + RAG + MCP,
     "06-eval-guardrail": ["06-eval-guardrail/*.py", "06-eval-guardrail/eval_set.jsonl"] + RAG,
     "07-llmops": ["07-llmops/ops_app.py", "07-llmops/loadtest/k6_draft.js", "07-llmops/monitoring/alerts.yml",
@@ -736,11 +724,61 @@ FILES = {
 }
 
 
+def copies() -> list[str]:
+    """노트북들이 쓰는 저장소 파일 전체 (colab/ 안에 같은 경로로 복사할 것)."""
+    out: list[str] = []
+    for patterns in FILES.values():
+        for f in expand(patterns):
+            if f not in out:
+                out.append(f)
+    return sorted(out)
+
+
+def top_dirs() -> list[str]:
+    return sorted({f.split("/")[0] for f in copies()})
+
+
+def check() -> list[str]:
+    """colab/ 안 사본이 저장소와 같은지. 다른 것·없는 것·남는 것을 돌려준다."""
+    problems = []
+    want = set(copies())
+    for f in sorted(want):
+        dst = HERE / f
+        if not dst.exists():
+            problems.append(f"없음: colab/{f}")
+        elif not filecmp.cmp(ROOT / f, dst, shallow=False):
+            problems.append(f"다름: colab/{f}")
+    for d in top_dirs():
+        for path in (HERE / d).rglob("*"):
+            rel = str(path.relative_to(HERE))
+            if path.is_file() and "__pycache__" not in rel and rel not in want:
+                problems.append(f"남음: colab/{rel}")
+    return problems
+
+
+def sync() -> None:
+    """colab/ 안 사본 폴더를 지우고 저장소에서 다시 복사한다 (사본은 손으로 고치지 않는다)."""
+    for d in top_dirs():
+        shutil.rmtree(HERE / d, ignore_errors=True)
+    for f in copies():
+        (HERE / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / f, HERE / f)
+    print(f"사본 {len(copies())}개 → colab/{{{','.join(top_dirs())}}}")
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="사본이 저장소와 같은지만 검사")
+    if ap.parse_args().check:
+        problems = check()
+        print("\n".join(problems) or f"사본 {len(copies())}개 모두 저장소와 같음")
+        sys.exit(1 if problems else 0)
+    sync()
     for name, build in BUILDERS.items():
         path = HERE / f"{name}.ipynb"
         path.write_text(json.dumps(notebook(build()), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        print(f"{path.relative_to(HERE.parent)}  셀 {len(build())}개")
+        print(f"colab/{name}.ipynb  셀 {len(build())}개")
+    assert not check(), check()
 
 
 if __name__ == "__main__":

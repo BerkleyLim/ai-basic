@@ -1,0 +1,12 @@
+{"id": "lock-wait", "question": "비밀번호를 여러 번 틀렸더니 계정이 잠겼어요. 언제 풀리나요?", "expect_section": "계정 잠금"}
+{"id": "phone-change", "question": "휴대폰 번호가 바뀌었는데 상담원이 대신 바꿔 줄 수 있나요?", "expect_section": "개인정보 변경"}
+{"id": "pw-reset", "question": "비밀번호를 잊어버렸는데 재설정은 어디서 하나요?", "expect_section": "비밀번호 재설정"}
+{"id": "change-mind", "question": "마음이 바뀌어서 반품하려는데 배송비가 얼마인가요?", "expect_section": "단순 변심"}
+{"id": "refund-days", "question": "카드로 결제했는데 환불은 며칠 걸려요?", "expect_section": "환불 처리 기간"}
+{"id": "partial", "question": "세 개 시켰는데 하나만 반품하고 싶어요. 쿠폰을 썼으면 얼마나 돌려받나요?", "expect_section": "부분 환불"}
+{"id": "ship-days", "question": "제주도는 배송이 며칠이나 걸리나요?", "expect_section": "배송 기간"}
+{"id": "tracking", "question": "송장번호는 어디서 확인하나요?", "expect_section": "송장 조회"}
+{"id": "address", "question": "이미 출고됐는데 받는 주소를 바꾸고 싶어요", "expect_section": "배송지 변경"}
+{"id": "wrong-item", "question": "주문한 것과 다른 상품이 왔어요. 반품 사유 코드는요?", "expect_section": "상품 불량"}
+{"id": "leave-coupon", "question": "탈퇴하면 쿠폰은 어떻게 돼요?", "expect_section": "회원 탈퇴"}
+{"id": "cancel-delay", "question": "결제한 지 일주일이 넘었는데 아직 출고가 안 됐어요. 취소할 수 있나요?", "expect_section": "배송 지연"}

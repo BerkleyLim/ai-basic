@@ -1,0 +1,82 @@
+# 알림 규칙 단위 테스트 (Spring 의 테스트 코드 자리 — 규칙도 코드다)
+#   docker run --rm -v "$PWD":/w -w /w --entrypoint promtool prom/prometheus:v3.7.3 test rules alerts.test.yml
+#   (이 폴더 = 07-llmops/monitoring 에서. promtool 은 Prometheus 이미지에 들어 있다)
+# input_series 의 '0+3x20' = 0 에서 시작해 1분마다 3씩 21개 값 (카운터가 분당 3 증가)
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  # 1) 07 실측 재현: 10분 동안 9건 중 3건 no_doc (33%) → 울리면 안 된다 (고치기 전에는 울렸다)
+  - interval: 1m
+    input_series:
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="ok"}'
+        values: '0+0.6x20'
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="no_doc"}'
+        values: '0+0.3x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: NoDocRateHigh
+        exp_alerts: []
+
+  # 2) 문서 적재 실패: 분당 3건 전부 no_doc (100%, 10분 30건) → 5분 지속 뒤 firing. outcome 라벨은 알림에 없다
+  - interval: 1m
+    input_series:
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="ok"}'
+        values: '0x20'
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="no_doc"}'
+        values: '0+3x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NoDocRateHigh
+        exp_alerts: []                       # 아직 pending (for: 5m)
+      - eval_time: 12m
+        alertname: NoDocRateHigh
+        exp_alerts:
+          - exp_labels: {job: support-ai, instance: a, severity: warning}
+            exp_annotations:
+              summary: "'관련 문서 없음' 비율 50% 초과 (문서 적재 실패, 임베딩 서버 장애)"
+              runbook: "07-llmops/runbook/04-quality.md"
+
+  # 3) 요청이 적다: 10분에 2건, 둘 다 no_doc (100%) → 표본이 적어 울리지 않는다 (최소 10건)
+  - interval: 1m
+    input_series:
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="ok"}'
+        values: '0x20'
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="no_doc"}'
+        values: '0+0.2x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: NoDocRateHigh
+        exp_alerts: []
+
+  # 4) 09 세 언어 한 Prometheus: python 만 문서가 없다 → python 만 울린다 (spring 은 정상)
+  - interval: 1m
+    input_series:
+      - series: 'llm_requests_total{job="support-ai",instance="python:8092",lang="python",outcome="no_doc"}'
+        values: '0+2x20'
+      - series: 'llm_requests_total{job="support-ai",instance="python:8092",lang="python",outcome="ok"}'
+        values: '0x20'
+      - series: 'llm_requests_total{job="support-ai",instance="spring:8090",lang="spring",outcome="ok"}'
+        values: '0+2x20'
+      - series: 'llm_requests_total{job="support-ai",instance="spring:8090",lang="spring",outcome="no_doc"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: NoDocRateHigh
+        exp_alerts:
+          - exp_labels: {job: support-ai, instance: "python:8092", lang: python, severity: warning}
+            exp_annotations:
+              summary: "'관련 문서 없음' 비율 50% 초과 (문서 적재 실패, 임베딩 서버 장애)"
+              runbook: "07-llmops/runbook/04-quality.md"
+
+  # 5) 요청이 없다 (0/0) → 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="no_doc"}'
+        values: '0x20'
+      - series: 'llm_requests_total{job="support-ai",instance="a",outcome="ok"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: NoDocRateHigh
+        exp_alerts: []

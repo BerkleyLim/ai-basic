@@ -1,0 +1,55 @@
+# 알림 규칙 — "무엇이 얼마 동안 이상하면 사람을 부를까"
+# 실습에서는 Prometheus 화면(http://localhost:9090/alerts)에서 상태만 본다. 운영에서는 Alertmanager → 메신저/문자.
+groups:
+  - name: support-ai
+    rules:
+      - alert: SupportAiDown
+        expr: up{job="support-ai"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "초안 API 가 응답하지 않음 (프로세스 다운 / 포트)"
+          runbook: "07-llmops/runbook/01-api-down.md"
+
+      - alert: LlmErrors
+        expr: increase(llm_requests_total{outcome=~"llm_error|search_error|mcp_error"}[2m]) > 0
+        for: 0s
+        labels: {severity: critical}
+        annotations:
+          summary: "LLM·검색 실패 발생 (Ollama/vLLM 다운, 모델 없음, 임베딩 서버·DB 다운)"
+          runbook: "07-llmops/runbook/02-llm-down.md"
+
+      - alert: LlmSlowP95
+        expr: histogram_quantile(0.95, sum(rate(llm_request_seconds_bucket[5m])) by (le)) > 60
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "초안 p95 지연 60초 초과 (부하, 긴 입력, GPU 부족)"
+          runbook: "07-llmops/runbook/03-slow.md"
+
+      - alert: GuardrailViolations
+        expr: increase(guardrail_violations_total[10m]) > 2
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: "출력 가드레일 위반 증가 (모델·프롬프트 변경 후 품질 저하 의심)"
+          runbook: "07-llmops/runbook/04-quality.md"
+
+      # 2026-12-04 고침 (promtool 테스트로 확인, alerts.test.yml):
+      #   전에는 increase(..{outcome="no_doc"}) / increase(..) 였다. PromQL 의 a / b 는 **라벨이 같은 시계열끼리** 나눈다 →
+      #   분자(outcome="no_doc")가 분모의 outcome="no_doc" 시계열하고만 짝지어져 no_doc / no_doc = 1.
+      #   no_doc 이 한 건만 있어도 "100%" 로 울렸다 (07 실측 "9건 중 3건(33%)인데 pending" 의 진짜 원인).
+      #   → 양쪽에서 outcome 라벨을 sum without 으로 없앤 뒤 나눈다 (instance·lang 은 남아서 09 에서는 언어별로 판정)
+      #   + 10분에 10건 미만이면 판정하지 않는다 (2건 중 2건 = 100% 같은 적은 표본으로 사람을 부르지 않게)
+      - alert: NoDocRateHigh
+        expr: |
+          (
+            sum without (outcome) (increase(llm_requests_total{outcome="no_doc"}[10m]))
+              / sum without (outcome) (increase(llm_requests_total[10m]))
+          ) > 0.5
+          and sum without (outcome) (increase(llm_requests_total[10m])) >= 10
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "'관련 문서 없음' 비율 50% 초과 (문서 적재 실패, 임베딩 서버 장애)"
+          runbook: "07-llmops/runbook/04-quality.md"
