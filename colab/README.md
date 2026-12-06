@@ -37,9 +37,27 @@
 | `00-concepts.ipynb` ~ `08-integration.ipynb` | 노트북 9개 | |
 | `01-llm-api/` ~ `08-integration/` | 노트북이 실행하는 파이썬·샘플 문서·평가셋. 저장소와 **같은 상대 경로** (05·08 이 04·06·02 를 경로로 불러 쓰기 때문). 저장소 파일의 **사본** — 손으로 고치지 않는다 | |
 | [`setup.sh`](setup.sh) | Ollama 설치·실행, 모델 받기, PostgreSQL + pgvector(소스 빌드, 포트 5433, `init.sql` 내용 포함), k6. 다시 돌려도 됨 | `docker compose up` 대신 |
-| [`nb.py`](nb.py) | 서버 백그라운드 기동(`start`)·종료, API 호출(`api`), SSE 스트림 + TTFT(`stream`), 결과 zip | 테스트용 `RestTemplate` + `@SpringBootTest` 기동 |
+| [`nb.py`](nb.py) | 서버 백그라운드 기동(`start`)·종료, API 호출(`api`), SSE 스트림 + TTFT(`stream`), 브라우저로 보기(`show`), 결과 zip | 테스트용 `RestTemplate` + `@SpringBootTest` 기동 |
 | [`rerank_server.py`](rerank_server.py) | GPU cross-encoder 리랭커를 Jina 형식 `/v1/rerank` 로 (TEI·vLLM 대역) | 같은 인터페이스의 다른 구현체 |
 | [`build_notebooks.py`](build_notebooks.py) | (내 PC 에서만) 저장소 → 사본 복사 + 노트북 생성. 저장소 코드를 고치면 `python colab/build_notebooks.py`, 사본이 같은지 검사는 `--check` | 코드 생성기 |
+
+## 띄운 서버를 브라우저로 보기
+
+Colab 런타임 안의 서버(`localhost:8001` 등)는 Colab 이 **https 주소로 대신 열어 준다** (포트 프록시). ngrok 같은 외부 터널은 필요 없다.
+
+```python
+show(8001, "/docs")      # 주소 출력 + "새 창으로 열기" 링크 → Swagger UI
+show(8002, "/metrics")   # 지표 원문
+```
+
+| 노트북 | 서버 | 볼 것 |
+| --- | --- | --- |
+| 04 | RAG API `:8001`, 리랭커 `:8094` | `/docs` |
+| 07 | 계측된 앱 `:8002` | `/docs`, `/metrics` |
+| 08 | 통합 서비스 `:8010` | `/docs` (X-Roles 헤더 바꿔 보기), `/metrics` |
+
+- 노트북을 연 **같은 브라우저·같은 구글 계정**에서만 열린다. 남에게 보내도 안 열리고, 런타임이 꺼지면 주소도 끝난다.
+- 서버는 `stop(...)` 셀을 돌리기 전까지 떠 있다 (04 는 보기 셀 다음에 끄는 셀이 따로 있다).
 
 ## 원칙
 

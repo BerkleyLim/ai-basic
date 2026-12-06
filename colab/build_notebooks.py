@@ -200,9 +200,17 @@ save_results({args}, name="{name}-results")
     ]
 
 
-HELPERS = ("start(", "stop(", "api(", "stream(", "save_results(")
+BROWSER_MD = """
+### 브라우저로 보기
+Colab 런타임 안의 서버(localhost)는 Colab 이 **https 주소로 대신 열어 준다** (포트 프록시). ngrok 같은 외부 터널은 필요 없다.
+- 아래 셀이 주소를 출력하고 링크를 만든다 → 누르면 새 창에 Swagger UI(`/docs`)가 열린다. `@RestController` 를 Swagger 로 열어 보는 것과 같다.
+- 이 노트북을 연 **같은 브라우저·같은 구글 계정**에서만 열린다 (남에게 주소를 보내도 안 열림). 런타임이 꺼지면 주소도 끝난다.
+- 서버는 다음 셀에서 끄기 전까지 떠 있다.
+"""
+
+HELPERS = ("start(", "stop(", "api(", "stream(", "show(", "save_results(")
 PREFIX = f'import os, sys; os.chdir(open("{ROOT_FILE}").read())  # Drive 의 colab 폴더로 (세션을 다시 시작해도)\n'
-HELPER_IMPORT = 'sys.path.insert(0, os.getcwd()); from nb import start, stop, api, stream, save_results\n'
+HELPER_IMPORT = 'sys.path.insert(0, os.getcwd()); from nb import start, stop, api, stream, show, save_results\n'
 
 
 def harden(cells: list[dict]) -> list[dict]:
@@ -493,6 +501,7 @@ Ollama 에는 rerank API 가 없다. 여기서는 colab 폴더의 [`rerank_serve
 os.environ.update(RERANK_BASE_URL="http://localhost:8094", RERANK_API="jina", RERANK_MODEL="BAAI/bge-reranker-v2-m3")
 start("rerank", "python rerank_server.py", "http://localhost:8094/health", timeout=600)  # 첫 실행은 모델 받기 (약 2GB)
 api("POST", "http://localhost:8094/v1/rerank", {"query": "불량품 반품 코드", "documents": ["반품 사유 코드는 불량 RT-07", "배송비 3,000원"]})
+show(8094, "/docs")   # 브라우저로 Swagger 열기 (선택)
 """),
         code("!python 04-rag/06_rerank.py"),
         md(f"""
@@ -506,8 +515,10 @@ RAG 품질은 문서에서 시작한다. → {link('docs/support-doc-writing.md'
 start("rag-app", "uvicorn app:app --app-dir 04-rag --port 8001", "http://localhost:8001/docs")
 api("POST", "http://localhost:8001/assistant/ask", {"question": "불량이면 반품 사유 코드는 뭘로 해요?"})
 api("POST", "http://localhost:8001/assistant/ask", {"question": "다른 쇼핑몰 배송은 얼마나 걸려요?"})  # 관련 문서 없음 → LLM 안 부름
-stop("rag-app")
 """),
+        md(BROWSER_MD),
+        code('show(8001, "/docs")   # Swagger UI — /assistant/ask 를 "Try it out" 으로 직접 불러 본다'),
+        code('stop("rag-app")   # 다 봤으면 끈다'),
     ] + footer(["/content/setup-logs"], name)
 
 
@@ -612,6 +623,11 @@ def nb07() -> list[dict]:
 start("ops-app", "uvicorn ops_app:app --app-dir 07-llmops --port 8002", "http://localhost:8002/health")
 api("POST", "http://localhost:8002/assistant/draft", {"question": "불량이면 반품 사유 코드는 뭘로 해요?"})
 """),
+        md(BROWSER_MD),
+        code("""
+show(8002, "/docs")      # Swagger UI
+show(8002, "/metrics")   # Prometheus 가 긁어 가는 지표 원문 (새로 고침하면 숫자가 바뀐다)
+"""),
         code("!curl -s localhost:8002/metrics | grep -E '^(llm_|rag_|guardrail_)' | head -40"),
         md(f"""
 ## 2. 부하 — {link('07-llmops/loadtest/k6_draft.js')} (1명 2분 → 3명 3분 …)
@@ -685,6 +701,11 @@ def nb08() -> list[dict]:
         code("""
 start("svc08", "uvicorn main:app --app-dir 08-integration/service --port 8010", "http://localhost:8010/health")
 api("GET", "http://localhost:8010/health")
+"""),
+        md(BROWSER_MD),
+        code("""
+show(8010, "/docs")      # Swagger UI — X-Roles 헤더를 바꿔 권한 차이를 직접 본다
+show(8010, "/metrics")
 """),
         md("## 2. 문의별 초안 — 1번(주문), 2번(로그인), 3번(단체 주문: 문서 없음 → LLM 안 부름)"),
         code("""

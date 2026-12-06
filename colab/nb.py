@@ -2,7 +2,7 @@
 
 노트북에서:
     import sys; sys.path.insert(0, "colab")
-    from nb import start, api, stream, stop, save_results
+    from nb import start, api, stream, stop, show, save_results
 """
 
 import json
@@ -113,6 +113,22 @@ def stream(url: str, body: dict | None = None, headers: dict | None = None, time
     total = time.perf_counter() - started
     ttft = f"{first:.1f}s" if first is not None else "토큰 없음"
     print(f"\n— 첫 글자 {ttft}, 전체 {total:.1f}s")
+
+
+def show(port: int, path: str = "/docs") -> str | None:
+    """Colab 에서 띄운 서버를 내 브라우저로 본다 (Colab 포트 프록시 → https 주소, 내 구글 계정으로만 열림).
+    ngrok 같은 외부 터널 필요 없음. 런타임이 꺼지면 주소도 끝난다."""
+    try:
+        from google.colab import output
+        from google.colab.output import eval_js
+    except ImportError:  # Colab 이 아니면 (내 PC) 그냥 localhost
+        url = f"http://localhost:{port}{path}"
+        print(f"열기 → {url}")
+        return url
+    url = eval_js(f"google.colab.kernel.proxyPort({port})").rstrip("/") + path
+    print(f"열기 → {url}\n  (같은 브라우저·같은 구글 계정에서만 열린다. 아래 링크를 눌러도 된다)")
+    output.serve_kernel_port_as_window(port, path=path, anchor_text=f"localhost:{port}{path} 새 창으로 열기")
+    return url
 
 
 def save_results(*paths: str, name: str = "results") -> None:
