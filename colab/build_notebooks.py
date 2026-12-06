@@ -55,18 +55,30 @@ def header(name: str, title: str, learn: list[str], minutes: str, setup: str, gp
 - Colab 은 런타임을 끄면 다 사라진다. 남길 결과는 마지막 셀로 내려받는다.
 """),
         code("""
-# GPU 확인 — 'Tesla T4' 같은 줄이 보이면 된다
-!nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv || echo "GPU 없음: 런타임 유형을 GPU 로 바꾸거나, 느린 것을 감수한다"
+# GPU 확인 — "GPU: Tesla T4, 15360 MiB" 처럼 나오면 된다
+import shutil, subprocess
+if shutil.which("nvidia-smi"):
+    out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
+                         capture_output=True, text=True).stdout.strip()
+    print("GPU:", out or "(nvidia-smi 는 있지만 GPU 를 못 찾음 → 런타임 다시 연결)")
+else:
+    print("GPU 없음 → 메뉴 '런타임 → 런타임 유형 변경 → T4 GPU' 후 다시 실행 (CPU 면 LLM 이 매우 느리다)")
 """),
-        code("""
-# 작업 폴더 (저장소와 같은 폴더 구조를 여기에 만든다)
-import os, sys
-os.makedirs("/content/ai-basic/colab", exist_ok=True)
-%cd /content/ai-basic
+        code(f"""
+# 작업 폴더 — 저장소와 같은 폴더 구조를 /content/ai-basic 아래에 만든다.
+# 세션을 다시 시작하면 현재 폴더가 /content 로 돌아가므로, 아래 셀들도 맨 앞에서 이 폴더로 다시 들어간다
+import os
+for d in {json.dumps(work_dirs(name), ensure_ascii=False)}:
+    os.makedirs(os.path.join("/content/ai-basic", d), exist_ok=True)
+os.chdir("/content/ai-basic")
+print("작업 폴더:", os.getcwd())
 """),
-        md("## 준비 1. 파이썬 패키지 (`requirements.txt`, 저장소와 같은 목록)"),
-        writefile("requirements.txt"),
-        code("!pip install -q -r requirements.txt"),
+        md(f"""
+## 준비 1. 파이썬 패키지 — 이 노트북 코드가 실제로 import 하는 것만
+
+Colab 에 이미 깔린 패키지는 버전을 건드리지 않는다 (건드리면 Colab 기본 패키지와 충돌 경고가 나고 세션 재시작을 요구한다).
+"""),
+        code(packages_cell(name)),
         md("## 준비 2. Ollama·PostgreSQL 설치 스크립트 (`colab/setup.sh`) — 내 PC 의 docker compose·brew services 대신"),
         writefile("colab/setup.sh"),
         code(f"""
@@ -76,11 +88,69 @@ os.makedirs("/content/ai-basic/colab", exist_ok=True)
         md("## 준비 3. 노트북 도우미 (`colab/nb.py`) — 서버 기동·API 호출·SSE·결과 내려받기"),
         writefile("colab/nb.py"),
         code("""
-sys.path.insert(0, "/content/ai-basic/colab")
 from nb import start, stop, api, stream, save_results
+print("도우미 준비: start, stop, api, stream, save_results")
 """),
     ]
     return cells + file_cells(FILES.get(name, []))
+
+
+# 파이썬 import 이름 → pip 이름 (버전은 requirements.txt 와 같게. 단 Colab 이 이미 가진 웹 스택은 버전 없이)
+PIP = {"openai": "openai>=2.0", "anthropic": "anthropic>=2.14.0", "dotenv": "python-dotenv>=1.2.4",
+       "psycopg": "psycopg[binary]>=3.3", "mcp": "mcp>=2.3.0", "langchain": "langchain>=1.5",
+       "langchain_openai": "langchain-openai>=1.8", "prometheus_client": "prometheus-client>=0.26",
+       "langchain_core": "langchain-core", "fastapi": "fastapi", "uvicorn": "uvicorn", "pydantic": "pydantic",
+       "httpx": "httpx", "numpy": "numpy"}
+# fastapi 는 버전을 고정하지 않는다: fastapi>=0.165 가 opentelemetry-api>=1.44 를 끌어와
+# Colab 의 google-adk(<=1.42.1)와 충돌했다 (2026-12-06 실제 Colab). Colab 에 이미 있는 fastapi 를 그대로 쓴다
+EXTRA_IMPORTS = {"00-concepts": {"openai"}, "07-llmops": {"uvicorn"}}  # 07: uvicorn 은 import 가 아니라 명령으로 쓴다
+
+
+def notebook_imports(name: str) -> set[str]:
+    """이 노트북에 넣는 .py 파일들의 외부 import (표준 라이브러리·로컬 모듈 제외)."""
+    import sys
+    local = set()
+    mods = set(EXTRA_IMPORTS.get(name, set()))
+    for rel in expand(FILES.get(name, [])):
+        if rel.endswith(".py"):
+            local.add(Path(rel).stem)
+            for node in ast.walk(ast.parse((ROOT / rel).read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Import):
+                    mods |= {a.name.split(".")[0] for a in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    mods.add(node.module.split(".")[0])
+    return {m for m in mods - local if m not in sys.stdlib_module_names and m not in {"sentence_transformers"}}
+
+
+def packages_cell(name: str) -> str:
+    mods = sorted(notebook_imports(name))
+    unknown = [m for m in mods if m not in PIP]
+    assert not unknown, f"{name}: pip 이름을 모르는 import {unknown} → PIP 표에 추가"
+    pkgs = " ".join(f'"{PIP[m]}"' for m in mods)
+    checks = ", ".join(mods)
+    return f"""
+import os; os.chdir("/content/ai-basic")
+!pip install -q {pkgs}
+import importlib
+for m in {json.dumps(mods)}:
+    mod = importlib.import_module(m)
+    print(f"✓ {{m}} {{getattr(mod, '__version__', '')}}")
+print("패키지 준비됨 ({checks})")
+"""
+
+
+def expand(patterns: list[str]) -> list[str]:
+    files: list[str] = []
+    for pattern in patterns:
+        for path in sorted(ROOT.glob(pattern)):
+            rel = str(path.relative_to(ROOT))
+            if path.is_file() and "__pycache__" not in rel and rel not in files:
+                files.append(rel)
+    return files
+
+
+def work_dirs(name: str) -> list[str]:
+    return sorted({"colab"} | {str(Path(f).parent) for f in expand(FILES.get(name, []))} - {"."})
 
 
 def writefile(rel: str) -> dict:
@@ -89,7 +159,7 @@ def writefile(rel: str) -> dict:
     if not text.endswith("\n"):
         text += "\n"
     return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
-            "source": f"%%writefile {rel}\n{text}".splitlines(keepends=True)}
+            "source": f"%%writefile /content/ai-basic/{rel}\n{text}".splitlines(keepends=True)}
 
 
 def describe(rel: str) -> str:
@@ -104,15 +174,9 @@ def describe(rel: str) -> str:
 
 def file_cells(patterns: list[str]) -> list[dict]:
     """패턴(저장소 기준 glob) → 폴더 만들기 셀 + 파일마다 %%writefile 셀."""
-    files: list[str] = []
-    for pattern in patterns:
-        for path in sorted(ROOT.glob(pattern)):
-            rel = str(path.relative_to(ROOT))
-            if path.is_file() and "__pycache__" not in rel and rel not in files:
-                files.append(rel)
+    files = expand(patterns)
     if not files:
         return []
-    dirs = sorted({str(Path(f).parent) for f in files} - {"."})
     table = "\n".join(f"| `{f}` | {describe(f)} |" for f in files)
     cells = [
         md(f"""
@@ -124,7 +188,6 @@ def file_cells(patterns: list[str]) -> list[dict]:
 | --- | --- |
 {table}
 """),
-        code("!mkdir -p " + " ".join(dirs)),
     ]
     return cells + [writefile(f) for f in files]
 
@@ -144,9 +207,37 @@ save_results({args}, name="{name}-results")
     ]
 
 
+HELPERS = ("start(", "stop(", "api(", "stream(", "save_results(")
+PREFIX = 'import os, sys; os.chdir("/content/ai-basic")  # 세션을 다시 시작해도 같은 폴더에서\n'
+HELPER_IMPORT = 'sys.path.insert(0, "/content/ai-basic/colab"); from nb import start, stop, api, stream, save_results\n'
+
+
+def harden(cells: list[dict]) -> list[dict]:
+    """작업 폴더 셀 다음의 코드 셀마다: 폴더 다시 들어가기, 도우미를 쓰면 다시 import.
+    (세션 재시작·셀 하나만 다시 실행해도 FileNotFoundError·NameError 가 안 나게)"""
+    seen_workdir = seen_nb = False
+    for c in cells:
+        if c["cell_type"] != "code":
+            continue
+        src = "".join(c["source"])
+        if src.startswith("%%writefile"):
+            seen_nb = seen_nb or src.startswith("%%writefile /content/ai-basic/colab/nb.py")
+            continue
+        if "os.chdir(\"/content/ai-basic\")" in src and not seen_workdir:
+            seen_workdir = True
+            continue
+        if not seen_workdir or src.lstrip().startswith("import os; os.chdir"):
+            continue
+        head = PREFIX
+        if seen_nb and any(h in src for h in HELPERS):
+            head += HELPER_IMPORT
+        c["source"] = (head + src).splitlines(keepends=True)
+    return cells
+
+
 def notebook(cells: list[dict]) -> dict:
     return {
-        "cells": cells,
+        "cells": harden(cells),
         "metadata": {
             "accelerator": "GPU",
             "colab": {"provenance": [], "gpuType": "T4"},

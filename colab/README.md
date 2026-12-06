@@ -44,6 +44,14 @@
 - **키를 노트북에 붙여 넣지 않는다.** Claude 비교(01)는 Colab 🔑 보안 비밀 `ANTHROPIC_API_KEY` 가 있을 때만.
 - Colab 은 인터넷이 되는 환경이다. 폐쇄망 반입 절차는 [Ollama 가이드](../docs/ollama.md)·[Python 패키지](../docs/python-packages.md) 를 따로 본다.
 
+## 실제 Colab 에서 고친 것 (2026-12-06)
+
+| 증상 | 원인 | 고침 |
+| --- | --- | --- |
+| pip 설치에서 `google-adk ... opentelemetry-api ... incompatible` | 저장소 `requirements.txt` 를 통째로 설치 → `fastapi>=0.165` 가 `opentelemetry-api>=1.44` 를 끌어와 Colab 기본 `google-adk`(≤1.42.1)와 충돌 | 노트북마다 **실제 import 하는 패키지만** 설치 (생성기가 코드에서 자동 추출), fastapi 는 버전 고정 없이 Colab 것 그대로. Python 3.13 + google-adk 2.7.1 컨테이너로 재현: 예전 방식 충돌 3줄 → 새 방식 9개 노트북 모두 0 |
+| `%%writefile colab/setup.sh` → `FileNotFoundError` | pip 가 기본 패키지를 바꾸면 Colab 이 세션 재시작 → 현재 폴더가 `/content` 로 돌아감 | 파일은 **절대 경로**(`/content/ai-basic/...`)로, 폴더는 첫 셀이 한 번에, 명령 셀은 맨 앞에서 작업 폴더로 다시 들어가고 도우미도 다시 import |
+| GPU 확인 셀 | `!nvidia-smi ... \|\| echo` 셸 명령 | 파이썬으로: `GPU: Tesla T4, ...` 또는 "GPU 없음 → 런타임 유형 변경" 한 줄 |
+
 ## 확인한 것 (2026-12-05, 이 PC 에서)
 
 - **자립형 검사**: 노트북마다 빈 폴더에서 `%%writefile` 셀만으로 파일을 만들고, 노트북의 `!python` 명령을 전부 실행 (LLM·DB 는 일부러 닿지 않게) → 파일 누락·import 오류 0건. 명령에 나오는 경로가 모두 노트북 안에서 만들어지는지, 저장소를 받는 셀이 없는지도 확인

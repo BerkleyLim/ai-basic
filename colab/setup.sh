@@ -22,7 +22,8 @@ APT_UPDATED=0
 say() { echo "▶ $*"; }
 
 apt_install() {
-  if [ "$APT_UPDATED" = 0 ]; then apt-get -qq update > "$LOG/apt-update.log" 2>&1; APT_UPDATED=1; fi
+  # update 실패(Colab 에 붙은 다른 저장소 문제 등)는 무시하고 설치를 시도한다
+  if [ "$APT_UPDATED" = 0 ]; then apt-get -qq update > "$LOG/apt-update.log" 2>&1 || say "apt update 경고 (무시하고 진행, $LOG/apt-update.log)"; APT_UPDATED=1; fi
   DEBIAN_FRONTEND=noninteractive apt-get -qq install -y "$@" >> "$LOG/apt.log" 2>&1
 }
 
